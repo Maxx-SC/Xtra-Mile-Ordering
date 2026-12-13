@@ -1,11 +1,11 @@
 import React,{useState} from 'react'
-import {LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
+import {Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
 import {opportunities,queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -50,20 +50,66 @@ function Sales({groups,index,setIndex}){
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  <b>Purchase history</b><p>{r.brands||'No brand history'}{r.lastItem?' · Latest item: '+r.lastItem:''}</p><aside><b>Next step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside></article>}</div></>
 }
+function Outreach({rows,accounts}){
+ const [query,search]=useState(''),[selected,pick]=useState(0),[drafts,save]=useState({}),[notice,say]=useState('')
+ const norm=v=>String(v||'').trim().toLowerCase()
+ const visible=rows.map((r,i)=>({r,i})).filter(({r})=>norm([r.name,r.city,r.brands].join(' ')).includes(norm(query)))
+ const id=visible.find(x=>x.i===selected)?.i??visible[0]?.i
+ const r=rows[id],draft=drafts[id]
+ function start(){
+   const matches=accounts.filter(a=>norm(a.business_name)===norm(r.name)&&norm(r.name))
+   const a=matches.length===1&&matches[0].approval_status==='approved'&&(!r.city||norm(matches[0].city)===norm(r.city))?matches[0]:null
+   const name=a?.contact_name?.trim().split(/\s+/)[0]||'there'
+   save({...drafts,[id]:{to:a?.email||'',subject:'Reorder check-in for '+r.name,body:`Hi ${name},
+
+How are the drinks selling at ${r.name}? If you’re running low, just reply with the flavors and case quantities you’d like.
+
+For Wednesday or Thursday delivery in the Charleston area, please send your order by Tuesday at 6 PM Eastern. If you’re all set this week, no need to reply.
+
+Thanks,
+Maxx
+Xtra-Mile Beverage Company`}})
+ }
+ function change(k,v){save({...drafts,[id]:{...draft,[k]:v}});say('')}
+ const ready=draft&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(draft.to.trim())&&draft.subject.trim()&&!/[\r\n]/.test(draft.subject)&&draft.body.trim()
+ const style={display:'block',width:'100%',margin:'6px 0 14px',padding:10,border:'1px solid var(--edge)',borderRadius:8,background:'var(--paper)',color:'var(--ink2)',font:'inherit',lineHeight:1.45}
+ return <div className="salesgrid">
+ <article className="card"><h3>Likely reorders · {rows.length}</h3>
+ <p>From Sales · Past expected dates first. Check for recent orders before reaching out.</p>
+ <div className="searchline"><Search size={17}/><input type="search" aria-label="Search outreach" placeholder="Search account, city or brand" value={query} onChange={e=>{search(e.target.value);say('')}}/></div>
+ <div className="queueitems">{visible.map(({r:a,i})=><button key={i} className="accountrow" aria-pressed={i===id} onClick={()=>{pick(i);say('')}}><span><b>{a.name}</b><small>{a.city} · {a.reason}</small></span><span>{drafts[i]?'Draft started':a.expected||'Review'}</span><ChevronRight size={16}/></button>)}</div>
+ {!visible.length&&<p>{rows.length?'No matches. Try another search.':'No likely reorders in this report.'}</p>}</article>
+ {r&&<article className="card"><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
+ <p>Last purchase <b>{r.last||'Unknown'}</b><br/>Expected reorder <b>{r.expected||'Unknown'}</b><br/>Estimated order <b>{money(r.estimate,true)}</b></p>
+ {r.brands&&<p>{r.brands}</p>}
+ {!draft?<button className="plain" onClick={start}><Mail size={16}/>Create reminder email</button>:<>
+ <p>Review the recipient and message. Drafts clear on report refresh or reload.</p>
+ <label>To<input type="email" placeholder="Enter buyer email" style={style} value={draft.to} onChange={e=>change('to',e.target.value)}/></label>
+ <label>Subject<input style={style} value={draft.subject} onChange={e=>change('subject',e.target.value)}/></label>
+ <label>Message<textarea rows={11} style={style} value={draft.body} onChange={e=>change('body',e.target.value)}/></label>
+ <div className="tools" style={{flexWrap:'wrap'}}>
+ <button disabled={!ready||true} onClick={()=>{if(ready)window.location.href='mailto:'+encodeURIComponent(draft.to.trim()).replace('%40','@')+'?subject='+encodeURIComponent(draft.subject)+'&body='+encodeURIComponent(draft.body)}}>Open email app</button>
+ <button onClick={async()=>{try{await navigator.clipboard.writeText(draft.subject+'\n\n'+draft.body);say('Subject and message copied.')}catch{say('Select the text above to copy manually.')}}}>Copy reminder</button>
+ </div><p role="status">{notice||'Preview only. Email launch is disabled.'}</p></>}
+ </article>}</div>
+}
+
 export default function Workspace({orders,children,refresh,accounts}){
  const [page,go]=useState(0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const groups=React.useMemo(()=>opportunities(data),[data])
+ const [version,bump]=useState(0)
+ React.useLayoutEffect(()=>{bump(n=>n+1)},[data])
  const total=data?.Period.find(r=>r.type==='Lifetime')
  const overdue=data?.invoices?.filter(r=>r.days>0)
  function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
- <nav aria-label="Admin sections">{pages.map((label,i)=>{const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}</button>})}</nav>
- <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports'][page]}</h2><p>{[0,1,5].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
- {[0,1,5].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
+ <nav aria-label="Admin sections">{[0,1,6,2,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}</button>})}</nav>
+ <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
- {!data&&[0,1,5].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
+ {!data&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime revenue',money(total.revenue),'Merchandise sales'],['Mapped gross profit',money(total.gp),'After known product costs'],['Gross margin',pct(total),'Cost-mapped revenue only'],['Overdue balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <div className="graphs"><Trends data={data}/><Mix data={data}/></div>
@@ -71,6 +117,7 @@ export default function Workspace({orders,children,refresh,accounts}){
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
  {page===1&&data&&<Sales groups={groups} index={index} setIndex={setIndex}/>}
+ {data&&<div hidden={page!==6}><Outreach key={version} rows={groups[1]} accounts={accounts}/></div>}
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<div className="card">{children[1]}</div>}
  {page===4&&<Catalog accounts={accounts}/>}
