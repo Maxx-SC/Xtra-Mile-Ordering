@@ -14,9 +14,9 @@
 .desk .sq-body input{display:block;width:100%;margin-top:6px;min-height:44px;font-size:16px;padding:10px}
 .sq-foot{border-top:1px solid var(--edge)}
 .desk .sq-foot button{width:100%;min-height:44px;justify-content:center}
-.desk .sq-head{max-height:25dvh;overflow-y:auto}
+.desk .sq-head{flex:none;max-height:25dvh;overflow-y:auto}
 .desk .sq-head > div{min-width:0}
-.desk .sq-foot{max-height:30dvh;overflow-y:auto}
+.desk .sq-foot{flex:none;max-height:30dvh;overflow-y:auto}
 @media(max-height:480px){
  .desk .sq-editor form{display:block;overflow-y:auto}
 }
