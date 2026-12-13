@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
+import {MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
 import {opportunities,queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
@@ -50,15 +50,37 @@ function Sales({groups,index,setIndex}){
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  <b>Purchase history</b><p>{r.brands||'No brand history'}{r.lastItem?' · Latest item: '+r.lastItem:''}</p><aside><b>Next step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside></article>}</div></>
 }
+function BuyerContact({buyer,account,preview,saved,store}){
+ const [open,toggle]=useState(false),[status,notify]=useState('')
+ const phone=String(buyer?.phone||'').trim(),name=buyer?.contact_name?.trim()
+ const digits=phone.replace(/[ ().-]/g,'')
+ const mobile=/^(?:\+?1)?[2-9]\d{2}[2-9]\d{6}$/.test(digits)?'+1'+digits.slice(-10):''
+ const message=saved??(`Hi ${name?.split(/\s+/)[0]||'there'}, it’s Maxx with Xtra-Mile. Does ${account} need a refill this week? Just text me the flavors and case counts by Tuesday at 6 PM. Thanks!`)
+ return <section aria-label="Buyer contact" style={{border:'1px solid var(--edge)',borderRadius:12,padding:16,margin:'16px 0'}}>
+ <h3>Buyer contact</h3>
+ <p>Contact name<br/><strong>{name||'Not available'}</strong></p>
+ <p>Phone number<br/><strong>{phone||'Not available'}</strong></p>
+ {!buyer?<p>No unique approved match. Check Accounts before contacting this buyer.</p>:<p>{preview?'Sample contact · Messaging disabled.':mobile?'Confirm this number accepts texts before opening Messages.':'Check the phone number in Accounts before texting.'}</p>}
+ <button className="plain" aria-expanded={open} onClick={()=>toggle(!open)}><MessageSquare size={16}/>{open?'Hide text reminder':'Create text reminder'}</button>
+ {open&&<><label style={{display:'block',marginTop:12}}>Text reminder<textarea rows={6} style={{width:'100%',display:'block',margin:'8px 0',padding:10,background:'var(--paper)',border:'1px solid var(--edge)',color:'var(--ink2)',font:'inherit',lineHeight:1.5}} value={message} onChange={e=>{store(e.target.value);notify('')}}/></label>
+ <div className="tools" style={{flexWrap:'wrap'}}>
+ <button disabled={!message.trim()} onClick={async()=>{try{await navigator.clipboard.writeText(message);notify('Text copied.')}catch{notify('Select the text to copy it manually.')}}}>Copy text</button>
+ <button disabled={preview||!mobile||!message.trim()} onClick={()=>{if(!preview&&mobile)window.location.href='sms:'+mobile+'?body='+encodeURIComponent(message)}}>Open Messages</button></div>
+ <p role="status">{status||'Review before sending. Nothing is sent automatically.'}</p></>}
+ </section>
+}
+
 function Outreach({rows,accounts}){
  const [query,search]=useState(''),[selected,pick]=useState(0),[drafts,save]=useState({}),[notice,say]=useState('')
  const norm=v=>String(v||'').trim().toLowerCase()
  const visible=rows.map((r,i)=>({r,i})).filter(({r})=>norm([r.name,r.city,r.brands].join(' ')).includes(norm(query)))
  const id=visible.find(x=>x.i===selected)?.i??visible[0]?.i
+ const [texts,storeTexts]=useState({})
  const r=rows[id],draft=drafts[id]
+ const contacts=[...accounts,{business_name:'Juniper Cafe',city:'Charleston',approval_status:'approved',contact_name:'Alex Sample',phone:'(843) 555-0142'}]
+ const matches=r?contacts.filter(a=>norm(r.name)&&norm(a.business_name)===norm(r.name)&&(!norm(r.city)||norm(a.city)===norm(r.city))):[]
+ const a=matches.length===1&&matches[0].approval_status==='approved'?matches[0]:null
  function start(){
-   const matches=accounts.filter(a=>norm(a.business_name)===norm(r.name)&&norm(r.name))
-   const a=matches.length===1&&matches[0].approval_status==='approved'&&(!r.city||norm(matches[0].city)===norm(r.city))?matches[0]:null
    const name=a?.contact_name?.trim().split(/\s+/)[0]||'there'
    save({...drafts,[id]:{to:a?.email||'',subject:'Reorder check-in for '+r.name,body:`Hi ${name},
 
@@ -82,6 +104,7 @@ Xtra-Mile Beverage Company`}})
  {r&&<article className="card"><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
  <p>Last purchase <b>{r.last||'Unknown'}</b><br/>Expected reorder <b>{r.expected||'Unknown'}</b><br/>Estimated order <b>{money(r.estimate,true)}</b></p>
  {r.brands&&<p>{r.brands}</p>}
+ <BuyerContact key={id} saved={texts[id]} store={v=>storeTexts({...texts,[id]:v})} account={r.name} buyer={a} preview={true}/>
  {!draft?<button className="plain" onClick={start}><Mail size={16}/>Create reminder email</button>:<>
  <p>Review the recipient and message. Drafts clear on report refresh or reload.</p>
  <label>To<input type="email" placeholder="Enter buyer email" style={style} value={draft.to} onChange={e=>change('to',e.target.value)}/></label>
