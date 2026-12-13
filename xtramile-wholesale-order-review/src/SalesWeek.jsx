@@ -64,44 +64,152 @@ export function clearDate(r){
  const {category,note,changed}=r.saved
  return {item:r.item,stage:'open',category,note,due:null,version:changed,calendarRemoval:true}
 }
-function previewDetails(r,accounts,model,fixes){
- const matches=accounts.filter(c=>r.accountKey&&c.square_customer_id===r.accountKey&&c.is_test===false)
- const buyer=matches.length===1&&matches[0].approval_status==='approved'&&matches[0].user_id!==model.archiveControl?.uid?matches[0]:null
- const stop=visits([r.saved.due],[r],model.addresses,accounts,fixes)[0].stops[0]
- const address=stop?.address.filter(Boolean).join(', ')||r.city
- const contact=[buyer?.contact_name,buyer?.phone,buyer?.email].filter(Boolean).join(' · ')
- return {address,contact}
+const steps=[
+ ['Payment','#dc4457',/payment|past due|collect|invoice/],
+ ['Sample follow-up','#a855cf',/follow.*sampl|sampl.*feedback/],
+ ['Sample drop','#e28a16',/sampl/],
+ ['Visit','#4285df',/visit|stop by/],
+ ['Shelf check','#129889',/shelf|stock/],
+ ['Tasting','#e05295',/tasting|activation/],
+ ['Reorder','#358c42',/reorder/],
+ ['Portfolio','#aa6527',/portfolio|pricing/],
+ ['Product fit','#775ed4',/product fit/],
+ ['New flavor or brand','#0086aa',/flavor|brand/],
+ ['Email','#4b56be',/e-?mail/],
+ ['Text','#65a30d',/text|sms/],
+ ['Call','#e26235',/call|phone/],
+ ['Follow-up','#62758c',/.*/]
+]
+function stepFor(note){
+ return steps.find(([, ,pattern])=>pattern.test((note||'').split('\n')[0].trim().toLowerCase()))
+}
+function flavorKey(s){
+ return String(s||'').toLowerCase().replace(/\s*\((?:volume|tier)\s*\d+\)\s*$/,'').replace(/[^a-z0-9]/g,'').replace(/^solos(?=yerba|$)/,'sollos').replace(/hibiscusapplefizze$/,'hibiscusapplefizz')
+}
+function assortments(rows,products){
+ const held=new Set(),history=new Map(),missing=new Map()
+ function add(brand,flavor){
+  const b=flavorKey(brand),f=flavorKey(flavor)
+  if(f)held.add(f.startsWith(b)?f:b+f)
+ }
+ for(const x of rows){
+  if(!(x.cases>0||x.open>0||x.unknown>0))continue
+  add(x.brand,x.flavor)
+  const brand=x.brand||'Other purchases'
+  if(!history.has(brand))history.set(brand,new Map())
+  const flavors=history.get(brand),key=flavorKey(x.flavor)
+  const item=flavors.get(key)||{name:x.flavor,cases:0,open:0,unknown:0}
+  for(const k of ['cases','open','unknown'])item[k]+=Number(x[k])||0
+  flavors.set(key,item)
+ }
+ for(const p of products){
+  const brand=p.brand?.trim(),b=flavorKey(brand)
+  const name=String(p.product_name||'').trim(),flavor=String(p.flavor||'').trim()
+  const label=(flavor&&flavorKey(flavor)!==b?flavor:name).replace(/Hibiscus Apple Fizze$/i,'Hibiscus Apple Fizz')
+  const key=flavorKey(label)
+  if(!b||!key||held.has(key.startsWith(b)?key:b+key)||held.has(b+key))continue
+  if(!missing.has(brand))missing.set(brand,new Map())
+  missing.get(brand).set(key,label)
+ }
+ return {history,missing}
 }
 
-function AccountPreview({r,accounts,model,fixes,close}){
+function AccountPreview({r,close}){
  const dialog=React.useRef(null)
+ const [rows,setRows]=useState(r.caseRows),[products,setProducts]=useState(null)
+ const [error,fail]=useState('')
  React.useEffect(()=>{
-  const el=dialog.current
+  const el=dialog.current,ctl=new AbortController()
   el.showModal()
-  return ()=>el.close()
- },[])
- const {address,contact}=previewDetails(r,accounts,model,fixes)
- const info=[
-  ['Address',address||'Address unavailable'],
-  ['Buyer',contact],
-  ['Last order',r.last],
-  ['Orders',Number.isFinite(r.orders)?r.orders:null],
-  ['Brands',r.brands],
-  ['Past due',r.overdue>0?(r.overdue/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):null],
-  ['Follow-up',r.saved.note],['Opportunity',r.recommendation]
- ]
+  async function load(){
+   try{
+    if(!r.accountKey&&!r.caseRows)throw Error('No linked purchase history for this account.')
+    if(!r.caseRows){
+     const {data:{session}}=await supabase.auth.getSession()
+     const res=await fetch('/api/history',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store',redirect:'error',signal:ctl.signal})
+     if(!res.ok)throw Error()
+     const data=await res.json()
+     if(!Array.isArray(data.caseRows))throw Error()
+     if(ctl.signal.aborted)return
+     setRows(data.caseRows.filter(x=>x.account===r.accountKey))
+    }
+    const {data,error}=await supabase.from('products').select('brand,product_name,flavor').eq('active',true).order('brand').order('product_name').abortSignal(ctl.signal)
+    if(error)throw Error()
+    if(!ctl.signal.aborted)setProducts(data)
+   }catch(e){if(!ctl.signal.aborted)fail(e.message?.startsWith('No linked')?e.message:'Could not load all account data. Close and try again.')}
+  }
+  load()
+  return ()=>{ctl.abort();el.close()}
+ },[r])
+ const {history,missing}=assortments(rows||[],products||[])
+ const comparable=rows&&(history.size>0||(!r.brands&&!r.orders))
+ const group={borderTop:'1px solid var(--edge)',padding:'10px 0',fontSize:14,lineHeight:1.5}
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
  return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={close}
   onClick={e=>{if(e.target===e.currentTarget)close()}}
-  style={{width:'min(460px,92vw)',maxHeight:'82dvh',padding:0,border:'1px solid var(--edge)',background:'var(--paper)',color:'var(--ink)',borderRadius:16,boxShadow:'0 16px 70px #0004',margin:'auto',overflowY:'auto'}}>
-  <div style={{padding:22,overflowWrap:'anywhere'}}>
-   <div className="row"><small>Account preview · {label(r.saved.due)}</small><button type="button" className="outline" onClick={close}>Close</button></div>
-   <h3 id="xm-account-title" style={{fontSize:21,margin:'16px 0'}}>{r.name}</h3>
-   <dl style={{margin:0}}>{info.filter(([,v])=>v===0||Boolean(v)).map(([field,value])=>
-    <div key={field} style={{display:'grid',gridTemplateColumns:'minmax(76px,27%) 1fr',gap:10,padding:'11px 0',borderTop:'1px solid var(--edge)',fontSize:14,lineHeight:1.45}}>
-     <dt style={{color:'var(--muted)'}}>{field}</dt><dd style={{margin:0,whiteSpace:'pre-line'}}>{String(value)}</dd>
-    </div>)}</dl>
+  style={{width:'min(520px,92vw)',maxHeight:'84dvh',padding:0,border:'1px solid var(--edge)',background:'var(--paper)',color:'var(--ink)',borderRadius:16,boxShadow:'0 16px 70px #0004',margin:'auto',overflowY:'auto'}}>
+  <div style={{padding:'0 20px 16px',overflowWrap:'anywhere'}}>
+   <div className="row" style={{position:'sticky',top:0,background:'var(--paper)',padding:'15px 0',gap:10,flexWrap:'nowrap'}}>
+    <h3 id="xm-account-title" style={{fontSize:19,margin:0}}>{r.name}</h3><button type="button" className="outline" onClick={close}>Close</button>
+   </div>
+   {error&&<p role="alert">{error}</p>}
+   <h4 style={{margin:'8px 0'}}>Purchase History</h4>
+   {!rows&&!error&&<small>Loading purchases…</small>}
+   {rows&&!history.size&&<p>{r.brands||'No itemized purchases recorded.'}</p>}
+   {[...history].map(([brand,flavors])=><div key={brand} style={group}><strong>{brand}</strong>
+    {[...flavors].map(([k,x])=><div key={k} style={{display:'flex',justifyContent:'space-between',gap:10,marginTop:3}}>
+     <span>{x.name}</span><span style={{textAlign:'right',fontVariantNumeric:'tabular-nums'}}>{[x.cases>0&&fmt(x.cases)+(x.cases===1?' case':' cases'),x.open>0&&fmt(x.open)+' open',x.unknown>0&&'Pack unverified'].filter(Boolean).join(' · ')}</span>
+    </div>)}
+   </div>)}
+   <h4 style={{margin:'18px 0 4px'}}>New Opportunities</h4>
+   <small style={{display:'block',marginBottom:10}}>Active flavors absent from purchase history and open orders.</small>
+   {!products&&!error&&<p>Loading catalog…</p>}
+   {products&&!comparable&&<p>Itemized history unavailable to compare.</p>}
+   {products&&comparable&&!missing.size&&<p>{products.length?'All active flavors are accounted for.':'No active products.'}</p>}
+   {comparable&&[...missing].map(([brand,flavors])=><div key={brand} style={group}>
+    <strong>{brand}</strong><div>{[...flavors.values()].join(' · ')}</div>
+   </div>)}
   </div>
  </dialog>
+}
+
+function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,preview}){
+ const timer=React.useRef(),single=React.useRef(),origin=React.useRef(),suppress=React.useRef(false)
+ const [step,color]=stepFor(r.saved.note)
+ function cancel(){clearTimeout(timer.current);origin.current=null}
+ function clear(){cancel();clearTimeout(single.current)}
+ React.useEffect(()=>()=>{clearTimeout(timer.current);clearTimeout(single.current)},[])
+ function open(){clear();preview(r)}
+ function start(e){
+  if(!e.isPrimary||e.button!==0)return
+  suppress.current=false
+  if(e.pointerType==='mouse')return
+  clear()
+  origin.current=[e.clientX,e.clientY]
+  timer.current=setTimeout(()=>{suppress.current=true;open()},520)
+ }
+ function move(e){
+  const a=origin.current
+  if(a&&Math.hypot(e.clientX-a[0],e.clientY-a[1])>10)cancel()
+ }
+ function click(e){
+  clear()
+  if(suppress.current&&e.detail){suppress.current=false;return}
+  if(e.detail>1)return
+  const toggle=()=>pick(selected===r.item?'':r.item)
+  if(!e.detail)toggle()
+  else single.current=setTimeout(toggle,350)
+ }
+ return <button type="button" draggable={!locked} disabled={locked}
+  title={step+' · Double-click or hold for purchase history'} aria-pressed={selected===r.item} aria-keyshortcuts="Shift+Enter"
+  onPointerDown={start} onPointerMove={move} onPointerCancel={cancel} onPointerUp={cancel} onPointerLeave={cancel}
+  onContextMenu={e=>{if(origin.current||suppress.current)e.preventDefault()}}
+  onDoubleClick={open} onClick={click} onKeyDown={e=>{if(e.shiftKey&&e.key==='Enter'){e.preventDefault();open()}}}
+  onDragStart={e=>{if(origin.current||suppress.current){e.preventDefault();return}clear();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Sales follow-up');setDrag(r)}}
+  onDragEnd={reset}
+  style={{touchAction:'manipulation',WebkitTouchCallout:'none',WebkitUserSelect:'none',userSelect:'none',cursor:locked?'wait':'grab',opacity:drag?.item===r.item?0.5:1,width:'100%',display:'block',textAlign:'left',overflowWrap:'anywhere',whiteSpace:'normal',padding:10,borderRadius:8,background:'var(--paper)',color:'inherit',border:'1px solid var(--edge)',borderLeft:'4px solid '+color,boxShadow:selected===r.item?'0 0 0 2px '+color:'none',marginTop:10}}>
+  <strong>{r.name}</strong><small style={{display:'block',marginTop:6}}>{r.saved.due<today?'Overdue · '+label(r.saved.due)+' · ':''}{r.saved.note.split('\n')[0]}</small>
+ </button>
 }
 
 export default function SalesWeek({model,accounts,Outreach}){
@@ -148,21 +256,17 @@ export default function SalesWeek({model,accounts,Outreach}){
  const active=items.find(r=>r.item===selected)
  function jump(n){show('');reset();move(n);pick('')}
  function entry(r){
-  return <div key={r.item} style={{marginTop:10,border:'1px solid var(--edge)',borderRadius:9,background:'var(--paper)'}}>
-  <button type="button" draggable={!locked} disabled={locked}
-  onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Sales follow-up');setDrag(r)}}
-  onDragEnd={reset} aria-pressed={selected===r.item} onClick={()=>pick(selected===r.item?'':r.item)} style={{cursor:locked?'wait':'grab',opacity:drag?.item===r.item?0.5:1,width:'100%',display:'block',textAlign:'left',overflowWrap:'anywhere',whiteSpace:'normal',padding:10,borderRadius:'8px 8px 0 0',background:'var(--paper)',color:'inherit',border:'none',borderLeft:'4px solid '+(r.saved.due<today?'#d97722':'#4285df'),boxShadow:selected===r.item?'0 0 0 2px #4285df':'none',marginTop:0}}>
-  <strong>{r.name}</strong><small style={{display:'block',marginTop:6}}>{r.saved.due<today?'Overdue · '+label(r.saved.due)+' · ':''}{r.saved.note.split('\n')[0]}</small></button>
-  <button type="button" aria-haspopup="dialog" aria-label={'Preview account for '+r.name} onClick={()=>setPreview(r)}
-   style={{width:'100%',minHeight:34,display:'flex',alignItems:'center',justifyContent:'center',gap:6,fontSize:12,fontWeight:600,border:0,borderTop:'1px solid var(--edge)',background:'transparent',color:'var(--ink)',borderRadius:'0 0 8px 8px',padding:'7px 3px',cursor:'pointer',whiteSpace:'normal'}}>
-   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-   Quick Preview
-  </button></div>
+  return <FollowUpTile key={r.item} {...{r,today,locked,selected,drag,setDrag,reset,pick}} preview={setPreview}/>
  }
- return <>{preview&&<AccountPreview r={preview} {...{accounts,model,fixes}} close={()=>setPreview(null)}/>}<article className="card">
+ return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)}/>}<article className="card">
  <div className="row" style={{flexWrap:'wrap'}}><h3>{label(days[0])} – {label(days[6])}, {days[6].slice(0,4)} · {current.length} Follow-Ups · {events.length} Calendar Events</h3>
  <div className="tools" style={{flexWrap:'wrap'}}><button disabled={locked} onClick={()=>jump(offset-1)}>← Previous</button><button disabled={locked} onClick={()=>jump(0)}>This Week</button><button disabled={locked} onClick={()=>jump(offset+1)}>Next →</button><button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
  <div className="tools" style={{marginTop:14,flexWrap:'wrap'}}><button disabled={locked||calendar.status.startsWith('Loading')||!ready.length} onClick={()=>send(routes,true)}>Download Zeo Week (.zip)</button><small>{ready.length} daily files · {missing.length} stops need an address</small></div>
+ <small style={{display:'block',marginTop:12}}>Double-click or press and hold a follow-up for purchase history and opportunities.</small>
+ <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>
+ <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
+ {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
+ </div></details>
  {calendar.status&&<p role="status">{calendar.status}</p>}
  {route&&<section style={{border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
  <div className="row" style={{flexWrap:'wrap'}}><h3>Zeo Stops · {full(route.date)}</h3><button onClick={()=>show('')}>Close</button></div>
@@ -196,7 +300,7 @@ export default function SalesWeek({model,accounts,Outreach}){
  style={{outline:over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small style={{display:'block'}}>Today</small>}
  {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.length}{routes[i].stops.some(x=>!x.ready)?' ⚠':''}</button>}
- {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'3px solid #4285df',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
+ {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
  <small>Google Calendar · {e.time}</small><strong style={{display:'block',margin:'5px 0'}}>{e.name}</strong><small>{e.address.join(', ')}</small></div>)}
  {current.filter(r=>r.saved.due===d).map(entry)}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</section>)}
  </div>
