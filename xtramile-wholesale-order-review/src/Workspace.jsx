@@ -1,13 +1,16 @@
+import {usePriorities,Filters,Action} from './Priorities.jsx'
+import Routes from './Routes.jsx'
+import {Truck} from 'lucide-react'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
 import {Headphones,MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
-import {opportunities,queues} from './opportunities.js'
+import {queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -38,19 +41,21 @@ function Mix({data}){
  {sum>0&&<div className="mix"><div className="ring" style={{background:'conic-gradient('+bg+')'}}><div><strong>{brand.length}</strong>brands</div></div>
  <div>{list.map((r,i)=><div className="brandrow" key={i} title={money(r.revenue,true)}><i style={{background:palette[i]}}/>{r.name}<b>{(100*r.revenue/sum).toFixed(1)}%</b></div>)}</div></div>}</article>
 }
-function Sales({groups,index,setIndex}){
- const [q,search]=useState(''),[id,pick]=useState(0),[scope,limit]=useState('Priority')
- const rows=groups[index].filter(r=>index!==0||scope==='All Accounts'||(scope==='Past Due'?r.overdue>0:r.na||r.overdue>0)).filter(r=>[r.name,r.city,r.brands,r.offer,r.reason].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
- const r=rows[id]||rows[0]
- return <><div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);pick(0);search('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
- <p>{['Overdue balances come first, followed by first orders, inactive accounts and product fit checks.','Non-alcoholic accounts due within three days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
+function Sales({model,index,setIndex,accounts}){
+ const {groups,all}=model
+ const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
+ const rows=all[index].filter(r=>(stage==='all'||stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const r=rows.find(a=>a.item===id)||rows[0]
+ return <><div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
+ <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within three days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  <div className="salesgrid"><article className="card"><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
- <div className="row listhead"><b>{rows.length} of {groups[index].length} {groups[index].length===1?'account':'accounts'}</b>{index===0&&<select aria-label="Attention filter" value={scope} onChange={e=>{limit(e.target.value);pick(0)}}><option value="Priority">NA + past due</option><option>Past Due</option><option>All Accounts</option></select>}</div>
- <div className="queueitems">{rows.map((a,i)=><button className="accountrow" aria-pressed={a===r} key={i} onClick={()=>pick(i)}><span><b>{a.name}</b><small>{a.city||'City unavailable'} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
+ <Filters {...{scope,limit,stage,status,rows:all[index]}}/>
+ <div className="row listhead"><b>{rows.length} matches</b><button disabled={model.busy} onClick={()=>model.sync()}>Refresh Actions</button></div><p role="status">{model.busy?'Syncing…':model.message}</p>
+ <div className="queueitems">{rows.map((a,i)=><button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>pick(a.item)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
  {!r&&<p>No matching accounts in this list.</p>}</div></article>
  {r&&<article className="card detail" aria-live="polite"><small>ACCOUNT DETAILS</small><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
- <b>Purchase History</b><p>{r.brands||'No brand history'}{r.lastItem?' · Latest item: '+r.lastItem:''}</p><aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside></article>}</div></>
+ <b>Purchase History</b><p>{r.brands||'No brand history'}{r.lastItem?' · Latest item: '+r.lastItem:''}</p><aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
 }
 function BuyerContact({buyer,account,preview,saved,store}){
  const [open,toggle]=useState(false),[status,notify]=useState('')
@@ -72,7 +77,7 @@ function BuyerContact({buyer,account,preview,saved,store}){
  </section>
 }
 
-function Outreach({rows,accounts}){
+function Outreach({rows,accounts,compact=false}){
  const [query,search]=useState(''),[selected,pick]=useState(0),[drafts,save]=useState({}),[notice,say]=useState('')
  const norm=v=>String(v||'').trim().toLowerCase()
  const visible=rows.map((r,i)=>({r,i})).filter(({r})=>norm([r.name,r.city,r.brands].join(' ')).includes(norm(query)))
@@ -97,8 +102,8 @@ Xtra-Mile Beverage Company`}})
  function change(k,v){save({...drafts,[id]:{...draft,[k]:v}});say('')}
  const ready=draft&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(draft.to.trim())&&draft.subject.trim()&&!/[\r\n]/.test(draft.subject)&&draft.body.trim()
  const style={display:'block',width:'100%',margin:'6px 0 14px',padding:10,border:'1px solid var(--edge)',borderRadius:8,background:'var(--paper)',color:'var(--ink2)',font:'inherit',lineHeight:1.45}
- return <div className="salesgrid">
- <article className="card"><h3>Likely Reorders · {rows.length}</h3>
+ return <div className={compact?"":"salesgrid"}>
+ <article hidden={compact} className="card"><h3>Likely Reorders · {rows.length}</h3>
  <p>From Sales · Past expected dates first. Check for recent orders before reaching out.</p>
  <div className="searchline"><Search size={17}/><input type="search" aria-label="Search outreach" placeholder="Search account, city or brand" value={query} onChange={e=>{search(e.target.value);say('')}}/></div>
  <div className="queueitems">{visible.map(({r:a,i})=><button key={i} className="accountrow" aria-pressed={i===id} onClick={()=>{pick(i);say('')}}><span><b>{a.name}</b><small>{a.city} · {a.reason}</small></span><span>{drafts[i]?'Draft started':a.expected||'Review'}</span><ChevronRight size={16}/></button>)}</div>
@@ -124,7 +129,8 @@ export default function Workspace({orders,children,refresh,accounts}){
  const tickets=useTickets()
  const [page,go]=useState(()=>supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
- const groups=React.useMemo(()=>opportunities(data),[data])
+ const model=usePriorities(data),{groups}=model
+ const outreach=groups[1].filter(r=>!r.archived)
  const [version,bump]=useState(0)
  React.useLayoutEffect(()=>{bump(n=>n+1)},[data])
  const total=data?.Period.find(r=>r.type==='Lifetime')
@@ -132,8 +138,8 @@ export default function Workspace({orders,children,refresh,accounts}){
  function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
- <nav aria-label="Admin sections">{[0,1,6,7,2,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Retailer Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ <nav aria-label="Admin sections">{[0,1,6,7,2,8,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Retailer Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
@@ -143,10 +149,11 @@ export default function Workspace({orders,children,refresh,accounts}){
  <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(0)}>Open sales <ArrowRight size={16}/></button></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
- {page===1&&data&&<Sales groups={groups} index={index} setIndex={setIndex}/>}
+ {page===1&&data&&<Sales model={model} accounts={accounts} index={index} setIndex={setIndex}/>}
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
  <div hidden={page!==6||!campaign}><Campaigns/></div>
- {data&&<div hidden={page!==6||campaign}><Outreach key={version} rows={groups[1]} accounts={accounts}/></div>}
+ {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
+ {page===8&&<Routes/>}
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<div className="card">{children[1]}</div>}
  {page===4&&<Catalog accounts={accounts}/>}

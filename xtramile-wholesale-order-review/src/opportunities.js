@@ -1,7 +1,7 @@
 const clean=s=>String(s??'').trim().toLowerCase()
 const num=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v)
 const usd=v=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
-export const queues=['Needs Attention','Likely Reorders','Grow Accounts']
+export const queues=['Needs Attention','Reorder Priorities','Grow Accounts']
 export function buildSales(accounts,items,products,reorders,invoices,cents){
  if(!accounts?.[0]?.includes('Brand Portfolio')||!items)return null
  if(accounts[0][27]!=='Brand Portfolio'||items[0][6]!=='Product Name'||items[0][2]!=='Customer ID'||products[0][6]!=='Catalog Status')throw Error('Sales columns changed')
@@ -25,7 +25,7 @@ export function buildSales(accounts,items,products,reorders,invoices,cents){
    const flavor=missing.find(p=>brands.includes(clean(p.brand)))
    const other=missing.find(p=>!brands.includes(clean(p.brand)))
    const offer=flavor||other
-   return {name:r[2].trim(),city:r[4]||'',last:r[21],days:num(r[22]),interval:num(r[23]),expected:r[24],late:num(r[25]),orders:Number(r[12]),estimate:cents(note?.[18]||r[13]),overdue:Math.max(0,cents(r[31])||0,overdue.get(id)||0),brands:r[27]||'',lastItem:latest.get(id)?.name||'',na:brands.some(b=>eligible.test(b)),offer:offer?.name||'',kind:flavor?'Flavor extension':'New product',priority:note?.[1]||r[29]||''}
+   return {accountKey:id,name:r[2].trim(),city:r[4]||'',last:r[21],days:num(r[22]),interval:num(r[23]),expected:r[24],late:num(r[25]),orders:Number(r[12]),estimate:cents(note?.[18]||r[13]),overdue:Math.max(0,cents(r[31])||0,overdue.get(id)||0),brands:r[27]||'',lastItem:latest.get(id)?.name||'',na:brands.some(b=>eligible.test(b)),offer:offer?.name||'',kind:flavor?'Flavor extension':'New product',priority:note?.[1]||r[29]||''}
  })
 }
 export function opportunities(data){
