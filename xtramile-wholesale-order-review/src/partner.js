@@ -21,13 +21,10 @@ export function performance(orders,products,entries,margin,account){
  const rows=[...items.values()].map(p=>{
   const e=entries[p.id]||{},target=e.margin==null||e.margin===''?margin:e.margin
   const shelf=suggest(p.cost/p.units,target)
-  const sold=Number(e.sold),price=Math.round(Number(e.price)*100)
-  const ok=e.sold!=null&&e.sold!==''&&Number.isSafeInteger(sold)&&sold>=0&&sold<=p.units&&(sold===0||(Number.isSafeInteger(price)&&price>0&&/^\d+(\.\d{1,2})?$/.test(e.price)))
-  const revenue=ok?sold*price||0:null,profit=ok?revenue-Math.round(p.cost*sold/p.units):null
-  return {...p,target,shelf,sold:ok?sold:null,revenue,profit,rate:ok?sold/p.units:null,repeats:p.orders.size}
+  const revenue=shelf==null?null:p.units*shelf
+  return {...p,target,shelf,revenue,profit:revenue==null?null:revenue-p.cost,repeats:p.orders.size}
  })
- const winners=rows.filter(r=>r.profit>0&&r.rate>=0.6).sort((a,b)=>b.profit-a.profit)
- const anchors=winners.length?winners:rows.filter(r=>r.repeats>=2&&r.sold===null).sort((a,b)=>b.repeats-a.repeats)
+ const anchors=rows.filter(r=>r.repeats>=2).sort((a,b)=>b.repeats-a.repeats||b.units-a.units)
  const picks=[],seen=new Set()
  for(const kind of ['New flavor','New brand']){
   for(const a of anchors){
@@ -41,7 +38,7 @@ export function performance(orders,products,entries,margin,account){
 }
 
 export function projection(row,scenario={}){
- const units=scenario.units??row.sold??0
+ const units=scenario.units??row.units
  const margin=scenario.margin??row.target
  const shelf=suggest(row.cost/row.units,margin)
  if(shelf==null||!Number.isSafeInteger(units)||units<0||units>row.units)return null
