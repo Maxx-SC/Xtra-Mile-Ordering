@@ -1,10 +1,9 @@
-import Catalog from './Catalog.jsx'
-import History from './History.jsx'
+import Workspace from './Workspace.jsx'
 import React,{useState} from 'react'
 import {day,classify,summarize} from './insights.js'
 import './admin.css'
 
-export default function Admin({customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
+export default function Admin({refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [query,search]=useState('')
   const [filter,choose]=useState('All orders')
   const [group,groupBy]=useState('Account')
@@ -17,7 +16,7 @@ export default function Admin({customers,orders,money,confirmDelivery,busy,deliv
   const filters={'All orders':()=>true,'Set delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
   const shown=rows.filter(filters[filter])
   const report=summarize(shown,group)
-  return <section className="xm"><History/><Catalog/><h3>Wholesale orders</h3>
+  return <Workspace orders={orders} accounts={customers} refresh={refresh}><>
     <div className="xmbar">
       <input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/>
       <label>From <input type="date" value={from} onChange={e=>start(e.target.value)}/></label>
@@ -48,6 +47,5 @@ export default function Admin({customers,orders,money,confirmDelivery,busy,deliv
         <button className="outline" disabled={busy||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Confirm delivery</button></>}
       </div></article>)}</div>
     {!shown.length&&<p>No matching orders.</p>}
-    <details><summary>Retailer approvals · {customers.filter(c=>c.approval_status==='pending').length} pending of {customers.length}</summary>{children}</details>
-  </section>
+  </><>{children}</></Workspace>
 }

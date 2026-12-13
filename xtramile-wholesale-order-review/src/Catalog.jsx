@@ -53,7 +53,7 @@ export default function Catalog(){
    if(r.error)throw r.error
    await load();say(r.data.length+' of '+changed.length+' products updated. Square catalog unchanged.')
  }
- return <details className="xmhistory" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
+ return <details open className="xmhistory" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; pricing</summary>
   <p>Preview only. Changes cannot be saved.</p>
   <fieldset disabled={busy} className="xmedit">
