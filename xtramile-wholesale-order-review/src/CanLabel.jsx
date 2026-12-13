@@ -1,4 +1,6 @@
 import React,{useRef,useState} from 'react'
+import pack from './sollos-case.png'
+import facts from './sollos-facts.png'
 import back from './kirra-back.png'
 import mango from './kirra-mango.png'
 import lychee from './kirra-lychee.png'
@@ -13,6 +15,7 @@ const regular='M157 154 Q157 140 238 140 Q323 140 323 154 L322 162 Q329 177 329 
 const hyq={image:hyqFacts,box:'0 0 400 600',brand:'HY.Q'}
 const kirra=(image,w,h)=>({brand:'Kirra',image,back,box:'0 0 '+w+' '+h,w,h})
 const labels={
+ 'XM-SOLLO-001':{brand:'Sollos',image:facts,box:'0 0 1020 1580',w:1020,h:1580,pack},
  'XM-KIRRA-001':kirra(mango,766,1018),
  'XM-KIRRA-002':kirra(lychee,770,1022),
  'XM-KIRRA-003':kirra(guava,766,1020),
@@ -28,26 +31,41 @@ export default function CanLabel({product}){
  const label=labels[product.sku]
  const dialog=useRef(null)
  const [zoom,setZoom]=useState(1)
- const [showBack,setBack]=useState(false)
+ const [index,setIndex]=useState(0)
  if(!label||product.brand!==(label.brand||'Lovely Bunch'))return null
  const {image,box,sideways}=label
  const name=product.product_name
  const id='mask-'+product.sku
+ const views=[{title:'Nutrition',src:image}]
+ if(label.back||label.pack){
+  views.push(label.pack?{title:'Case',src:pack}:{title:'Back',src:back})
+  if(product.image_url)views.push({title:'Front',src:product.image_url})
+ }
+ const current=views[index]||views[0]
+ const move=i=>{setIndex(i);setZoom(1)}
  return <>
-  <button type="button" className="can-back" aria-label={'Magnify nutrition facts for '+name} onClick={()=>{setBack(false);setZoom(1);dialog.current.showModal()}}>
-   {label.back?<svg viewBox="0 0 338 640" aria-hidden="true"><image href={label.back} width="338" height="640"/></svg>:label===hyq?<svg viewBox={box} aria-hidden="true"><image href={image} width="400" height="600"/></svg>:<svg viewBox={sideways?'209 123 182 362':'149 139 182 377'} aria-hidden="true">
+  <button type="button" className="can-back" aria-label={'Magnify nutrition facts for '+name} onClick={()=>{move(0);dialog.current.showModal()}}>
+   {label.pack?<svg viewBox="0 0 800 513" aria-hidden="true"><image href={pack} width="800" height="513"/></svg>:label.back?<svg viewBox="0 0 338 640" aria-hidden="true"><image href={label.back} width="338" height="640"/></svg>:label===hyq?<svg viewBox={box} aria-hidden="true"><image href={image} width="400" height="600"/></svg>:<svg viewBox={sideways?'209 123 182 362':'149 139 182 377'} aria-hidden="true">
     <defs><clipPath id={id}><path d={sideways?flower:regular}/></clipPath></defs>
     <image href={image} width={sideways?600:480} height="600" clipPath={'url(#'+id+')'}/>
    </svg>}
    <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
   </button>
-  <dialog ref={dialog} className="can-reader" aria-label={name+' nutrition facts'}>
-   <header><strong>{name} · {showBack?'Can back':'Nutrition facts'}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
-   {label.back&&<button type="button" onClick={()=>{setBack(!showBack);setZoom(1)}}>{showBack?'View nutrition facts':'View can back'}</button>}
-   <div key={String(showBack)} className="can-scroll" tabIndex={0} role="region" aria-label="Enlarged label">
-    <svg role="img" aria-label={showBack?name+' can back':'Nutrition facts for '+name+' can'} viewBox={showBack?'0 0 338 640':box} style={{width:zoom*100+'%'}}>
-     <image href={showBack?label.back:image} width={showBack?338:label.w||(label===hyq?400:sideways?600:480)} height={showBack?640:label.h||600} transform={sideways?'rotate(90 300 300)':undefined}/>
-    </svg>
+  <dialog ref={dialog} className="can-reader" aria-label={name+' product viewer'}>
+   <header><strong>{name} · {index?current.title:'Nutrition facts'}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
+   {views.length>1&&<div style={{display:'flex',gap:8,padding:'0 12px 10px',flexShrink:0}}>
+    {[-1,1].map(step=>{
+     const to=(index+step+views.length)%views.length
+     return <button type="button" key={step} onClick={()=>move(to)} style={{flex:1,background:'#17344a',color:'white',fontSize:15,fontWeight:700}}>
+      {step<0?'← ':''}{views[to].title}{step>0?' →':''}
+     </button>
+    })}
+   </div>}
+   <div key={index} className="can-scroll" tabIndex={0} role="region" aria-label="Enlarged label">
+    {index?<img src={current.src} alt={name+' '+current.title} style={{display:'block',objectFit:'contain',width:zoom*100+'%',maxWidth:'none',height:zoom*55+'dvh'}}/>:
+    <svg role="img" aria-label={'Nutrition facts for '+name+' can'} viewBox={box} style={{width:zoom*100+'%'}}>
+     <image href={image} width={label.w||(label===hyq?400:sideways?600:480)} height={label.h||600} transform={sideways?'rotate(90 300 300)':undefined}/>
+    </svg>}
    </div>
    <footer><button type="button" disabled={zoom<=1} onClick={()=>setZoom(zoom-.5)} aria-label="Zoom out">−</button>
     <output>{zoom*100}%</output>
