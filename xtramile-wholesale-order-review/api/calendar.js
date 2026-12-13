@@ -24,10 +24,15 @@ export async function serve(req,res,env,request){
     if(!auth.ok||await auth.json()!==true)return fail(403)
     if(!env.BI_SERVICE_EMAIL||!env.BI_PRIVATE_KEY||!env.BI_SHEET_ID)return fail(503)
     const token=await googleToken(env,request)
-    const range=encodeURIComponent("'Calendar Events'!A1:H")
+    const inbox=req.query?.view==='email-orders'
+    const range=encodeURIComponent(inbox?"'Pending Email Orders'!A1:I":"'Calendar Events'!A1:H")
     const data=await request('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(env.BI_SHEET_ID)+'/values/'+range,{headers:{Authorization:'Bearer '+token}})
     if(!data.ok)return fail(502)
     const [headers,...rows]=(await data.json()).values
+    if(inbox){
+      if(headers.join('|')!=='Gmail Message ID|Thread ID|Received ET|Square Customer ID|Business|Items JSON|Requested Date|Status|Review Note')return fail(502)
+      return res.status(200).json({orders:rows.filter(r=>r[0]).map(r=>r.slice(0,9))})
+    }
     if(headers.join('|')!=='Event ID|Date ET|Time ET|Event / Venue|Street|City|State|ZIP')return fail(502)
     const events=new Map()
     for(const row of rows){
