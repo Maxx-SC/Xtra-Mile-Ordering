@@ -4,6 +4,7 @@ import {day,classify,summarize} from './insights.js'
 import './admin.css'
 import OrderEditor,{desk} from './OrderEditor.jsx'
 import './orders.css'
+import EmailOrders from './EmailOrders.jsx'
 
 export default function Admin({archiveControl,refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [query,search]=useState('')
@@ -42,6 +43,7 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
   return <Workspace archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
+    <EmailOrders {...{customers,orders,money,refresh}}/>
     <section className="orders-board"><div className="xmbar order-filters">
       <label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
       <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
