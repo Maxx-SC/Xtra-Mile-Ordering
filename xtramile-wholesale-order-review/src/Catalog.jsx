@@ -12,20 +12,21 @@ export default function Catalog({accounts}){
  const deactivatedProducts=(list||[]).filter(p=>!p.active)
  const products=activeList?activeProducts:deactivatedProducts
  function switchList(active){
-   setActiveList(active)
+   preview([]);setActiveList(active)
    select('')
    search('')
  }
  const visible=products.filter(p=>(!filter||p.brand===filter)&&[p.sku,p.brand,p.product_name,p.flavor].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  async function run(fn){
    if(busy)return
+   preview([])
    lock(true);say('')
    try{await fn()}catch(e){say(e.message||'Request failed. Refresh before trying again.')}finally{lock(false)}
  }
  async function load(){
    const {data,error}=await supabase.from('products').select('id,sku,brand,product_name,flavor,description,units_per_case,image_url,active,square_product_id,square_variation_id,updated_at,pricing_tiers(id,tier_number,min_cases,max_cases,price_per_case)').order('brand').order('sku')
    if(error)throw error
-   set(data);edit(null)
+   set(data);edit(null);report({});preview([])
  }
  function open(p){
    edit({...p});price(tiers.map((_,i)=>p.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case??''));say('')
@@ -37,9 +38,57 @@ export default function Catalog({accounts}){
      throw Error(data?.error||'Could not verify Square. Refresh and check the POS price.')
    return data
  }
- async function check(p){
-   const result=await square(p.id,base(p))
-   say(p.sku+' · Square POS $'+(result.amount/100).toFixed(2)+(result.amount===base(p)?' · Matched':' · Differs from portal'))
+ const [results,report]=useState({})
+ const [review,preview]=useState([])
+ const [progress,step]=useState('')
+ const money=c=>'$'+(c/100).toFixed(2)
+ const labelFor=p=>[p.brand,p.product_name,p.flavor].filter(Boolean).join(' ')
+ const linked=p=>!!(p.square_product_id&&p.square_variation_id)
+ async function compare(p,expected){
+   let result
+   try{
+     if(!linked(p)||!p.sku||!Number.isSafeInteger(base(p))||base(p)<=0)throw Error('Missing SKU, price or link.')
+     if(list.some(x=>x.id!==p.id&&(x.square_variation_id===p.square_variation_id||x.sku?.trim().toLowerCase()===p.sku.trim().toLowerCase())))throw Error('Duplicate SKU or link.')
+     const {data,error}=await supabase.functions.invoke('xm-catalog-sync',{body:{
+       id:p.id,sku:p.sku,amount:base(p),variation:p.square_variation_id,parent:p.square_product_id,
+       action:expected?'apply':'check',expected
+     }})
+     if(error||data?.error||typeof data?.sku!=='string'||!Number.isSafeInteger(data.amount)||!Number.isSafeInteger(data.version))
+       throw Error(data?.error||'Check POS again. Could not verify Square.')
+     const match=data.verified===true&&data.sku===p.sku&&data.amount===base(p)
+     if(expected&&!match)throw Error('Update unconfirmed. Check POS again.')
+     result={state:match?'Synced':'Mismatch',detail:(data.sku||'No SKU')+' · '+money(data.amount),data}
+   }catch(e){result={state:'Review',detail:e.message}}
+   report(old=>({...old,[p.id]:result}))
+   return result
+ }
+ async function reconcile(items,mode){
+   preview([])
+   const changes=[]
+   let issues=0,matched=0
+   try{
+     for(const [i,entry] of items.entries()){
+       const p=mode==='apply'?entry.product:entry
+       step((mode==='apply'?'Syncing ':'Checking ')+(i+1)+' of '+items.length+' · '+p.sku)
+       const r=await compare(p,mode==='apply'?entry.data:undefined)
+       if(r.state==='Synced'){
+         matched++
+         if(pending?.id===p.id)retry(null)
+       }
+       else if(r.state==='Mismatch')changes.push({product:p,data:r.data})
+       else issues++
+     }
+     if(mode==='preview')preview(changes)
+     say(matched+' verified · '+changes.length+' mismatched · '+issues+' need review.'+(mode==='apply'?'':' No changes made.'))
+   }finally{step('')}
+ }
+ function choose(p,action){
+   if(action==='edit')open(p)
+   if(action==='sku')run(()=>changeSku(p))
+   if(action==='check')run(()=>reconcile([p],'check'))
+   if(action==='sync')run(()=>reconcile([p],'preview'))
+   if(action==='deal')showDeal(p.id)
+   if(action==='toggle')run(()=>availability([p],!p.active))
  }
  const [pending,retry]=useState(null)
  async function sync(job){
@@ -108,7 +157,7 @@ export default function Catalog({accounts}){
   <summary>Catalog &amp; Pricing</summary>
   <p>Linked products sync SKU changes and the 1–5 case price to Square POS on change. Volume and account pricing stay in the portal.</p>
   <fieldset disabled={busy} className="xmedit">
-   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>showDeal('')}>Account Pricing</button>{deal===null&&<button onClick={()=>open(empty)}>Add product</button>}</div>
+   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>{preview([]);showDeal('')}}>Account Pricing</button>{deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
    {form&&<div className="xmpanel">
     <h3>{form.id?'Edit Product':'New Deactivated Product'}</h3>
@@ -118,28 +167,77 @@ export default function Catalog({accounts}){
     <div className="xmbar"><button onClick={()=>run(save)}>Save product &amp; prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
    </div>}
    {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
-   <p role="status">{busy?'Working…':message}</p>
+   <p role="status">{busy?(progress||'Working…'):message}</p>
    {list&&<>
     <div className="xmbar" role="group" aria-label="Product availability">
      <button aria-pressed={activeList} disabled={!!form} onClick={()=>switchList(true)}>Active ({activeProducts.length})</button>
      <button aria-pressed={!activeList} disabled={!!form} onClick={()=>switchList(false)}>Deactivated ({deactivatedProducts.length})</button>
     </div>
     <div className="xmbar">
-     <input type="search" placeholder="Product, flavor or SKU" aria-label="Search catalog" value={q} onChange={e=>search(e.target.value)}/>
-     <select aria-label="Catalog brand" value={filter} onChange={e=>select(e.target.value)}>
+     <input type="search" placeholder="Product, flavor or SKU" aria-label="Search catalog" value={q} onChange={e=>{preview([]);search(e.target.value)}}/>
+     <select aria-label="Catalog brand" value={filter} onChange={e=>{preview([]);select(e.target.value)}}>
       <option value="">All brands</option>
       {[...new Set(products.map(p=>p.brand).concat(filter?[filter]:[]))].map(b=><option key={b}>{b}</option>)}
      </select>
      {filter&&!q&&visible.length>0&&<button disabled={!!form} onClick={()=>run(()=>availability(visible,!activeList))}>{activeList?'Deactivate':'Activate'} brand</button>}
      {(filter||q)&&<button onClick={()=>switchList(activeList)}>Clear filters</button>}
     </div>
-    <p aria-live="polite">{visible.length?visible.length+' of '+products.length:'No'} {activeList?'active':'deactivated'} products{!visible.length&&(filter||q)?' match your filters':''}</p>
-    {visible.length>0&&
-    <div className="xmtable"><table><thead><tr>{['Product / SKU','Brand','Availability','Square','1–5','6–10','11–15','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
-    {visible.map(p=>{return <tr key={p.id}><td>{p.image_url&&<img src={p.image_url} width="44" height="44" alt=""/>}{p.product_name} {p.flavor}<br/>{p.sku}</td><td>{p.brand}</td><td>{p.active?'Active':'Deactivated'}</td><td>{p.square_variation_id&&p.square_product_id?'Linked':'Unlinked'}</td>
-    {tiers.map((_,i)=>{const t=p.pricing_tiers.find(t=>t.tier_number===i+1);return <td key={i}>{t?'$'+Number(t.price_per_case).toFixed(2):'Missing'}</td>})}
-    <td><button onClick={()=>open(p)}>Edit</button> {p.square_product_id&&p.square_variation_id&&<button disabled={!!form||!!pending} onClick={()=>run(()=>changeSku(p))}>Change SKU</button>} {ready(p)&&<button onClick={()=>run(()=>check(p))}>Check POS</button>} {p.active&&<button onClick={()=>showDeal(p.id)}>Set pricing</button>} <button disabled={!!form||(!p.active&&!ready(p))} onClick={()=>run(()=>availability([p],!p.active))}>{p.active?'Deactivate':'Activate'}</button></td></tr>})}
-    </tbody></table></div>}
+    {activeList&&!form&&<div className="xmbar">
+     <button disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'check'))}>Check {filter||q?'visible':'all'} POS ({visible.length})</button>
+     <button className="plain" disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'preview'))}>{filter||q?'Sync visible to Square':'Sync All to Square'} ({visible.length})</button>
+    </div>}
+    {review.length>0&&!busy&&<section className="xmpanel" aria-label="Review Square changes">
+      <strong>Review Square changes ({review.length})</strong>
+      <p>Only the listed Square variations will change. Check each SKU and 1–5 case price before applying.</p>
+      <ul style={{maxHeight:260,overflow:'auto',paddingLeft:20,overflowWrap:'anywhere'}}>{review.map(({product:p,data:d})=>
+       <li key={p.id}><strong>{labelFor(p)}</strong> · {d.sku||'No SKU'} · {money(d.amount)} → <b>{p.sku} · {money(base(p))}</b></li>)}</ul>
+      <div className="xmbar"><button className="plain" onClick={()=>run(()=>reconcile(review,'apply'))}>Apply {review.length} to Square</button>
+      <button onClick={()=>{preview([]);say('Canceled. Square unchanged.')}}>Cancel sync</button></div>
+    </section>}
+    <p aria-live="polite">{visible.length} of {products.length} {activeList?'active':'deactivated'} products</p>
+    <style>{`
+      .xm-sku-list{container-type:inline-size;max-height:540px;overflow-y:auto;overflow-x:hidden}
+      .xm-sku-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.62fr) 180px 112px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #8899aa44;font-size:14px;overflow-wrap:anywhere}
+      .xm-sku-line small{display:block;font-size:12px;margin-top:3px;line-height:1.35}
+      .xm-sku-name{display:flex;align-items:center;gap:8px;min-width:0}
+      .xm-sku-name img{object-fit:contain;flex:none}
+      .xm-sku-cost{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;gap:5px}
+      .xm-sku-line select{width:100%;min-width:0;padding:9px 6px;font-size:14px;border-radius:9px}
+      .xm-sku-state{border-radius:6px;background:#e8edf2;color:#344156;padding:3px 7px;font-size:12px;display:inline-block}
+      .xm-sku-state[data-state=Synced]{background:#dcfce7;color:#116237}
+      .xm-sku-state[data-state=Mismatch]{background:#fee2e2;color:#991b1b}
+      .xm-sku-state[data-state=Review]{background:#fff0cb;color:#774509}
+      @container(max-width:710px){
+        .xm-sku-line{grid-template-columns:minmax(0,1fr) 112px;gap:10px}
+        .xm-sku-cost{max-width:220px;flex-wrap:wrap}
+        .xm-sku-line select{min-height:44px;font-size:16px}
+      }
+      @container(max-width:360px){
+        .xm-sku-line{grid-template-columns:minmax(0,1fr)}
+      }
+    `}</style>
+    <div className="xm-sku-list">{visible.map(p=>{
+     const r=results[p.id]
+     return <div className="xm-sku-line" key={p.id}>
+      <div className="xm-sku-name">{p.image_url&&<img src={p.image_url} width="36" height="52" alt=""/>}
+       <div><strong>{p.product_name} {p.flavor}</strong><small>{p.brand} · {p.sku}</small></div>
+      </div>
+      <div><b className="xm-sku-state" data-state={r?.state}>{r?.state||(linked(p)?'Linked':'Unlinked')}</b>{r&&<small>{r.state==='Review'?'':'POS · '}{r.detail}</small>}</div>
+      <div className="xm-sku-cost">{tiers.map(([lo,hi],i)=>{
+        const t=p.pricing_tiers.find(t=>t.tier_number===i+1)
+        return <div key={lo}><small>{lo}–{hi}</small>{t?money(Math.round(t.price_per_case*100)):'—'}</div>
+      })}</div>
+      <select aria-label={'Actions for '+labelFor(p)+' '+p.sku} value="" disabled={!!form||review.length>0} onChange={e=>choose(p,e.target.value)}>
+       <option value="" disabled>Actions</option>
+       <option value="edit">Edit</option>
+       {linked(p)&&<option value="sku" disabled={!!pending}>Change SKU</option>}
+       {p.active&&linked(p)&&<option value="check">Check POS</option>}
+       {p.active&&linked(p)&&<option value="sync">Sync to Square</option>}
+       {p.active&&<option value="deal">Set pricing</option>}
+       <option value="toggle" disabled={!p.active&&!ready(p)}>{p.active?'Deactivate':'Activate'}</option>
+      </select>
+     </div>
+    })}</div>
    </>}
   </>}
   </fieldset>
