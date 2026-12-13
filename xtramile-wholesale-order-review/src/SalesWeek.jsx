@@ -64,7 +64,48 @@ export function clearDate(r){
  const {category,note,changed}=r.saved
  return {item:r.item,stage:'open',category,note,due:null,version:changed,calendarRemoval:true}
 }
+function previewDetails(r,accounts,model,fixes){
+ const matches=accounts.filter(c=>r.accountKey&&c.square_customer_id===r.accountKey&&c.is_test===false)
+ const buyer=matches.length===1&&matches[0].approval_status==='approved'&&matches[0].user_id!==model.archiveControl?.uid?matches[0]:null
+ const stop=visits([r.saved.due],[r],model.addresses,accounts,fixes)[0].stops[0]
+ const address=stop?.address.filter(Boolean).join(', ')||r.city
+ const contact=[buyer?.contact_name,buyer?.phone,buyer?.email].filter(Boolean).join(' · ')
+ return {address,contact}
+}
+
+function AccountPreview({r,accounts,model,fixes,close}){
+ const dialog=React.useRef(null)
+ React.useEffect(()=>{
+  const el=dialog.current
+  el.showModal()
+  return ()=>el.close()
+ },[])
+ const {address,contact}=previewDetails(r,accounts,model,fixes)
+ const info=[
+  ['Address',address||'Address unavailable'],
+  ['Buyer',contact],
+  ['Last order',r.last],
+  ['Orders',Number.isFinite(r.orders)?r.orders:null],
+  ['Brands',r.brands],
+  ['Past due',r.overdue>0?(r.overdue/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):null],
+  ['Follow-up',r.saved.note],['Opportunity',r.recommendation]
+ ]
+ return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={close}
+  onClick={e=>{if(e.target===e.currentTarget)close()}}
+  style={{width:'min(460px,92vw)',maxHeight:'82dvh',padding:0,border:'1px solid var(--edge)',background:'var(--paper)',color:'var(--ink)',borderRadius:16,boxShadow:'0 16px 70px #0004',margin:'auto',overflowY:'auto'}}>
+  <div style={{padding:22,overflowWrap:'anywhere'}}>
+   <div className="row"><small>Account preview · {label(r.saved.due)}</small><button type="button" className="outline" onClick={close}>Close</button></div>
+   <h3 id="xm-account-title" style={{fontSize:21,margin:'16px 0'}}>{r.name}</h3>
+   <dl style={{margin:0}}>{info.filter(([,v])=>v===0||Boolean(v)).map(([field,value])=>
+    <div key={field} style={{display:'grid',gridTemplateColumns:'minmax(76px,27%) 1fr',gap:10,padding:'11px 0',borderTop:'1px solid var(--edge)',fontSize:14,lineHeight:1.45}}>
+     <dt style={{color:'var(--muted)'}}>{field}</dt><dd style={{margin:0,whiteSpace:'pre-line'}}>{String(value)}</dd>
+    </div>)}</dl>
+  </div>
+ </dialog>
+}
+
 export default function SalesWeek({model,accounts,Outreach}){
+ const [preview,setPreview]=useState(null)
  const [offset,move]=useState(0),[selected,pick]=useState('')
  const [drag,setDrag]=useState(null),[over,highlight]=useState(''),[moving,saving]=useState(false)
  const [editing,edit]=useState(false)
@@ -107,12 +148,18 @@ export default function SalesWeek({model,accounts,Outreach}){
  const active=items.find(r=>r.item===selected)
  function jump(n){show('');reset();move(n);pick('')}
  function entry(r){
-  return <button type="button" key={r.item} draggable={!locked} disabled={locked}
+  return <div key={r.item} style={{marginTop:10,border:'1px solid var(--edge)',borderRadius:9,background:'var(--paper)'}}>
+  <button type="button" draggable={!locked} disabled={locked}
   onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Sales follow-up');setDrag(r)}}
-  onDragEnd={reset} aria-pressed={selected===r.item} onClick={()=>pick(selected===r.item?'':r.item)} style={{cursor:locked?'wait':'grab',opacity:drag?.item===r.item?0.5:1,width:'100%',display:'block',textAlign:'left',overflowWrap:'anywhere',whiteSpace:'normal',padding:10,borderRadius:8,background:'var(--paper)',color:'inherit',border:'1px solid var(--edge)',borderLeft:'4px solid '+(r.saved.due<today?'#d97722':'#4285df'),boxShadow:selected===r.item?'0 0 0 2px #4285df':'none',marginTop:10}}>
+  onDragEnd={reset} aria-pressed={selected===r.item} onClick={()=>pick(selected===r.item?'':r.item)} style={{cursor:locked?'wait':'grab',opacity:drag?.item===r.item?0.5:1,width:'100%',display:'block',textAlign:'left',overflowWrap:'anywhere',whiteSpace:'normal',padding:10,borderRadius:'8px 8px 0 0',background:'var(--paper)',color:'inherit',border:'none',borderLeft:'4px solid '+(r.saved.due<today?'#d97722':'#4285df'),boxShadow:selected===r.item?'0 0 0 2px #4285df':'none',marginTop:0}}>
   <strong>{r.name}</strong><small style={{display:'block',marginTop:6}}>{r.saved.due<today?'Overdue · '+label(r.saved.due)+' · ':''}{r.saved.note.split('\n')[0]}</small></button>
+  <button type="button" aria-haspopup="dialog" aria-label={'Preview account for '+r.name} onClick={()=>setPreview(r)}
+   style={{width:'100%',minHeight:34,display:'flex',alignItems:'center',justifyContent:'center',gap:6,fontSize:12,fontWeight:600,border:0,borderTop:'1px solid var(--edge)',background:'transparent',color:'var(--ink)',borderRadius:'0 0 8px 8px',padding:'7px 3px',cursor:'pointer',whiteSpace:'normal'}}>
+   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+   Quick Preview
+  </button></div>
  }
- return <><article className="card">
+ return <>{preview&&<AccountPreview r={preview} {...{accounts,model,fixes}} close={()=>setPreview(null)}/>}<article className="card">
  <div className="row" style={{flexWrap:'wrap'}}><h3>{label(days[0])} – {label(days[6])}, {days[6].slice(0,4)} · {current.length} Follow-Ups · {events.length} Calendar Events</h3>
  <div className="tools" style={{flexWrap:'wrap'}}><button disabled={locked} onClick={()=>jump(offset-1)}>← Previous</button><button disabled={locked} onClick={()=>jump(0)}>This Week</button><button disabled={locked} onClick={()=>jump(offset+1)}>Next →</button><button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
  <div className="tools" style={{marginTop:14,flexWrap:'wrap'}}><button disabled={locked||calendar.status.startsWith('Loading')||!ready.length} onClick={()=>send(routes,true)}>Download Zeo Week (.zip)</button><small>{ready.length} daily files · {missing.length} stops need an address</small></div>
