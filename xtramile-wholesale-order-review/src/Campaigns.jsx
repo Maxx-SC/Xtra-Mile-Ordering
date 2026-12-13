@@ -72,11 +72,11 @@ export default function Campaigns(){
  {review&&!demo&&!review.enabled&&<p>Delivery is not configured.</p>}</article></div></>
 }
 
-const invite=`Hi there,
+const invite=[`Hi there,
 
 I’m excited to introduce Xtra-Mile’s new wholesale ordering portal. Please create an account and use it for all future Xtra-Mile orders. You’ll have everything in one dashboard, from your next restock to a question about a delivery.
 
-1. Visit https://xtra-mile-ordering.vercel.app/ and choose “New retailer? Apply for access”.
+1. Visit `, <a key="portal" href="https://xtra-mile-ordering.vercel.app/" target="_blank" rel="noopener noreferrer" style={{color:'inherit',fontWeight:600,textDecoration:'underline'}}>Xtra-Mile's Partner Ordering Portal</a>, ` and choose “New retailer? Apply for access”.
 2. Enter your business email, choose a password and complete your contact and delivery details. Please use the address for the location that receives your orders.
 3. Check your inbox to verify your email. Once approved, sign in and choose Shop Beverages. Add cases by flavor, review your order, request a delivery date and submit.
 
@@ -87,7 +87,7 @@ Need help getting started? Call (703) 731-1334 or email hello@xtra-milebeverage.
 Thanks for supporting our local business!
 
 Maxx Baldino
-Xtra-Mile Beverage Company`
+Xtra-Mile Beverage Company`]
 const footer='Xtra-Mile portal announcement · Reply UNSUBSCRIBE to stop marketing emails. Order updates are separate.'
 function Onboarding(){
  const [cfg,config]=useState(null),[queue,rows]=useState([]),[status,say]=useState(''),[busy,lock]=useState(false),[people,list]=useState(null),[dirty,edit]=useState(false)
