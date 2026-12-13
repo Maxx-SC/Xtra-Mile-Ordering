@@ -1,4 +1,4 @@
-import SalesWeek from './SalesWeek.jsx'
+import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
 import {Truck} from 'lucide-react'
@@ -44,12 +44,13 @@ function Mix({data}){
 }
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
+ const catalog=useActiveCatalog(all)
  const [calendar,view]=useState(false)
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
- const rows=all[index].filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
  const switcher=<div className="tools" style={{marginBottom:16,flexWrap:'wrap'}}><button aria-pressed={!calendar} disabled={!calendar} onClick={()=>view(false)}>Account Lists</button><button aria-pressed={calendar} disabled={calendar} onClick={()=>view(true)}>Weekly Follow-Up Calendar</button></div>
- if(calendar)return <>{switcher}<SalesWeek {...{model,accounts,Outreach}}/></>
+ if(calendar)return <>{switcher}<SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/></>
  return <>{switcher}<div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
  <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within five days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  <div className="salesgrid"><article className="card"><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
@@ -62,7 +63,7 @@ function Sales({model,index,setIndex,accounts}){
  {!r&&<p>No matching accounts in this list.</p>}</div></article>
  {r&&<article className="card detail" aria-live="polite"><small>ACCOUNT DETAILS</small><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
- <PurchaseHistory r={r}/><aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
+ {catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}<aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
 }
 function BuyerContact({buyer,account,preview,saved,store}){
  const [open,toggle]=useState(false),[status,notify]=useState('')
@@ -172,13 +173,13 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
 
 function PurchaseHistory({r}){
  const rows=r.caseRows
- if(!rows?.length)return <><h3>Purchase History</h3><p>{r.brands||'No brand history'} · No itemized case data available</p></>
+ if(!rows?.length)return <><h3>Purchase History</h3><p>{rows?'No purchases of active products.':'No itemized case data available.'}</p></>
  const sum=k=>rows.reduce((total,x)=>total+x[k],0)
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
  const count=sum('cases'),pending=sum('open'),unclear=rows.filter(x=>x.unknown)
  return <section style={{margin:'18px 0'}}>
  <h3>Purchase History</h3>
- <div className="row" style={{margin:'14px 0'}}><b>Lifetime Cases</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
+ <div className="row" style={{margin:'14px 0'}}><b>Lifetime Cases · Active Products</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
  <small>Completed orders · {unclear.length?'Partial count · ':''}By flavor</small>
  <div style={{maxHeight:310,overflowY:'auto',marginTop:8}}>
  <table aria-label="Cases by brand and flavor" style={{width:'100%',borderCollapse:'collapse',fontSize:13,textAlign:'right'}}>
