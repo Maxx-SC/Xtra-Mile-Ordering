@@ -1,4 +1,4 @@
-import FollowUps from './FollowUps.jsx'
+import FollowUps,{ReportTable} from './FollowUps.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
 const dollar=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
@@ -47,9 +47,8 @@ export default function History({data}){
      <p>Revenue without costs · {money(total.revenue==null||total.covered==null?null:total.revenue-total.covered)}. Margin uses only revenue with mapped costs.</p>
      <div className="xmbar"><select aria-label="Sales breakdown" value={view} onChange={e=>{change(e.target.value);search('')}}>{['Annual','Quarterly','Monthly','Weekly','Brand','Account','Product'].map(k=><option value={k} key={k}>{k}{data[k]?' · lifetime':''}</option>)}</select>
      <input aria-label="Filter history" placeholder="Filter results" type="search" value={query} onChange={e=>search(e.target.value)}/></div>
-     <div className="xmtable"><table><thead><tr>{[view,'Revenue','Known costs','Mapped profit','Margin'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
-       {rows.map((r,i)=><tr key={i}><td>{r.name}</td><td>{money(r.revenue)}</td><td>{money(r.cogs)}</td><td>{money(r.gp)}</td><td>{margin(r)}</td></tr>)}
-     </tbody></table></div>{!rows.length&&<p>No matches.</p>}
+     <ReportTable columns={[view,'Revenue','Known costs','Mapped profit','Margin']} rows={rows}
+       values={r=>[r.name,money(r.revenue),money(r.cogs),money(r.gp),margin(r)]}/>{!rows.length&&<p>No matches.</p>}
      <FollowUps data={data} money={money}/>
    </>}
  </div>
