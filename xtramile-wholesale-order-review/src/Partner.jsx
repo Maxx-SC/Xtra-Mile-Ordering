@@ -1,6 +1,6 @@
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Settings,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -101,7 +101,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
- const links=[['home','Overview',LayoutDashboard],['catalog','Shop Beverages',ShoppingBag],['orders','My Orders',Truck],['picks','For You',Sparkles],['money','Sales & Margins',ChartNoAxesCombined],['support','Support & Samples',Headphones],['settings','Account Settings',Settings],['cart','Cart ('+caseCount+')',ShoppingCart]]
+ const links=[['home','Overview',LayoutDashboard],['catalog','Shop Beverages',ShoppingBag],['orders','My Orders',Truck],['picks','For You',Sparkles],['money','Sales & Margins',ChartNoAxesCombined],['support','Customer Support',Headphones],['settings','Account Settings',Settings],['samples','Request Samples',PackageOpen],['cart','Cart ('+caseCount+')',ShoppingCart]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
@@ -113,7 +113,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
  {tab==='settings'&&settings}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
- {tab==='support'&&<Support preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
+ {(tab==='support'||tab==='samples')&&<Support key={tab} sample={tab==='samples'} preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
  <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button></div>
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>

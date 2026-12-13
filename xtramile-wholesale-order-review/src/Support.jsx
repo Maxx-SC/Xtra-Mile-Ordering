@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {CheckCircle2,Clock3,Headphones,PackageOpen} from 'lucide-react'
+import {CheckCircle2,Clock3} from 'lucide-react'
 import {supabase} from './main.jsx'
 import './support.css'
 const preview=false
@@ -38,9 +38,35 @@ export function useTickets(preview=false){
  },[])
  return {rows,refresh,error,loaded,pending:rows.filter(r=>!r.ack_at).length}
 }
-export default function Support({preview=false,admin=false,tickets,profile,products=[],orders=[]}){
+// The Samples RPC path requires a specific SKU. Keep a brand request in one
+// general ticket so a partner never requests an arbitrary flavor.
+const samplePrefix='Sample request · Brands: '
+function isBrandRequest(row){
+ return row.kind==='Other'&&!row.item&&row.details?.startsWith(samplePrefix)
+}
+function BrandPicker({brands,selected,onChange}){
+ return <div className="brandField">
+ <span>Brands</span>
+ <details onKeyDown={e=>{
+  if(e.key==='Escape'){
+   e.currentTarget.open=false
+   e.currentTarget.querySelector('summary').focus()
+  }
+ }}>
+ <summary aria-label="Choose sample brands">{selected.length?selected.join(', '):'Select one or more brands'}</summary>
+ <div className="brandList">{brands.map(brand=><label key={brand}>
+ <input type="checkbox" name="brand" value={brand} checked={selected.includes(brand)}
+ onChange={e=>onChange(e.target.checked?[...selected,brand]:selected.filter(b=>b!==brand))}/>
+ {brand}</label>)}</div>
+ </details>
+ {!brands.length&&<p>No brands are currently available.</p>}
+ </div>
+}
+export default function Support({sample=false,preview=false,admin=false,tickets,profile,products=[],orders=[]}){
  const {rows,refresh,error,loaded}=tickets
- const [sample,choose]=useState(false),[busy,lock]=useState(false),[message,say]=useState(''),[waiting,filter]=useState(false)
+ const [selected,select]=useState([])
+ const brands=[...new Map(products.filter(p=>p.active&&p.brand?.trim()).map(p=>[p.brand.trim().toLowerCase(),p.brand.trim()])).values()].sort((a,b)=>a.localeCompare(b))
+ const [busy,lock]=useState(false),[message,say]=useState(''),[waiting,filter]=useState(false)
  const request=useRef(null),sending=useRef(false)
  async function run(action){
   if(sending.current)return
@@ -54,10 +80,13 @@ export default function Support({preview=false,admin=false,tickets,profile,produ
   const form=e.currentTarget,fields=new FormData(form)
   const details=String(fields.get('details')).trim()
   if(!sample&&!details){say('Please describe how we can help.');return}
-  const product=products.find(p=>p.id===fields.get('product'))
-  if(sample&&!product){say('Choose a sample product.');return}
-  const item=sample?[product.brand,product.product_name,product.flavor,product.sku].filter(Boolean).join(' · '):fields.get('order')
-  const payload={product_id:product?.id,kind:sample?'Samples':fields.get('topic'),item,quantity:sample?Number(fields.get('quantity')):null,details}
+  const chosen=brands.filter(b=>selected.includes(b))
+  if(sample&&(!chosen.length||chosen.length!==selected.length)){say('Select at least one available brand.');return}
+  const summary=sample?samplePrefix+chosen.join(', ')+'\nUnits per brand: '+fields.get('quantity'):''
+  const payload=sample
+   ?{kind:'Other',item:'',quantity:null,details:[summary,details].filter(Boolean).join('\n')}
+   :{kind:fields.get('topic'),item:fields.get('order'),quantity:null,details}
+  if(payload.details.length>1500){say('Please shorten the notes by '+(payload.details.length-1500)+' characters.');return}
   const signature=JSON.stringify(payload)
   if(request.current?.signature!==signature)request.current={signature,id:crypto.randomUUID()}
   const id=request.current.id
@@ -69,7 +98,7 @@ export default function Support({preview=false,admin=false,tickets,profile,produ
     const {error}=await supabase.rpc('xm_support_submit',{ticket:id,payload})
     if(error)throw Error()
    }
-   form.reset();request.current=null;say((preview?'Demo request saved. ':'Request submitted. ')+'Waiting for admin confirmation.')
+   form.reset();select([]);request.current=null;say((preview?'Demo request saved. ':'Request submitted. ')+'Waiting for admin confirmation.')
   })
  }
  function confirm(id){
@@ -82,36 +111,35 @@ export default function Support({preview=false,admin=false,tickets,profile,produ
    say('Receipt confirmed. The partner can see the confirmation time.')
   })
  }
- const visible=waiting?rows.filter(r=>!r.ack_at):rows
+ const visible=admin?(waiting?rows.filter(r=>!r.ack_at):rows):rows.filter(r=>r.kind==='Samples'||isBrandRequest(r))
  return <section className="support">
- {!admin&&<h1>Support &amp; Samples</h1>}
+ {!admin&&<h1>{sample?'Request Samples':'Customer Support'}</h1>}
  {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span></div>}
- <div className={admin?'':'ticketGrid'}>
+ <div className={admin?'':sample?'ticketGrid':'supportOnly'}>
  {!admin&&<form className="ticketPanel" onSubmit={submit}>
- <div className="ticketChoice">{[false,true].map(v=><button key={String(v)} type="button" disabled={busy} aria-pressed={sample===v} onClick={()=>{choose(v);say('')}}>{v?<PackageOpen size={17}/>:<Headphones size={17}/>}{v?'Request Samples':'Customer Support'}</button>)}</div>
- <p><strong>{profile.business_name}</strong></p>
- <fieldset disabled={busy} key={String(sample)}>
- {sample?<><label>Product &amp; flavor<select required name="product" defaultValue=""><option disabled value="">Choose a product</option>{products.filter(p=>p.active).map(p=><option key={p.id} value={p.id}>{[p.brand,p.product_name,p.flavor,p.sku].filter(Boolean).join(' · ')}</option>)}</select></label>
- <label>Sample units requested<input required type="number" name="quantity" min="1" max="999" defaultValue="1"/></label>
+ <div role="status">{message}</div>
+ <fieldset disabled={busy}>
+ {sample?<><BrandPicker brands={brands} selected={selected} onChange={values=>{select(values);say('')}}/>
+ <label>Sample units per brand<input required type="number" name="quantity" min="1" max="999" defaultValue="1"/></label>
  <p>Subject to availability. A request does not place an order.</p></>:<>
- <label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t}>{t}</option>)}</select></label>
- <label>Related order (optional)<select name="order"><option value="">No specific order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></>}
- <label>{sample?'Preferred delivery or notes (optional)':'How can we help?'}<textarea rows={4} name="details" maxLength={1500} required={!sample} placeholder={sample?'Tell us when you would like to try it.':'Include relevant details. Leave out payment information.'}/></label>
- <button className="ticketAction" disabled={busy}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
+ <div className="supportFields"><label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t}>{t}</option>)}</select></label>
+ <label>Related order (optional)<select name="order"><option value="">No specific order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></div></>}
+ <label>{sample?'Preferred delivery or notes (optional)':'How can we help?'}<textarea rows={4} name="details" maxLength={1500} required={!sample} placeholder={sample?'Tell us when you would like to receive samples.':'Include relevant details. Leave out payment information.'}/></label>
+ <button className="ticketAction" disabled={busy||(sample&&!brands.length)}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
  </fieldset></form>}
- <article className="ticketPanel">
- <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Requests'}</h3><button onClick={refresh}>Refresh</button></div>
+ {(admin||sample)&&<article className="ticketPanel">
+ <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Sample Requests'}</h3><button onClick={refresh}>Refresh</button></div>
  <p>Receipt confirms an admin has seen the request. Resolution and sample approval are separate.</p>
  {admin&&<button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button>}
- <div role="status">{message}</div>{error&&<p role="alert">{error}</p>}
+ {admin&&<div role="status">{message}</div>}{error&&<p role="alert">{error}</p>}
  {!error&&!visible.length&&<p>{!loaded?'Loading requests…':waiting?'All requests acknowledged.':'No requests yet.'}</p>}
  {visible.map(r=><article className="ticketRow" key={r.id}>
- <div className="ticketTop"><strong>{r.kind} · #{r.id.slice(0,8)}</strong><span className="ticketBadge">{r.ack_at?<CheckCircle2 size={15}/>:<Clock3 size={15}/>}{r.ack_at?'Receipt confirmed':'Awaiting confirmation'}</span></div>
+ <div className="ticketTop"><strong>{isBrandRequest(r)?'Samples':r.kind} · #{r.id.slice(0,8)}</strong><span className="ticketBadge">{r.ack_at?<CheckCircle2 size={15}/>:<Clock3 size={15}/>}{r.ack_at?'Receipt confirmed':'Awaiting confirmation'}</span></div>
  {admin&&<p><strong>{r.account}</strong>{r.contact?' · '+r.contact:''}</p>}
  {r.item&&<p>{r.quantity?r.quantity+' × '+r.item:'Order #'+r.item}</p>}
  {r.details&&<p style={{whiteSpace:'pre-wrap'}}>{r.details}</p>}
  <small>Submitted · {stamp(r.created_at)}</small>
  {r.ack_at?<small>Admin confirmed receipt · {stamp(r.ack_at)}</small>:admin&&<button className="ticketAction" disabled={busy} onClick={()=>confirm(r.id)}>Confirm receipt</button>}
  </article>)}
- </article></div></section>
+ </article>}</div></section>
 }
