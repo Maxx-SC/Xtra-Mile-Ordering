@@ -1,6 +1,6 @@
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {Menu,ChevronDown,Check,Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -110,7 +110,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
  <p><Truck size={16}/> {o.confirmed_delivery_date?'Confirmed delivery '+date(o.confirmed_delivery_date):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Delivery date pending'}</p></article>}
  return <section className="partner">
- <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
+ <PartnerMenu {...{links,tab,go,demo,caseCount}}/>
  {tab==='settings'&&settings}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {(tab==='support'||tab==='samples')&&<Support key={tab} sample={tab==='samples'} preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
@@ -149,4 +149,38 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  <button className="action" disabled={!!cart[p.id]} onClick={()=>{setQty(p.id,1);mention(label(p)+' added to cart.')}}>{cart[p.id]?'In cart':'Add one case'}</button></article>)}</div>
  <p role="status">{added}</p><p className="note">Based on repeat purchases. Suggestions exclude products already ordered in this history. {picks.length?'':'No qualifying suggestions yet.'}</p></>}
  </>}</section>
+}
+
+function PartnerMenu({links,tab,go,demo,caseCount}){
+ const [open,setOpen]=useState(false)
+ const root=React.useRef(null),toggle=React.useRef(null)
+ function close(){setOpen(false);toggle.current.focus({preventScroll:true})}
+ React.useEffect(()=>{
+  if(!open)return
+  const outside=e=>{if(!root.current?.contains(e.target))setOpen(false)}
+  document.addEventListener('pointerdown',outside)
+  return ()=>document.removeEventListener('pointerdown',outside)
+ },[open])
+ return <nav className={'shop-menu'+(demo?' in-preview':'')} aria-label="Partner sections" ref={root}
+  onKeyDown={e=>{if(open&&e.key==='Escape')close()}}
+  onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
+  <style>{`
+   .partner nav.shop-menu{position:fixed;top:4px;left:max(10px,calc(50% - 576px));display:block;overflow:visible;border:0;z-index:7}
+   .partner nav.shop-menu.in-preview{position:relative;top:auto;left:auto;width:fit-content;margin:12px 0;z-index:5}
+   body:has(.shop-menu:not(.in-preview))> #root>header{margin-top:46px}
+   .partner nav.shop-menu .shop-toggle{background:var(--ink2);color:var(--paper);font:700 14px var(--bodyfont);border:0;border-radius:10px;padding:0 13px;height:38px;gap:8px}
+   .shop-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+   .shop-toggle b{background:var(--paper);color:var(--ink2);border-radius:12px;padding:2px 6px;font-size:11px}
+   #partner-links{position:absolute;top:calc(100% + 9px);left:0;display:grid;gap:2px;padding:8px;width:min(300px,calc(100vw - 38px));max-height:calc(100dvh - 65px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--edge);border-radius:16px;box-shadow:0 14px 40px #09162929,0 2px 6px #0916290d}
+   #partner-links button{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;padding:10px 12px;border:0;border-radius:9px;font:600 14px/1.35 var(--bodyfont);color:var(--ink2);text-align:left;background:transparent}
+   #partner-links button:is(:hover,[aria-current]){background:var(--soft);color:var(--accent2)}
+   .partner nav.shop-menu button:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+  `}</style>
+  <button type="button" className="shop-toggle" ref={toggle} aria-expanded={open} aria-controls={open?'partner-links':undefined} onClick={()=>setOpen(!open)}>
+   <Menu size={18}/>{demo?'Partner Menu':'Menu'}{caseCount>0&&<b aria-label={caseCount+' cases in cart'}>{caseCount}</b>}<ChevronDown size={15}/>
+  </button>
+  {open&&<div id="partner-links">{links.map(([id,title,Icon])=><button key={id} type="button" aria-current={tab===id?'page':undefined} onClick={()=>{close();go(id)}}>
+   <Icon size={17}/>{title}{tab===id&&<Check size={17} style={{marginLeft:'auto'}}/>}
+  </button>)}</div>}
+ </nav>
 }

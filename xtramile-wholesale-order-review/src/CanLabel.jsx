@@ -26,43 +26,49 @@ const labels={
  'XM-LOVEL-003':{image:hibiscus,box:'154 228 157 133',sideways:true}
 }
 const flower='M216 134 Q216 124 298 124 Q382 124 383 134 L380 141 Q389 158 389 166 L388 448 Q387 457 375 463 Q369 482 299 483 Q228 481 222 463 Q210 456 210 448 L210 166 Q210 157 218 141 Z'
-export default function CanLabel({product}){
- const label=labels[product.sku]
+export default function CanLabel({product,alt}){
+ const candidate=labels[product.sku]
+ const label=candidate&&product.brand===(candidate.brand||'Lovely Bunch')?candidate:null
  const dialog=useRef(null)
  const [zoom,setZoom]=useState(1)
  const [index,setIndex]=useState(0)
- if(!label||product.brand!==(label.brand||'Lovely Bunch'))return null
- const {image,box,sideways}=label
- const name=product.product_name
- const id='mask-'+product.sku
- const views=[{title:'Nutrition',src:image}]
- if(label.back||label.single){
-  if(label.back)views.push({title:'Back',src:back})
-  if(product.image_url)views.push({title:label.single?'Photo':'Front',src:product.image_url})
- }
+ const {image,box,sideways}=label||{}
+ const name=alt||product.product_name
+ const id='mask-'+product.id
+ const views=[]
+ if(product.image_url)views.push({title:label?.single?'Photo':'Front',src:product.image_url})
+ const front=views[0]
+ if(label?.back)views.push({title:'Back',src:label.back})
+ else if(label&&!label.single&&label!==hyq)views.push({title:'Back',masked:true})
+ if(label)views.push({title:'Nutrition',facts:true})
+ if(!views.length)return product.brand.toUpperCase()
  const current=views[index]||views[0]
  const move=i=>{setIndex(i);setZoom(1)}
- return <>
-  <button type="button" className={label.single?'can-back single-photo':'can-back'} aria-label={'Magnify nutrition facts for '+name} onClick={()=>{move(label.single&&views.length>1?1:0);dialog.current.showModal()}}>
-   {label.single?null:label.back?<svg viewBox="0 0 338 640" aria-hidden="true"><image href={label.back} width="338" height="640"/></svg>:label===hyq?<svg viewBox={box} aria-hidden="true"><image href={image} width="400" height="600"/></svg>:<svg viewBox={sideways?'209 123 182 362':'149 139 182 377'} aria-hidden="true">
-    <defs><clipPath id={id}><path d={sideways?flower:regular}/></clipPath></defs>
-    <image href={image} width={sideways?600:480} height="600" clipPath={'url(#'+id+')'}/>
-   </svg>}
-   <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
+ function thumbnail(view){
+  const isFront=view===front
+  const fit=label===hyq&&isFront?({'XM-HYQ-001':1.06,'XM-HYQ-002':1.09,'XM-HYQ-003':1.11}[product.sku]):1
+  return <button key={view.title} type="button" className="can-back" style={{background:'transparent',border:0,width:views.length===1||label?.single?'100%':'40%',maxWidth:'100%',display:'grid',placeItems:'center',gridTemplateRows:'100%'}} aria-label={'Magnify '+view.title.toLowerCase()+' of '+name} onClick={()=>{move(views.indexOf(view));dialog.current.showModal()}}>
+   {view.masked?masked(false):<img src={view.src||image} alt={isFront?name:''} loading="lazy" style={{width:'100%',height:'100%',maxWidth:'100%',objectFit:'contain',transform:'scale('+fit+')'}}/>}
+   <span aria-hidden="true" style={{right:0}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
   </button>
+ }
+ function masked(big){
+  const key=id+(big?'-large':'-small')
+  return <svg viewBox={sideways?'209 123 182 362':'149 139 182 377'} style={big?{width:zoom*100+'%',height:zoom*55+'dvh'}:{height:'100%',width:'100%'}} aria-label={name+' back'}>
+   <defs><clipPath id={key}><path d={sideways?flower:regular}/></clipPath></defs>
+   <image href={image} width={sideways?600:480} height="600" clipPath={'url(#'+key+')'}/>
+  </svg>
+ }
+ return <>
+  {front&&thumbnail(front)}
+  {label&&(!label.single||!front)&&thumbnail(views[front?1:0])}
   <dialog ref={dialog} className="can-reader" aria-label={name+' product viewer'}>
-   <header><strong>{name} · {index?current.title:'Nutrition facts'}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
-   {views.length===2&&<button type="button" style={{background:"#17344a",color:"white",fontWeight:700,flexShrink:0}} onClick={()=>move(1-index)}>{index?"Nutrition →":"← Photo"}</button>}
-   {views.length>2&&<div style={{display:'flex',gap:8,padding:'0 12px 10px',flexShrink:0}}>
-    {[-1,1].map(step=>{
-     const to=(index+step+views.length)%views.length
-     return <button type="button" key={step} onClick={()=>move(to)} style={{flex:1,background:'#17344a',color:'white',fontSize:15,fontWeight:700}}>
-      {step<0?'← ':''}{views[to].title}{step>0?' →':''}
-     </button>
-    })}
+   <header><strong>{name} · {current.facts?'Nutrition facts':current.title}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
+   {views.length>1&&<div style={{display:'flex',gap:5,padding:'0 10px 10px',flexShrink:0}}>
+    {views.map((v,i)=><button type="button" key={v.title} aria-pressed={index===i} onClick={()=>move(i)} style={{flex:1,padding:'0 4px',background:index===i?'#17344a':'#edf2f5',color:index===i?'white':'#17344a',fontSize:14,fontWeight:700}}>{v.title}</button>)}
    </div>}
    <div key={index} className="can-scroll" tabIndex={0} role="region" aria-label="Enlarged label">
-    {index?<img src={current.src} alt={name+' '+current.title} style={{display:'block',objectFit:'contain',width:zoom*100+'%',maxWidth:'none',height:zoom*55+'dvh'}}/>:
+    {current.masked?masked(true):!current.facts?<img src={current.src} alt={name+' '+current.title} style={{display:'block',objectFit:'contain',width:zoom*100+'%',maxWidth:'none',height:zoom*55+'dvh'}}/>:
     <svg role="img" aria-label={'Nutrition facts for '+name+' can'} viewBox={box} style={{width:zoom*100+'%'}}>
      <image href={image} width={label.w||(label===hyq?400:sideways?600:480)} height={label.h||600} transform={sideways?'rotate(90 300 300)':undefined}/>
     </svg>}
