@@ -86,15 +86,50 @@ function stepFor(note){
 function flavorKey(s){
  return String(s||'').toLowerCase().replace(/\s*\((?:volume|tier)\s*\d+\)\s*$/,'').replace(/[^a-z0-9]/g,'').replace(/^solos(?=yerba|$)/,'sollos').replace(/hibiscusapplefizze$/,'hibiscusapplefizz')
 }
+function itemKey(brand,flavor){
+ const b=flavorKey(brand),f=flavorKey(flavor)
+ return f?(f.startsWith(b)?f:b+f):''
+}
+function productLabel(p){
+ const f=String(p.flavor||'').trim()
+ return (f&&flavorKey(f)!==flavorKey(p.brand)?f:String(p.product_name||'').trim()).replace(/Hibiscus Apple Fizze$/i,'Hibiscus Apple Fizz')
+}
+function activeKeys(products){
+ return new Set((products||[]).filter(p=>p.active!==false&&p.brand).map(p=>itemKey(p.brand,productLabel(p))).filter(Boolean))
+}
+function activeDetails(r,keys){
+ const offer=keys.has(flavorKey(r.offer))?r.offer:''
+ const recommendation=(r.recommendation||'').split(' | ').filter(s=>keys.has(flavorKey(s.replace(/^new (brand|flavor):\s*/i,'')))).join(' | ')
+ const caseRows=r.caseRows?.filter(x=>keys.has(itemKey(x.brand,x.flavor)))
+ const action=r.offer&&!offer&&r.action?.includes(r.offer)?'Review current shelf space and the active catalog.':r.action
+ return {...r,offer,recommendation,caseRows,action,brands:[...new Set((caseRows||[]).map(x=>x.brand).filter(Boolean))].join(', ')}
+}
+async function loadActiveProducts(signal){
+ const {data,error}=await supabase.from('products').select('brand,product_name,flavor').eq('active',true).order('brand').order('product_name').abortSignal(signal)
+ if(error||!Array.isArray(data))throw Error('Catalog unavailable')
+ return data
+}
+function useActiveCatalog(refreshKey){
+ const [state,set]=useState({keys:new Set(),status:'Loading active products…'})
+ React.useEffect(()=>{
+  const ctl=new AbortController()
+  const load=()=>loadActiveProducts(ctl.signal).then(data=>{
+   if(!ctl.signal.aborted)set({keys:activeKeys(data),status:''})
+  }).catch(()=>{if(!ctl.signal.aborted)set({keys:new Set(),status:'Active catalog unavailable. Refresh to try again.'})})
+  load()
+  window.addEventListener('focus',load)
+  return ()=>{ctl.abort();window.removeEventListener('focus',load)}
+ },[refreshKey])
+ return state
+}
 function assortments(rows,products){
  const held=new Set(),history=new Map(),missing=new Map()
- function add(brand,flavor){
-  const b=flavorKey(brand),f=flavorKey(flavor)
-  if(f)held.add(f.startsWith(b)?f:b+f)
- }
+ const keys=activeKeys(products)
  for(const x of rows){
   if(!(x.cases>0||x.open>0||x.unknown>0))continue
-  add(x.brand,x.flavor)
+  const id=itemKey(x.brand,x.flavor)
+  if(!keys.has(id))continue
+  held.add(id)
   const brand=x.brand||'Other purchases'
   if(!history.has(brand))history.set(brand,new Map())
   const flavors=history.get(brand),key=flavorKey(x.flavor)
@@ -103,11 +138,8 @@ function assortments(rows,products){
   flavors.set(key,item)
  }
  for(const p of products){
-  const brand=p.brand?.trim(),b=flavorKey(brand)
-  const name=String(p.product_name||'').trim(),flavor=String(p.flavor||'').trim()
-  const label=(flavor&&flavorKey(flavor)!==b?flavor:name).replace(/Hibiscus Apple Fizze$/i,'Hibiscus Apple Fizz')
-  const key=flavorKey(label)
-  if(!b||!key||held.has(key.startsWith(b)?key:b+key)||held.has(b+key))continue
+  const brand=p.brand?.trim(),label=productLabel(p),key=itemKey(brand,label)
+  if(p.active===false||!brand||!key||held.has(key))continue
   if(!missing.has(brand))missing.set(brand,new Map())
   missing.get(brand).set(key,label)
  }
@@ -133,8 +165,7 @@ function AccountPreview({r,close}){
      if(ctl.signal.aborted)return
      setRows(data.caseRows.filter(x=>x.account===r.accountKey))
     }
-    const {data,error}=await supabase.from('products').select('brand,product_name,flavor').eq('active',true).order('brand').order('product_name').abortSignal(ctl.signal)
-    if(error)throw Error()
+    const data=await loadActiveProducts(ctl.signal)
     if(!ctl.signal.aborted)setProducts(data)
    }catch(e){if(!ctl.signal.aborted)fail(e.message?.startsWith('No linked')?e.message:'Could not load all account data. Close and try again.')}
   }
@@ -142,7 +173,7 @@ function AccountPreview({r,close}){
   return ()=>{ctl.abort();el.close()}
  },[r])
  const {history,missing}=assortments(rows||[],products||[])
- const comparable=rows&&(history.size>0||(!r.brands&&!r.orders))
+ const comparable=rows&&(rows.length>0||(!r.brands&&!r.orders))
  const group={borderTop:'1px solid var(--edge)',padding:'10px 0',fontSize:14,lineHeight:1.5}
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
  return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={close}
@@ -154,8 +185,8 @@ function AccountPreview({r,close}){
    </div>
    {error&&<p role="alert">{error}</p>}
    <h4 style={{margin:'8px 0'}}>Purchase History</h4>
-   {!rows&&!error&&<small>Loading purchases…</small>}
-   {rows&&!history.size&&<p>{r.brands||'No itemized purchases recorded.'}</p>}
+   {(!rows||!products)&&!error&&<small>Loading purchases…</small>}
+   {rows&&products&&!history.size&&<p>No purchases of active products.</p>}
    {[...history].map(([brand,flavors])=><div key={brand} style={group}><strong>{brand}</strong>
     {[...flavors].map(([k,x])=><div key={k} style={{display:'flex',justifyContent:'space-between',gap:10,marginTop:3}}>
      <span>{x.name}</span><span style={{textAlign:'right',fontVariantNumeric:'tabular-nums'}}>{[x.cases>0&&fmt(x.cases)+(x.cases===1?' case':' cases'),x.open>0&&fmt(x.open)+' open',x.unknown>0&&'Pack unverified'].filter(Boolean).join(' · ')}</span>
@@ -212,7 +243,8 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,preview})
  </button>
 }
 
-export default function SalesWeek({model,accounts,Outreach}){
+export {activeDetails,useActiveCatalog}
+export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [preview,setPreview]=useState(null)
  const [offset,move]=useState(0),[selected,pick]=useState('')
  const [drag,setDrag]=useState(null),[over,highlight]=useState(''),[moving,saving]=useState(false)
@@ -289,7 +321,7 @@ export default function SalesWeek({model,accounts,Outreach}){
  <button disabled={model.busy} onClick={()=>edit(!editing)}>{editing?'Cancel':'Edit Event'}</button>
  {!editing&&<><button className="outline" disabled={locked} onClick={()=>remove(active)}>Remove Event</button><button className="outline" disabled={locked} onClick={()=>pick('')}>Close</button></>}
  </div></div>
- {editing&&<Action calendar key={active.item+active.saved.changed} r={active} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
+ {editing&&<Action calendar key={active.item+active.saved.changed} r={activeDetails(active,keys)} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
  </section>}
  <p role="status">{moving?'Saving new date…':model.busy?'Loading follow-ups…':model.message}</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(136px,100%),1fr))',gap:8}}>
