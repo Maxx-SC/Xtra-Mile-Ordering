@@ -31,3 +31,20 @@
  .support .supportFields{grid-template-columns:1fr}
  .support .ticketPanel :is(select,input,textarea){font-size:16px}
 }
+
+.support .sampleGrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.support .sampleGrid .ticketTop{min-height:40px;margin:0 0 16px}
+.support .sampleGrid h3{margin:0;font-size:17px;line-height:1.35}
+.support .sampleGrid p{font-size:13px;color:var(--quiet);margin:0 0 16px}
+.support .sampleGrid fieldset>label,.support .sampleGrid .brandField{margin:0 0 16px;font:600 14px/1.5 var(--bodyfont)}
+.support .sampleGrid :is(.brandField details,input[type=number],textarea){width:100%;margin:6px 0 0;border-radius:9px;line-height:1.5}
+.support .sampleGrid :is(.brandField summary,input[type=number],textarea){padding:10px 12px;min-height:46px}
+.support .sampleGrid .brandField summary{min-height:44px}
+.support .sampleGrid .brandList label{margin:0;width:100%;justify-content:flex-start}
+.support .sampleGrid .brandList input{margin:0;width:18px;height:18px}
+.support .sampleGrid .ticketAction{justify-content:center}
+@media(max-width:810px){
+ .support .sampleGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .support .sampleGrid .ticketTop{margin-bottom:12px}
+ .support .sampleGrid .brandField details{font-size:16px}
+}

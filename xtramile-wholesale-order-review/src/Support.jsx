@@ -115,16 +115,18 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  return <section className="support">
  {!admin&&<h1>{sample?'Request Samples':'Customer Support'}</h1>}
  {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span></div>}
- <div className={admin?'':sample?'ticketGrid':'supportOnly'}>
+ <div className={admin?'':sample?'ticketGrid sampleGrid':'supportOnly'}>
  {!admin&&<form className="ticketPanel" onSubmit={submit}>
+ {sample&&<div className="ticketTop"><h3>New Sample Request</h3></div>}
  <div role="status">{message}</div>
  <fieldset disabled={busy}>
  {sample?<><BrandPicker brands={brands} selected={selected} onChange={values=>{select(values);say('')}}/>
  <label>Sample units per brand<input required type="number" name="quantity" min="1" max="999" defaultValue="1"/></label>
- <p>Subject to availability. A request does not place an order.</p></>:<>
+ </>:<>
  <div className="supportFields"><label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t}>{t}</option>)}</select></label>
  <label>Related order (optional)<select name="order"><option value="">No specific order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></div></>}
  <label>{sample?'Preferred delivery or notes (optional)':'How can we help?'}<textarea rows={4} name="details" maxLength={1500} required={!sample} placeholder={sample?'Tell us when you would like to receive samples.':'Include relevant details. Leave out payment information.'}/></label>
+ {sample&&<p>Samples are subject to availability. This request won’t place an order.</p>}
  <button className="ticketAction" disabled={busy||(sample&&!brands.length)}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
  </fieldset></form>}
  {(admin||sample)&&<article className="ticketPanel">

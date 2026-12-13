@@ -1,0 +1,17 @@
+.deliveryCalendar{margin-top:20px;font-size:14px;max-width:410px;color:var(--ink2)}
+.deliveryCalendar details{margin:7px 0;border:1px solid var(--edge);border-radius:10px;background:var(--paper)}
+.deliveryCalendar summary,.deliveryCalendar .deliveryMonth{display:flex;align-items:center;gap:8px;min-height:46px}
+.deliveryCalendar summary{padding:10px 12px;cursor:pointer;list-style:none}
+.deliveryCalendar summary::-webkit-details-marker{display:none}
+.deliveryCalendar summary svg{flex:none}
+.deliveryCalendar summary::after{content:"";border:solid currentColor;border-width:0 2px 2px 0;padding:3px;transform:rotate(45deg);margin-left:auto}
+.deliveryCalendar details[open] summary::after{transform:rotate(225deg)}
+.deliveryCalendar .deliveryMonth{justify-content:space-between;border-top:1px solid var(--edge)}
+.checkout-layout .deliveryCalendar button{display:flex;align-items:center;justify-content:center;min-height:42px;min-width:0;margin:0;padding:0 5px;border:0;border-radius:8px;font:600 14px var(--bodyfont);background:transparent;color:var(--ink2)}
+.deliveryCalendar .deliveryMonth button{width:44px}
+.deliveryCalendar .deliveryDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px;padding:4px 6px 8px}
+.deliveryCalendar span,.deliveryCalendar small{font-size:12px;color:var(--quiet);line-height:1.55}
+.deliveryCalendar .deliveryDays button:enabled{background:var(--soft);color:var(--accent2);box-shadow:inset 0 0 0 1px var(--edge)}
+.deliveryCalendar button:disabled{opacity:.36;cursor:default}
+.deliveryCalendar .deliveryDays button:is([aria-pressed=true],:enabled:hover){background:var(--ink2);color:var(--paper)}
+.deliveryCalendar :is(button,summary):focus-visible{outline:2px solid var(--accent2)}
