@@ -5,7 +5,11 @@ const themes=[
  ['original','Original','Manrope + DM Sans','#3478ef','#087f74'],
  ['grove','Grove','Plus Jakarta Sans','#13624e','#e8aa42'],
  ['midnight','Midnight','Space Grotesk + Inter','#ae92ff','#49d6c1'],
- ['coast','Coast','Sora + Inter','#1255cd','#f26945']
+ ['coast','Coast','Sora + Inter','#1255cd','#f26945'],
+ ['paper','Paper','Inter','#111','#eee'],
+ ['mist','Mist','Plus Jakarta Sans','#717171','#ddd'],
+ ['graphite','Graphite','Space Grotesk + Inter','#333','#aaa'],
+ ['onyx','Onyx','Sora + Inter','#000','#fff']
 ]
 function read(){
  const key=new URLSearchParams(location.search).get('theme')
