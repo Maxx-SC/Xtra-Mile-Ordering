@@ -84,3 +84,55 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
 .desk .xmtable img{vertical-align:middle;object-fit:contain;margin-right:10px}
 .product-image img{width:100%;height:100%;object-fit:contain}
 @media(max-width:660px){.desk .deal .xmfields{grid-template-columns:1fr}.desk .xmedit{width:100%;max-width:100%}.desk .xmbar input[type=search]{min-width:120px}}
+
+.desk nav.sections .section-toggle,.desk .section-check{display:none}
+.desk #section-options{display:contents}
+
+@media(max-width:800px){
+ .desk nav.sections{
+  display:block;overflow:visible;top:46px;margin:0;padding:0;
+  border:1px solid var(--edge);border-radius:12px;scroll-margin-top:46px;
+ }
+ .desk nav.sections button{
+  width:100%;min-height:46px;justify-content:flex-start;gap:12px;
+  padding:10px 14px;font-size:14px;line-height:1.35;text-align:left;
+  white-space:normal;border:0;border-radius:8px;
+ }
+ .desk nav.sections .section-toggle{
+  display:flex;color:var(--ink2);font-size:16px;gap:9px;min-height:50px
+ }
+ .desk .sections svg{flex:none;color:var(--accent2)}
+ .desk .menu-label{margin-left:auto;font-size:12px;color:var(--quiet)}
+ .desk .section-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+ .desk #section-options{display:none}
+ .desk #section-options.expanded{
+  display:grid;gap:2px;position:absolute;inset:calc(100% + 6px) -1px auto;
+  padding:6px;max-height:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);border:1px solid var(--edge);border-radius:12px;
+  box-shadow:0 12px 28px #081a3730
+ }
+ .desk #section-options button[aria-current]{background:var(--soft);color:var(--accent2)}
+ .desk .section-check{display:block;margin-left:auto}
+ .desk .sections button:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+
+ .desk{min-width:0;overflow-wrap:anywhere}
+ .desk :is(.row,.tools,.xmbar,.section-head,.record){flex-wrap:wrap;gap:8px}
+ .desk :is(.row,.tools,.xmbar,.section-head,.record,.salesgrid,.graphs)>*{min-width:0;max-width:100%}
+ .desk :is(.card,.stack,.xmhistory){padding:14px}
+ .desk :is(.tools button,.tools label,.plain,.link,.xmbar button,button.outline,.listhead button){
+  white-space:normal;min-height:44px;line-height:1.35;justify-content:center
+ }
+ .desk .tools{width:100%}
+ .desk .tools :is(button,label){display:flex;align-items:center;flex:1 1 auto;text-align:center;padding:9px 12px}
+ .desk :is(select,input:not([type=checkbox],[type=radio]),textarea){font-size:16px;max-width:100%;min-width:0}
+ .desk .queue small{white-space:normal;overflow:visible}
+ .desk .week-days{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+ .desk :is(.queueitems,.xmtable,.week-stops,.stack:has(>.record),.flavor-list){
+  overflow:auto;max-height:min(50svh,460px);overscroll-behavior:contain;
+  scrollbar-width:thin;scroll-padding-block:6px
+ }
+ .desk .accountrow{padding:14px 6px;gap:7px}
+ .desk .flavor-list th{position:sticky;top:0;background:var(--paper);padding-block:8px}
+ .desk .xmtable th{z-index:1}
+ .desk .xmtable{scroll-padding-top:48px}
+}
