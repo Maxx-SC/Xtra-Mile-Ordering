@@ -32,11 +32,11 @@
 .can-reader button:disabled{opacity:.45}
 .can-scroll{overflow:auto;overscroll-behavior:contain;min-height:0}
 .can-scroll svg{display:block;max-width:none;height:auto}
-.catalog-layout .tasting-note{font-size:14px;margin-top:4px}
+.catalog-layout .tasting-note{font-size:13px;margin-top:4px}
 .tasting-note summary{cursor:pointer;font-weight:600;padding:5px 0}
-.catalog-layout .tasting-note p{line-height:1.45;margin-bottom:6px}
+.catalog-layout .tasting-note p{font-size:13px;line-height:1.5;margin-bottom:6px}
 
-.catalog-layout .product-image:has(.single-photo){position:relative;background:white;padding:0}
+.catalog-layout .product-image:has(.single-photo){position:relative;padding:6px}
 .catalog-layout .product-image:has(.single-photo) img{max-width:100%;width:100%}
 .catalog-layout .product-image .single-photo{position:absolute;inset:0;width:100%;max-width:none;background:transparent;border:0}
 .catalog-layout .single-photo span{right:10px;bottom:10px}
