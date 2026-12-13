@@ -1,0 +1,15 @@
+import React,{useState} from 'react'
+export default function FollowUps({data,money}){
+ const [tab,set]=useState('NA history'),[q,search]=useState('')
+ if(!data.reorders||!data.invoices)return <p>This snapshot has sales only. Refresh or open an updated snapshot to view account follow-ups.</p>
+ const aging=tab==='Invoice aging'
+ const rows=(aging?data.invoices:data.reorders).filter(r=>(tab!=='NA history'||r.na)&&[r.name,r.brands,r.city,r.number,r.priority].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const columns=aging?['Account','Invoice','Due','Days late','Balance','Aging']:['Account','Priority','Last order','Expected','Top brands','Est. order','Est. profit','Overdue']
+ return <section>
+  <h3>Account follow-ups</h3>
+  <div className="xmbar">{['NA history','All accounts','Invoice aging'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{set(t);search('')}}>{t}</button>)}<input aria-label="Find follow-ups" type="search" placeholder="Account, city, brand or invoice" value={q} onChange={e=>search(e.target.value)}/></div>
+  <p>{rows.length} matches · {aging?money(rows.reduce((n,r)=>n+r.balance,0))+' outstanding · '+money(rows.reduce((n,r)=>n+(r.days>0?r.balance:0),0))+' overdue':'Forecasts use historical orders. NA history includes accounts with a non-alcoholic brand among their top brands. Estimates may include other purchases.'}</p>
+  <div className="xmtable"><table><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
+  <tbody>{rows.map((r,i)=><tr key={i}>{(aging?[r.name,r.number,r.due,r.days==null?'—':Math.max(0,r.days),money(r.balance),r.bucket]:[r.name,r.priority,r.last,r.expected,r.brands,money(r.estimate),money(r.gp),money(r.overdue)]).map((v,j)=><td key={j}>{v||v===0?v:'—'}</td>)}</tr>)}</tbody></table></div>
+ </section>
+}
