@@ -81,3 +81,21 @@ export function caseTarget(p,casePrice,prefs){
  const revenue=shelf==null?null:shelf*units
  return {available,inherited,shelf,revenue,profit:revenue==null?null:revenue-cents}
 }
+
+export async function lifetimeOrders(client,account){
+ const columns='id,created_at,order_status,subtotal,requires_quote,requested_delivery_date,confirmed_delivery_date,customer_id,is_test,order_items(quantity_cases,product_id,line_total,products(id,brand,product_name,flavor,units_per_case))'
+ const rows=[],seen=new Set()
+ let expected
+ do{
+  const {data,error,count}=await client.from('orders').select(columns,{count:'exact'}).eq('customer_id',account).order('created_at',{ascending:false}).order('id',{ascending:false}).range(rows.length,rows.length+99)
+  if(error||!Array.isArray(data)||!Number.isSafeInteger(count)||count<0)throw Error('Order history unavailable. Refresh to try again.')
+  expected??=count
+  if(expected!==count||(!data.length&&rows.length<count))throw Error('Order history changed. Refresh to try again.')
+  for(const o of data){
+   if(o.customer_id!==account||!o.id||seen.has(o.id))throw Error('Could not verify complete order history. Refresh to try again.')
+   seen.add(o.id);rows.push(o)
+  }
+ }while(rows.length<expected)
+ if(rows.length!==expected)throw Error('Incomplete order history. Refresh to try again.')
+ return rows
+}

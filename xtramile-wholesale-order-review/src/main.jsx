@@ -26,7 +26,7 @@ export const supabase={
  auth:{getSession:async()=>({data:{session:{user:{id:'demo',email:'Sample data'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:()=>{location.hash=retail?'admin':'retailer';location.reload()}},
  rpc:async name=>name==='is_admin'?{data:!retail}:blocked,
  from(name){
-  const obj={data:tables[name],select(){return this},order(){return this},limit(){return this},eq(){return this},maybeSingle(){return {data:customers[0]}}}
+  const obj={data:tables[name],select(){return this},order(){return this},limit(){return this},eq(field,value){if(name==='orders')this.data=this.data.filter(row=>row[field]===value);return this},range(start,end){return {data:this.data.slice(start,end+1),count:this.data.length}},maybeSingle(){return {data:customers[0]}}}
   for(const method of ['insert','update','upsert','delete'])obj[method]=()=>{throw Error(blocked.error.message)}
   return obj
  }

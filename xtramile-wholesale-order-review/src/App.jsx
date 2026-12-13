@@ -1,3 +1,4 @@
+import {lifetimeOrders} from './partner.js'
 import Partner from './Partner.jsx'
 import {Preferences} from './Campaigns.jsx'
 import {orderLabel,countLabel} from './orderText.js'
@@ -14,7 +15,11 @@ export default function App(){
  useEffect(()=>{setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
  async function loadIdentity(uid){const [{data:p,error:e},{data:a}]=await Promise.all([supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at').eq('user_id',uid).maybeSingle(),supabase.rpc('is_admin')]);if(e)setError(e.message);setProfile(p);setAdmin(a===true);if(a===true)await loadAdmin();else if(p?.approval_status==='approved')await Promise.all([loadCatalog(),loadOrders(p.id)])}
  async function loadCatalog(){const [{data:p,error:e},{data:t,error:te}]=await Promise.all([supabase.from('products').select('id,sku,brand,product_name,flavor,strength_mg,units_per_case,active,image_url,description,created_at,updated_at').eq('active',true).order('brand').order('product_name'),supabase.from('pricing_tiers').select('product_id,tier_number,min_cases,max_cases,price_per_case')]);if(e||te)setError(e?.message||te?.message);setProducts(p||[]);setPrices(t||[])}
- async function loadOrders(account=profile?.id){if(!account)return;const {data,error:e}=await supabase.from('orders').select('id,created_at,order_status,subtotal,requires_quote,requested_delivery_date,confirmed_delivery_date,customer_id,is_test,order_items(quantity_cases,product_id,line_total,products(id,brand,product_name,flavor,units_per_case))').eq('customer_id',account).order('created_at',{ascending:false}).limit(100);if(e)setError(e.message);else setOrders(data||[])}
+ async function loadOrders(account=profile?.id){
+  if(!account)return
+  try{setOrders(await lifetimeOrders(supabase,account))}
+  catch(e){setOrders([]);setError(e.message)}
+ }
  async function loadAdmin(){
    setError('')
    const base='id,created_at,order_status,subtotal,requires_quote,customer_id,confirmed_delivery_date,square_invoice_number,square_invoice_status,invoice_due_date'
