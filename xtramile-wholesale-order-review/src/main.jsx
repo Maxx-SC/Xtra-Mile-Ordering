@@ -1,3 +1,4 @@
+import ThemePicker from './ThemePicker.jsx'
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import App from './App.jsx'
@@ -21,4 +22,4 @@ export const supabase={
   return obj
  }
 }
-createRoot(document.getElementById('root')).render(<><div style={{background:'#cfecff',color:'#11283b',padding:12,textAlign:'center',fontWeight:700}}>PREVIEW · Sample data only · All writes disabled</div><App/></>)
+createRoot(document.getElementById('root')).render(<><ThemePicker/><App/></>)

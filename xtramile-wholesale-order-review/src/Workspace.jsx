@@ -19,13 +19,13 @@ function Trends({data}){
  return <article className="card trend"><div className="row"><h3>Sales performance</h3><select aria-label="Trend interval" value={period} onChange={e=>{set(e.target.value);focus(null)}}>{['Monthly','Weekly','Quarterly'].map(k=><option key={k}>{k}</option>)}</select></div>
  {selected?<><div className="legend"><span>{selected.name}</span><b>Revenue {money(selected.revenue)}</b><b>Mapped profit {money(selected.gp)}</b></div>
  <svg className="plot" viewBox="0 0 640 224" role="group" aria-label="Revenue and mapped gross profit by period">
- {[0,1,2,3,4].map(i=>{const v=min+(max-min)*i/4;return <g key={i}><text x="0" y={y(v)+4}>{Math.abs(v)>=100000?'$'+(v/100000).toFixed(1)+'k':money(v)}</text><line x1="50" x2="635" y1={y(v)} y2={y(v)} stroke="#e4ebf3"/></g>})}
+ {[0,1,2,3,4].map(i=>{const v=min+(max-min)*i/4;return <g key={i}><text x="0" y={y(v)+4}>{Math.abs(v)>=100000?'$'+(v/100000).toFixed(1)+'k':money(v)}</text><line x1="50" x2="635" y1={y(v)} y2={y(v)} stroke="var(--vizgrid)"/></g>})}
  {rows.map((r,i)=><g key={r.name} tabIndex="0" role="button" aria-label={r.name+' revenue '+money(r.revenue,true)+' mapped profit '+money(r.gp,true)} onMouseEnter={()=>focus(i)} onClick={()=>focus(i)} onFocus={()=>focus(i)} onKeyDown={e=>{if(e.key==='Enter')focus(i)}}><title>{r.name} · {money(r.revenue,true)} / {money(r.gp,true)}</title>
- <rect x={x(i)-33} y="8" width="74" height="208" fill={selected===r?'#edf5ff':'transparent'} rx="8"/>
- {['revenue','gp'].map((k,j)=>r[k]!=null&&<rect key={k} x={x(i)-21+j*23} width="19" y={Math.min(y(0),y(r[k]))} height={Math.abs(y(0)-y(r[k]))} rx="4" fill={j?'#087f74':'#3478ef'}/>)}
+ <rect x={x(i)-33} y="8" width="74" height="208" fill={selected===r?'var(--vizhover)':'transparent'} rx="8"/>
+ {['revenue','gp'].map((k,j)=>r[k]!=null&&<rect key={k} x={x(i)-21+j*23} width="19" y={Math.min(y(0),y(r[k]))} height={Math.abs(y(0)-y(r[k]))} rx="4" fill={j?'var(--viz2)':'var(--viz1)'}/>)}
  <text x={x(i)} y="205" textAnchor="middle">{period==='Weekly'?r.name.slice(5):month(r.name)}</text></g>)}</svg></>:<p>No periods available.</p>}</article>
 }
-const palette=['#3478ef','#087f74','#795bd4','#e39d39','#97a9bf']
+const palette=['var(--viz1)','var(--viz2)','var(--viz3)','var(--viz4)','var(--viz5)']
 function Mix({data}){
  const brand=data.Brand.filter(r=>r.revenue>0).sort((a,b)=>b.revenue-a.revenue),sum=brand.reduce((a,r)=>a+r.revenue,0)
  const list=brand.slice(0,4)
