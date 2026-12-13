@@ -19,17 +19,17 @@ export function Preferences({email}){
  read().catch(()=>say('Preferences unavailable.'))
  return ()=>{active=false}
  },[])
- async function save(){
+ async function save(selection=chosen){
  lock(true)
  try{
- if(demo)sessionStorage.setItem('xm-sample-opt-in',JSON.stringify(chosen))
- else if((await supabase.rpc('xm_email_preferences',{selection:chosen})).error)throw Error()
- say(demo?'Sample preferences saved in this tab.':chosen.length?'Preferences saved.':'Unsubscribed from all marketing emails.')
+ if(demo)sessionStorage.setItem('xm-sample-opt-in',JSON.stringify(selection))
+ else if((await supabase.rpc('xm_email_preferences',{selection})).error)throw Error()
+ set(selection);say(demo?'Sample preferences saved in this tab.':selection.length?'Preferences saved.':'Unsubscribed from all marketing emails.')
  }catch{say('Unable to save. Check your verified account email.')}finally{lock(false)}
  }
  return <details style={{maxWidth:560,margin:'8px auto 0',letterSpacing:'normal',fontSize:14,lineHeight:1.55,color:'var(--quiet,#555)'}} onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:'nearest'})}}><summary style={{cursor:'pointer',display:'inline-block',fontSize:12,fontWeight:500,textDecoration:'underline',textUnderlineOffset:3,padding:'6px 10px'}}>Email preferences</summary>
  <p>Choose which marketing emails Xtra-Mile may send to {demo?'your sample inbox':email}. Optional. Uncheck all and save to unsubscribe. Order emails are separate.</p>
- <fieldset disabled={busy} style={{border:0,padding:0}}>{topics.map(t=><label key={t} style={{display:'inline-flex',gap:7,margin:'0 18px 14px 0',alignItems:'center'}}><input type="checkbox" style={{width:18}} checked={chosen.includes(t)} onChange={()=>{say('');set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t])}}/>{t}</label>)}<button style={{background:'var(--ink2,#111)',color:'var(--paper,white)',padding:'10px 16px',borderRadius:8}} onClick={save}>Save preferences</button></fieldset><p role="status">{status}</p></details>
+ <fieldset disabled={busy} style={{border:0,padding:0}}>{topics.map(t=><label key={t} style={{display:'inline-flex',gap:7,margin:'0 18px 14px 0',alignItems:'center'}}><input type="checkbox" style={{width:18}} checked={chosen.includes(t)} onChange={()=>{say('');set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t])}}/>{t}</label>)}<button style={{background:'var(--ink2,#111)',color:'var(--paper,white)',padding:'10px 16px',borderRadius:8}} onClick={()=>save()}>Save preferences</button><button className="plain" onClick={()=>save([])}>Unsubscribe from all</button></fieldset><p role="status">{status}</p></details>
 }
 const examples=[
  ['New at Xtra-Mile — [product]','Meet [product], available in [flavors]. Reply for samples or case pricing.'],
@@ -55,8 +55,8 @@ export default function Campaigns(){
  }catch{say(send?'Delivery status unknown. Check provider activity before retrying.':'Unable to load audience.')}finally{lock(false)}
  }
  const valid=subject.trim()&&body.trim()&&!/[\[\]]/.test(subject+body)
- return <div className="salesgrid"><article className="card">
- <h3>Email Campaigns</h3><p>Only retailers who opted into the selected topic are included. Reorder contacts are separate.</p>
+ return <>{!demo&&<Onboarding/>}<div className="salesgrid"><article className="card">
+ <h3>Email Campaigns</h3><p>Only retailers subscribed to the selected topic are included. Reorder contacts are separate.</p>
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
  <label>Campaign type<select style={field} value={topic} onChange={e=>{set(Number(e.target.value));reset()}}>{topics.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
  <button className="plain" disabled={!!(subject||body)} onClick={()=>{title(examples[topic][0]);write(examples[topic][1]);reset()}}>Use starter template</button>
@@ -69,5 +69,88 @@ export default function Campaigns(){
  <div style={{background:'var(--soft)',borderRadius:12,padding:18,overflowWrap:'anywhere'}}><strong>{subject||'Your subject line'}</strong><p style={{whiteSpace:'pre-wrap'}}>{body||'Your message will appear here.'}</p><hr/><small>Xtra-Mile Beverage Company · Promotional email<br/>{review?.address||'Business mailing address'}<br/>Unsubscribe from marketing emails</small></div>
  <p>{demo?'Preview only. Sending is disabled. Try Email updates in the retailer view to change the sample audience.':'Review the message and recipient count before sending. Audience changes require another review.'}</p>
  <button className="plain" disabled={busy||demo||!review?.count||!review?.enabled} onClick={()=>run(true)}>Send campaign{review?' to '+review.count:''}</button>
- {review&&!demo&&!review.enabled&&<p>Delivery is not configured.</p>}</article></div>
+ {review&&!demo&&!review.enabled&&<p>Delivery is not configured.</p>}</article></div></>
+}
+
+const invite=`Hi there,
+
+I’m excited to introduce Xtra-Mile’s new wholesale ordering portal. Please create an account and use it for all future Xtra-Mile orders. You’ll have everything in one dashboard, from your next restock to a question about a delivery.
+
+1. Visit https://xtra-mile-ordering.vercel.app/ and choose “New retailer? Apply for access”.
+2. Enter your business email, choose a password and complete your contact and delivery details. Please use the address for the location that receives your orders.
+3. Check your inbox to verify your email. Once approved, sign in and choose Shop Beverages. Add cases by flavor, review your order, request a delivery date and submit.
+
+Ready for a refill? Use My Orders to check past purchases and track orders. Sales & Margins helps you review the numbers behind your product mix. In Support & Samples, you can ask a question or request a new flavor to try without leaving the dashboard.
+
+Need help getting started? Call (703) 731-1334 or email hello@xtra-milebeverage.com and I’ll walk you through it.
+
+Thanks for supporting our local business!
+
+Maxx Baldino
+Xtra-Mile Beverage Company`
+const footer='Xtra-Mile portal announcement · Reply UNSUBSCRIBE to stop marketing emails. Order updates are separate.'
+function Onboarding(){
+ const [cfg,config]=useState(null),[queue,rows]=useState([]),[status,say]=useState(''),[busy,lock]=useState(false),[people,list]=useState(null),[dirty,edit]=useState(false)
+ async function load(operation='read',target=null){
+  lock(true);say('')
+  try{
+   const save=operation==='save'
+   const result=await supabase.rpc('xm_welcome_campaign',save?{draft:cfg}:{})
+   if(result.error||!result.data)throw Error()
+   config(result.data);edit(false)
+   const q=await supabase.rpc('xm_welcome_queue',{operation:save?'read':operation,target})
+   if(q.error)throw Error()
+   rows(q.data)
+   if(save)say('Welcome settings saved.')
+   if(operation==='claim')say(q.data.some(r=>r.customer===target&&r.claimed)?'Reserved for one email.':'Recipient unavailable. Do not send.')
+  }catch{rows([]);say('Unable to confirm. Refresh before continuing.')}finally{lock(false)}
+ }
+ useEffect(()=>{load()},[])
+ async function merge(){
+  lock(true);list(null);say('')
+  try{
+   let cursor=null
+   const seen=new Set(),emails=new Set()
+   do{
+    if(seen.has(cursor))throw Error()
+    seen.add(cursor)
+    const {data,error}=await supabase.functions.invoke('xm-square-directory',{body:{action:'list',cursor}})
+    if(error||!Array.isArray(data?.customers))throw Error()
+    for(const r of data.customers){
+     const addr=r.email_address?.trim().toLowerCase()
+     if(/^[^@\s,;<>]+@[^@\s,;<>]+\.[a-z]{2,}$/.test(addr)&&!/@(example\.(com|net|org)|xtra-milebeverage\.com)$/.test(addr)&&!/\b(test|validation|demo|sandbox)\b/i.test([addr,r.company_name,r.nickname,r.given_name,r.family_name].join(' ')))emails.add(addr)
+    }
+    cursor=data.cursor
+   }while(cursor)
+   const {data,error}=await supabase.rpc('xm_welcome_queue',{operation:'directory',directory:[...emails]})
+   if(error)throw Error()
+   list(data.sort())
+  }catch{say('Directory review incomplete. Try again.')}finally{lock(false)}
+ }
+ function change(p){config({...cfg,...p});edit(true);say('')}
+ return <article className="card" style={{marginBottom:18,overflowWrap:'anywhere'}}>
+ <h3>New customer welcome</h3>
+ <fieldset disabled={busy} style={{padding:0,border:0,minWidth:0}}>
+ {cfg&&<>
+ <label style={{display:'flex',alignItems:'center',gap:10}}><input style={{width:18}} type="checkbox" checked={cfg.enabled} onChange={e=>change({enabled:e.target.checked})}/>Automatically enroll new customers</label>
+ <p>New accounts receive new releases, specials and discounts unless they opt out. Welcome emails are for approved, verified customers only. Turning this off pauses the welcome queue. Saved preferences stay in place.</p>
+ <details><summary>Welcome letter &amp; ordering tutorial</summary>
+ <label>Welcome subject<input style={field} maxLength={140} value={cfg.subject} onChange={e=>change({subject:e.target.value})}/></label>
+ <label>Welcome message<textarea style={field} rows={16} maxLength={4000} value={cfg.message} onChange={e=>change({message:e.target.value})}/></label>
+ <small>Account instructions only. Promotional edits require separate review.</small></details>
+ <button className="plain" disabled={!dirty||!cfg.subject.trim()||!cfg.message.trim()} onClick={()=>load('save')}>Save welcome settings</button>
+ </>}
+ <button className="plain" disabled={dirty} onClick={()=>load()}>Refresh welcome queue</button>
+ <p role="status">{status}</p>
+ {cfg&&<details><summary>Welcome queue ({queue.length})</summary>
+ <p>Reserve once before sending through Gmail. Mark sent only after confirming delivery to Gmail. Reserved addresses are held for review.</p>
+ {queue.map(r=><div key={r.customer}>{r.address} · {r.claimed?'Reserved':'Ready'} <button className="plain" disabled={dirty||!cfg.enabled} onClick={()=>load(r.claimed?'sent':'claim',r.customer)}>{(r.claimed?'Mark sent ':'Reserve ')+r.address}</button></div>)}</details>}
+ <hr/>
+ <details><summary>Portal announcement · Review only</summary>
+ <h3>Meet your new Xtra-Mile ordering dashboard</h3>
+ <p style={{whiteSpace:'pre-wrap'}}>{invite}</p><small>{footer}</small>
+ <p>Add a postal address before promotional delivery. Review Square unsubscribes, previous requests and business contacts before sending. Excludes portal records and saved preferences. No signups or emails are created.</p>
+ <button className="plain" onClick={merge}>Merge Square emails for review</button>
+ {people&&<details><summary>{people.length} unique candidates</summary>{people.map(p=><div key={p}>{p}</div>)}</details>}
+ </details></fieldset></article>
 }
