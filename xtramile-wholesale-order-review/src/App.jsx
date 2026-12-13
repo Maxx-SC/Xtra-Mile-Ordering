@@ -103,7 +103,7 @@ export default function App(){
    }
    const [accounts,detail,archive]=await Promise.all([
      supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
-     read(summary+',order_items(quantity_cases,line_total,product_id,products(brand,sku))'),supabase.rpc('xm_portal_archive',{})
+     read(summary+',order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'),supabase.rpc('xm_portal_archive',{})
    ])
    let result=detail
    if(result.error)result=await read(summary)
