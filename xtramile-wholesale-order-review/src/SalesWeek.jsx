@@ -21,17 +21,34 @@ export function reschedule(r,d,days){
  const {category,note,changed}=r.saved
  return {item:r.item,stage:'planned',category,note,due:d,version:changed}
 }
+const full=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'})
+export function clearDate(r){
+ const {category,note,changed}=r.saved
+ return {item:r.item,stage:'open',category,note,due:null,version:changed,calendarRemoval:true}
+}
 export default function SalesWeek({model,accounts,Outreach}){
  const [offset,move]=useState(0),[selected,pick]=useState('')
  const [drag,setDrag]=useState(null),[over,highlight]=useState(''),[moving,saving]=useState(false)
- const locked=model.busy||moving
+ const [editing,edit]=useState(false)
+ const panel=React.useRef(null)
+ React.useEffect(()=>{if(selected)panel.current?.scrollIntoView({block:'center',behavior:'smooth'})},[selected])
+ const locked=model.busy||moving||editing
+ async function update(change){
+  if(await model.sync(change)){
+   edit(false);pick('')
+   if(change.due)move(Math.floor((Date.parse(change.due)-Date.parse(week(day(Date.now()),0)[0]))/604800000))
+  }
+ }
+ function remove(r){
+  if(window.confirm('Remove '+r.name+' from the calendar for '+full(r.saved.due)+'? The account and saved notes will be kept.'))update(clearDate(r))
+ }
  function reset(){setDrag(null);highlight('')}
  async function drop(r,d){
   reset()
-  const change=reschedule(r,d,days)
+  const change=reschedule(r,d,[...days,...week(today,offset+1)])
   if(locked||!change)return
   saving(true)
-  try{await model.sync(change);pick('')}finally{saving(false)}
+  try{await update(change)}finally{saving(false)}
  }
  const today=day(Date.now()),days=week(today,offset),items=plans(model.all)
  const late=items.filter(r=>r.saved.due<today&&r.saved.due<days[0])
@@ -46,8 +63,21 @@ export default function SalesWeek({model,accounts,Outreach}){
  }
  return <><article className="card">
  <div className="row" style={{flexWrap:'wrap'}}><h3>{label(days[0])} – {label(days[6])}, {days[6].slice(0,4)} · {current.length} Follow-Ups</h3>
- <div className="tools" style={{flexWrap:'wrap'}}><button onClick={()=>jump(offset-1)}>← Previous</button><button onClick={()=>jump(0)}>This Week</button><button onClick={()=>jump(offset+1)}>Next →</button><button disabled={model.busy} onClick={()=>model.sync()}>Refresh</button></div></div>
- {active&&<div className="tools" style={{flexWrap:'wrap',marginTop:12}}><b>{active.name}</b><label>Move to <select aria-label="Move follow-up to day" disabled={locked} value="" onChange={e=>drop(active,e.target.value)}><option value="" disabled>Choose a day</option>{days.map((d,i)=><option key={d} value={d} disabled={active.saved.due===d}>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</option>)}</select></label></div>}
+ <div className="tools" style={{flexWrap:'wrap'}}><button disabled={locked} onClick={()=>jump(offset-1)}>← Previous</button><button disabled={locked} onClick={()=>jump(0)}>This Week</button><button disabled={locked} onClick={()=>jump(offset+1)}>Next →</button><button disabled={locked} onClick={()=>model.sync()}>Refresh</button></div></div>
+ {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
+ <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center'}}>
+ <div style={{flex:'1 1 190px',overflowWrap:'anywhere'}}><strong>{active.name}</strong><small style={{display:'block',marginTop:5}}>{full(active.saved.due)} · {active.saved.note.split('\n')[0]}</small></div>
+ {!editing&&<label style={{display:'grid',gap:6,flex:'1 1 320px',minWidth:0,fontSize:13,fontWeight:600}}>Move To Day
+ <select aria-label="Move follow-up to day" disabled={locked} style={{width:'100%',maxWidth:'none',height:46,padding:'0 14px',borderRadius:9,fontSize:16,border:'1px solid var(--edge)',background:'var(--paper)',color:'inherit'}} value="" onChange={e=>drop(active,e.target.value)}>
+ <option value="" disabled>Choose a new date</option>
+ {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (current)':''}</option>)}</optgroup>)}
+ </select></label>}
+ <div className="tools" style={{flexWrap:'wrap',gap:8}}>
+ <button disabled={model.busy} onClick={()=>edit(!editing)}>{editing?'Cancel':'Edit Event'}</button>
+ {!editing&&<><button className="outline" disabled={locked} onClick={()=>remove(active)}>Remove Event</button><button className="outline" disabled={locked} onClick={()=>pick('')}>Close</button></>}
+ </div></div>
+ {editing&&<Action calendar key={active.item+active.saved.changed} r={active} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
+ </section>}
  <p role="status">{moving?'Saving new date…':model.busy?'Loading follow-ups…':model.message}</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(136px,100%),1fr))',gap:8}}>
  {days.map((d,i)=><section key={d} aria-label={label(d)}
@@ -60,5 +90,5 @@ export default function SalesWeek({model,accounts,Outreach}){
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue From Earlier Weeks ({late.length})</summary>{late.map(entry)}</details>}
  </article>
- {active&&<article className="card detail" style={{marginTop:16}}><h3>{active.name}</h3><p>{active.city} · {active.saved.due}</p><Action key={active.item+active.saved.changed} r={active} model={model} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/></article>}</>
+ </>
 }

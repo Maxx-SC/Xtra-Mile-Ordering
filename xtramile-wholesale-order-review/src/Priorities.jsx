@@ -11,7 +11,8 @@ export function usePriorities(data,directory,archiveControl){
   try{
    const {data,error}=await supabase.rpc('xm_sales_actions',change?{change}:{})
    if(error)throw error
-   set(data||{});say(change?.category==='Sales visibility'?(change.stage==='done'?'Removed from active sales.':'Sales visibility restored.'):change?'Saved · '+({done:'Completed',planned:'Next step confirmed',open:'Open'})[change.stage]:'')
+   set(data||{});say(change?.stage==='open'&&change?.category!=='Sales visibility'&&change?.version&&change?.calendarRemoval?'Removed from calendar.':change?.category==='Sales visibility'?(change.stage==='done'?'Removed from active sales.':'Sales visibility restored.'):change?'Saved · '+({done:'Completed',planned:'Next step confirmed',open:'Open'})[change.stage]:'')
+   return true
   }catch{say('Could not sync. Refresh actions and review before retrying.')}
   finally{lock(false)}
  }
@@ -62,7 +63,7 @@ const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],
  'Outcomes':['Reorder Confirmed','Left Voicemail','No Response','Awaiting Buyer Decision','Samples Delivered','Interested','Stock Sufficient','Follow Up Later','Declined','No Product Fit','Payment Received']
 }
-export function Action({r,model,Outreach,accounts,reorder}){
+export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
  const known=Object.values(choices).flat().includes(first)
  const [choice,choose]=useState(known?first:prior?'Other':'')
@@ -82,10 +83,10 @@ export function Action({r,model,Outreach,accounts,reorder}){
  <label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
  <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
  <div className="tools" style={{flexWrap:'wrap'}}>
- <button disabled={disabled||invalid||!due} onClick={()=>save('planned')}>Confirm Next Step</button>
+ <button disabled={disabled||invalid||!due} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
- <small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
+ {!calendar&&<><small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
  <section style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <b>Account Actions</b>
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
@@ -93,7 +94,7 @@ export function Action({r,model,Outreach,accounts,reorder}){
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate In Sales</button>
  {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
  </div>
- </section>
+ </section></>}
  </div>
 }
 export function Filters({scope,limit,stage,status,rows}){
