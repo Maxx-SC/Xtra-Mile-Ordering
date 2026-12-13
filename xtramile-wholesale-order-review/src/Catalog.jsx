@@ -50,6 +50,16 @@ export default function Catalog({accounts}){
      say(job.sku+' saved · Square POS verified at $'+(job.amount/100).toFixed(2))
    }catch(e){say(job.sku+' saved in portal. Square sync unconfirmed. '+e.message)}
  }
+ async function changeSku(p){
+   const sku=window.prompt('Enter the SKU for '+p.brand+' '+p.product_name+' '+(p.flavor||'')+'. This updates the portal and linked Square variation.',p.sku)?.trim()
+   if(!sku)return
+   if(list.some(x=>x.id!==p.id&&x.sku.trim().toLowerCase()===sku.toLowerCase()))throw Error('That SKU is already in the catalog.')
+   if(!window.confirm('Save SKU '+sku+' in the portal and Square POS? Current portal SKU: '+p.sku))return
+   const {data,error}=await supabase.functions.invoke('xm-square-sku',{body:{id:p.id,previous:p.sku,sku,variation:p.square_variation_id,parent:p.square_product_id}})
+   await load()
+   if(error||!data?.verified||data.sku!==sku)throw Error(data?.error||'SKU sync unconfirmed. Check both catalogs before continuing.')
+   search('');say(sku+' saved and verified in Square POS.')
+ }
  async function save(){
    const fields={...productFields(form),image_url:form.image_url||null}
    const rows=priceRows(form.id,prices)
@@ -96,7 +106,7 @@ export default function Catalog({accounts}){
  }
  return <details open className="xmhistory" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
-  <p>Linked products sync the 1–5 case price to Square POS on change. Volume and account pricing stay in the portal.</p>
+  <p>Linked products sync SKU changes and the 1–5 case price to Square POS on change. Volume and account pricing stay in the portal.</p>
   <fieldset disabled={busy} className="xmedit">
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>showDeal('')}>Account Pricing</button>{deal===null&&<button onClick={()=>open(empty)}>Add product</button>}</div>
    {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
@@ -128,7 +138,7 @@ export default function Catalog({accounts}){
     <div className="xmtable"><table><thead><tr>{['Product / SKU','Brand','Availability','Square','1–5','6–10','11–15','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
     {visible.map(p=>{return <tr key={p.id}><td>{p.image_url&&<img src={p.image_url} width="44" height="44" alt=""/>}{p.product_name} {p.flavor}<br/>{p.sku}</td><td>{p.brand}</td><td>{p.active?'Active':'Deactivated'}</td><td>{p.square_variation_id&&p.square_product_id?'Linked':'Unlinked'}</td>
     {tiers.map((_,i)=>{const t=p.pricing_tiers.find(t=>t.tier_number===i+1);return <td key={i}>{t?'$'+Number(t.price_per_case).toFixed(2):'Missing'}</td>})}
-    <td><button onClick={()=>open(p)}>Edit</button> {ready(p)&&<button onClick={()=>run(()=>check(p))}>Check POS</button>} {p.active&&<button onClick={()=>showDeal(p.id)}>Set pricing</button>} <button disabled={!!form||(!p.active&&!ready(p))} onClick={()=>run(()=>availability([p],!p.active))}>{p.active?'Deactivate':'Activate'}</button></td></tr>})}
+    <td><button onClick={()=>open(p)}>Edit</button> {p.square_product_id&&p.square_variation_id&&<button disabled={!!form||!!pending} onClick={()=>run(()=>changeSku(p))}>Change SKU</button>} {ready(p)&&<button onClick={()=>run(()=>check(p))}>Check POS</button>} {p.active&&<button onClick={()=>showDeal(p.id)}>Set pricing</button>} <button disabled={!!form||(!p.active&&!ready(p))} onClick={()=>run(()=>availability([p],!p.active))}>{p.active?'Deactivate':'Activate'}</button></td></tr>})}
     </tbody></table></div>}
    </>}
   </>}
