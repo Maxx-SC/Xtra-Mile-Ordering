@@ -7,9 +7,57 @@ const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',curr
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
 const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
+function OrderResults({orders,rows}){
+ const [all,showAll]=useState(false)
+ const byProduct=new Map(rows.map(p=>[p.id,p]))
+ const eligible=orders.filter(o=>!o.requires_quote&&/^(completed|delivered|fulfilled)$/i.test(o.order_status))
+ const fields={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,125px),1fr))',gap:12,marginTop:10}
+ return <article className="pc" style={{margin:'18px 0'}}>
+  <div className="pr"><h3>Revenue &amp; Profit by Order</h3><span className="tag">{eligible.length} orders</span></div>
+  <p className="note">Estimated retail sales if every unit sells at today’s suggested shelf price. Gross profit subtracts the order’s wholesale product cost. Expand an order to see each product.</p>
+  {!eligible.length&&<p>Completed purchases will appear here.</p>}
+  {(all?eligible:eligible.slice(0,5)).map(o=>{
+   const lines=(o.order_items||[]).map(l=>{
+    const p=byProduct.get(l.product_id)||l.products
+    const units=Number(l.quantity_cases)*Number(p?.units_per_case)
+    const cost=Math.round(Number(l.line_total)*100)
+    const shelf=byProduct.get(l.product_id)?.shelf
+    const valid=Number.isSafeInteger(units)&&units>0&&Number.isSafeInteger(cost)&&cost>0
+    return {p,units,cost,valid,revenue:valid&&shelf!=null?units*shelf:null}
+   })
+   const complete=lines.length>0&&lines.every(l=>l.valid)
+   const cost=complete?lines.reduce((s,l)=>s+l.cost,0):null
+   const revenue=complete&&lines.every(l=>l.revenue!=null)?lines.reduce((s,l)=>s+l.revenue,0):null
+   const profit=revenue==null?null:revenue-cost
+   return <details key={o.id} style={{borderTop:'1px solid var(--edge)',padding:'14px 0'}}>
+    <summary style={{cursor:'pointer'}}><strong>#{o.id.slice(0,8)}</strong> · {date(o.created_at)}
+     <div style={fields}>{[['Wholesale cost',usd(cost)],['Est. revenue',usd(revenue)],['Est. gross profit',usd(profit)],['Gross margin',pct(revenue?profit/revenue:null)]].map(([title,v])=><div key={title}><small>{title}</small><br/><strong style={{fontSize:17}}>{v}</strong></div>)}</div>
+     {revenue==null&&<span className="note">{complete?'Set missing margins to see estimates.':'Incomplete cost or pack details.'}</span>}
+    </summary>
+    {lines.map((l,i)=><div key={i} className="pr" style={{marginTop:12,overflowWrap:'anywhere'}}>
+     <span>{[l.p?.brand,label(l.p||{})].filter(Boolean).join(' · ')||'Unavailable product'}{l.valid?' · '+l.units+' units':''}</span>
+     <span>Revenue {usd(l.revenue)} · Profit {usd(l.revenue==null?null:l.revenue-l.cost)}</span>
+    </div>)}
+   </details>
+  })}
+  {eligible.length>5&&<button aria-expanded={all} onClick={()=>showAll(!all)}>{all?'Show latest five':'Show all '+eligible.length+' orders'}</button>}
+ </article>
+}
+function purchasePeriods(months,period){
+ if(period===1)return months
+ const index=key=>Number(key.slice(0,4))*12+Number(key.slice(5))-1
+ return months.map(end=>{
+  if(end.key==='0000-00')return end
+  const first=index(end.key)-period+1
+  const start=new Date(Date.UTC(Math.floor(first/12),first%12,1)).toLocaleDateString('en-US',{month:'short',year:'2-digit',timeZone:'UTC'})
+  const included=months.filter(m=>m.key!=='0000-00'&&index(m.key)>=first&&m.key<=end.key)
+  return {...end,...salesTotals(included),range:start+' – '+end.name}
+ })
+}
 function PurchaseCharts({rows}){
  const [month,select]=useState(''),[detail,group]=useState('brand')
- const history=monthlySales(rows)
+ const [period,setPeriod]=useState(1)
+ const history=purchasePeriods(monthlySales(rows),period)
  const current=history.find(r=>r.key===month)||history.at(-1)
  const groups=groupProducts(rows,detail).map(({name,items})=>({name,...salesTotals(items)})).sort((a,b)=>b.revenue-a.revenue)
  const max=Math.max(1,...history.flatMap(r=>[r.revenue,Math.abs(r.profit)]))
@@ -18,12 +66,15 @@ function PurchaseCharts({rows}){
  if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
  return <><div className="pr heading"><h3>Estimated Revenue &amp; Gross Profit</h3>{legend}</div>
  <div className="pgrid">
- <article className="pc"><h3>By Purchase Month</h3>
- <div className="monthValue" aria-live="polite"><b>{current.name}</b><span>{usd(current.revenue)} revenue</span><span>{usd(current.profit)} profit</span></div>
+ <article className="pc"><div className="pr"><h3>By Purchase Month</h3>
+ <select aria-label="Purchase period" value={period} onChange={e=>setPeriod(Number(e.target.value))}>
+ <option value="1">Monthly</option><option value="6">6 months</option><option value="12">Annual (12 months)</option>
+ </select></div>
+ <div className="monthValue" aria-live="polite"><b>{current.range||current.name}</b><span>{usd(current.revenue)} revenue</span><span>{usd(current.profit)} profit</span></div>
  <div className="monthScroll"><div className="monthly" style={{minWidth:history.length*66}}>
- {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={r.name+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
+ {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={(r.range||r.name)+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
  <span className="pair">{[r.revenue,r.profit].map((v,i)=><i key={i} style={{height:Math.abs(v)*100/max+'%',background:v<0?'var(--bad,#bd4438)':undefined}}/>)}</span><small>{r.name}</small></button>)}
- </div></div><p className="note">Select a month for exact values. Only months with purchases are shown. Losses appear in red.</p>
+ </div></div><p className="note">{period===1?'Select a month for exact values.':'Each bar shows the '+period+' months ending in the selected bar’s month. Periods overlap.'} Only purchase months are shown. Losses appear in red.</p>
  </article>
  <article className="pc"><div className="pr"><h3>{detail==='brand'?'Lifetime Brand Revenue/Profit':'Lifetime Category Revenue/Profit'}</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
  <div className="mixList">{groups.map(g=><div key={g.name} className="salesMix"><div className="pr"><strong>{g.name}</strong><small>{g.units} units · {pct(g.profit/g.revenue)} margin</small></div>
@@ -69,7 +120,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · All portal orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
- {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
+ {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><OrderResults orders={own} rows={rows}/><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
  <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
  <p>Set a margin from 0% to under 100%. Shelf prices round up to the nearest cent. The charts use historical purchases. Target Margins uses current catalog pricing. A product target overrides its brand, and a brand target overrides the default. Clear a field to inherit its parent setting.</p>
@@ -81,6 +132,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
  })}</div></details>
  </>}
+ <OrderResults orders={own} rows={rows}/>
  <PurchaseCharts rows={rows}/>
  <div className="pr heading"><h3>Target Margins</h3>
  <select aria-label="Filter target margins by brand" value={filterBrand} onChange={e=>setFilterBrand(e.target.value)}><option value="">All Brands</option>{targetGroups.map(({name})=><option key={name}>{name}</option>)}</select></div>
