@@ -20,3 +20,24 @@
 @media(max-height:480px){
  .desk .sq-editor form{display:block;overflow-y:auto}
 }
+
+.desk .account-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.desk .account-page>.card,.desk .preview-tools{margin:0;padding:clamp(14px,2vw,22px);min-width:0}
+.desk .account-page>.card>section,.desk .account-page .xmassist{margin:0!important;padding:0!important;border:0!important}
+.desk .account-page details>summary,.desk .account-page h3{font-size:17px;font-weight:700;margin:0;line-height:1.45}
+.desk .account-page details>summary{cursor:pointer;padding:8px 0}
+.desk .account-page details[open]>summary{border-bottom:1px solid var(--edge);margin-bottom:16px}
+.desk .account-page details>section>h3,.desk .account-page .xmassist>h3{display:none}
+.desk .account-top,.desk .account-page .tools,.desk .preview-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.desk .account-page input[type=search]{margin:14px 0;width:100%;padding:12px;font-size:16px}
+.desk .account-page .record{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);align-items:center;gap:12px;overflow-wrap:anywhere}
+.desk .account-page :is(button,input,select),.desk .preview-tools button{min-height:44px;max-width:100%;white-space:normal;height:auto}
+.desk .preview-tools{margin:16px 0}
+.desk .preview-tools>div{flex:1 1 300px}
+.desk .preview-tools p{margin:5px 0 0}
+@media(max-width:960px){
+ .desk .account-page .record{grid-template-columns:minmax(0,1fr)}
+ .desk .account-page .record>*{width:100%;min-width:0}
+ .desk .account-page .tools,.desk .preview-tools button{flex:1 1 100%}
+ .desk .account-page .tools button{flex:1 1 auto}
+}

@@ -1,7 +1,7 @@
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
-import {Truck,ChevronDown,Check} from 'lucide-react'
+import {Store,Truck,ChevronDown,Check} from 'lucide-react'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
@@ -11,8 +11,8 @@ import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
 import SquareDirectory from './SquareDirectory.jsx'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck,Store]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -145,8 +145,18 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  React.useLayoutEffect(()=>{bump(n=>n+1)},[data])
  const total=data?.Period.find(r=>r.type==='Lifetime')
  const overdue=data?.invoices?.filter(r=>r.days>0)
- function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
+ function navigate(n){if(n===9)archiveControl.refreshPreview();go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
+ if(page===9)return <>
+ <section className="xm desk">
+ <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
+ <div className="card preview-tools">
+ <div><strong>Partner preview</strong><p>Live catalog · Sample account and orders. Checkout is disabled. Profile and support changes stay in this tab.</p></div>
+ <button onClick={()=>navigate(4)}>Edit live catalog &amp; pricing</button>
+ <button className="plain" onClick={()=>navigate(0)}>Back to admin</button>
+ </div></section>
+ {archiveControl.renderPartner()}
+ </>
  return <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
@@ -218,7 +228,7 @@ function SectionMenu({page,navigate,pending}){
    <span className="menu-label">Menu</span><ChevronDown size={17} aria-hidden="true"/>
   </button>
   <div id="section-options" className={open?'expanded':''}>
-   {[0,1,2,8,6,4,7,3,5].map(i=>{
+   {[0,1,2,8,6,4,9,7,3,5].map(i=>{
     const Icon=icons[i]
     return <button type="button" key={i} aria-current={i===page?'page':undefined}
      onClick={()=>{if(open)close();navigate(i)}}>
