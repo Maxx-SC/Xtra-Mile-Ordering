@@ -1,0 +1,42 @@
+import React,{useRef,useState} from 'react'
+import still from './lb26-original-2.jpg'
+import sparkling from './lb26-sparkling-2.jpg'
+import hibiscus from './lb26-hibiscus-2.jpg'
+
+// The masks and zoom windows use each original photo's coordinates at 600px high.
+const regular='M157 154 Q157 140 238 140 Q323 140 323 154 L322 162 Q329 177 329 185 L328 477 Q328 487 317 492 Q312 513 239 514 Q167 512 161 493 Q150 486 150 477 L150 185 Q150 176 158 162 Z'
+const labels={
+ 'XM-LOVEL-001':{image:still,box:'180 222 118 171'},
+ 'XM-LOVEL-002':{image:sparkling,box:'180 215 118 175'},
+ 'XM-LOVEL-003':{image:hibiscus,box:'154 228 157 133',sideways:true}
+}
+const flower='M216 134 Q216 124 298 124 Q382 124 383 134 L380 141 Q389 158 389 166 L388 448 Q387 457 375 463 Q369 482 299 483 Q228 481 222 463 Q210 456 210 448 L210 166 Q210 157 218 141 Z'
+export default function CanLabel({product}){
+ const label=labels[product.sku]
+ const dialog=useRef(null)
+ const [zoom,setZoom]=useState(1)
+ if(!label||product.brand!=='Lovely Bunch')return null
+ const {image,box,sideways}=label
+ const name=product.product_name
+ const id='mask-'+product.sku
+ return <>
+  <button type="button" className="can-back" aria-label={'Magnify nutrition facts for '+name} onClick={()=>{setZoom(1);dialog.current.showModal()}}>
+   <svg viewBox={sideways?'209 123 182 362':'149 139 182 377'} aria-hidden="true">
+    <defs><clipPath id={id}><path d={sideways?flower:regular}/></clipPath></defs>
+    <image href={image} width={sideways?600:480} height="600" clipPath={'url(#'+id+')'}/>
+   </svg>
+   <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
+  </button>
+  <dialog ref={dialog} className="can-reader" aria-label={name+' nutrition facts'}>
+   <header><strong>{name} · Nutrition facts</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
+   <div className="can-scroll" tabIndex={0} role="region" aria-label="Enlarged label">
+    <svg role="img" aria-label={'Ingredients and nutrition facts from the '+name+' can'} viewBox={box} style={{width:zoom*100+'%'}}>
+     <image href={image} width={sideways?600:480} height="600" transform={sideways?'rotate(90 300 300)':undefined}/>
+    </svg>
+   </div>
+   <footer><button type="button" disabled={zoom<=1} onClick={()=>setZoom(zoom-.5)} aria-label="Zoom out">−</button>
+    <output>{zoom*100}%</output>
+    <button type="button" disabled={zoom>=3} onClick={()=>setZoom(zoom+.5)} aria-label="Zoom in">+</button></footer>
+  </dialog>
+ </>
+}
