@@ -1,6 +1,6 @@
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {Settings,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -30,7 +30,7 @@ function PurchaseCharts({rows}){
  {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
  </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
 }
-export default function Partner({profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
+export default function Partner({settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const tickets=useTickets()
  const [openSupport]=useState(supportStart)
  React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
@@ -50,7 +50,7 @@ export default function Partner({profile,products,priceFor,orders,tab,setTab,cas
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
- const links=[['home','Overview',LayoutDashboard],['orders','My Orders',Truck],['money','Sales & Margins',ChartNoAxesCombined],['picks','For You',Sparkles],['catalog','Shop Beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & Samples',Headphones]]
+ const links=[['home','Overview',LayoutDashboard],['orders','My Orders',Truck],['money','Sales & Margins',ChartNoAxesCombined],['picks','For You',Sparkles],['catalog','Shop Beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & Samples',Headphones],['settings','Account Settings',Settings]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
@@ -60,6 +60,8 @@ export default function Partner({profile,products,priceFor,orders,tab,setTab,cas
  <p><Truck size={16}/> {o.confirmed_delivery_date?'Confirmed delivery '+date(o.confirmed_delivery_date):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Delivery date pending'}</p></article>}
  return <section className="partner">
  <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
+ {tab==='settings'&&settings}
+ {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {tab==='support'&&<Support tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
  <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button></div>
