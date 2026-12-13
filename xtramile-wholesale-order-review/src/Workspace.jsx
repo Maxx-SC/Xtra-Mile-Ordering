@@ -1,7 +1,7 @@
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
-import {Truck} from 'lucide-react'
+import {Truck,ChevronDown,Check} from 'lucide-react'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
@@ -147,7 +147,7 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
- <nav aria-label="Admin sections">{[0,1,2,8,6,4,7,3,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
+ <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Retailer Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
@@ -181,11 +181,50 @@ function PurchaseHistory({r}){
  <h3>Purchase History</h3>
  <div className="row" style={{margin:'14px 0'}}><b>Lifetime Cases · Active Products</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
  <small>Completed orders · {unclear.length?'Partial count · ':''}By flavor</small>
- <div style={{maxHeight:310,overflowY:'auto',marginTop:8}}>
+ <div className="flavor-list" style={{maxHeight:310,overflowY:'auto',marginTop:8}}>
  <table aria-label="Cases by brand and flavor" style={{width:'100%',borderCollapse:'collapse',fontSize:13,textAlign:'right'}}>
  <thead><tr><th style={{textAlign:'left'}}>Brand / Flavor</th><th>Units/Case</th><th>Cases</th>{pending>0&&<th>Open</th>}</tr></thead>
  <tbody>{rows.filter(x=>x.cases||x.open).map((x,i)=><tr key={i} style={{borderTop:'1px solid var(--edge)'}}><td style={{textAlign:'left',padding:'10px 6px 10px 0'}}><small>{x.brand}</small><div>{x.flavor}</div></td><td>{x.size||'—'}</td><td><b>{fmt(x.cases)}</b></td>{pending>0&&<td>{fmt(x.open)}</td>}</tr>)}</tbody></table></div>
  {pending>0&&<p>Open cases excluded from total · {fmt(pending)}</p>}
  {!!unclear.length&&<details style={{marginTop:12}}><summary>Unverified Pack Sizes · {unclear.length} Excluded</summary>{unclear.map((x,i)=><p key={i}>{x.brand} {x.flavor} · Qty {fmt(x.unknown)}</p>)}</details>}
  </section>
+}
+
+
+function SectionMenu({page,navigate,pending}){
+ const [open,setOpen]=useState(false)
+ const nav=React.useRef(null), trigger=React.useRef(null)
+ const Active=icons[page]
+ React.useEffect(()=>{
+  if(!open)return
+  const closeOutside=e=>{if(!nav.current?.contains(e.target))setOpen(false)}
+  document.addEventListener('pointerdown',closeOutside)
+  return ()=>document.removeEventListener('pointerdown',closeOutside)
+ },[open])
+ function close(){
+  setOpen(false)
+  trigger.current.focus({preventScroll:true})
+ }
+ return <nav ref={nav} aria-label="Admin sections" className="sections"
+  onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
+  onKeyDown={e=>{if(open&&e.key==='Escape')close()}}>
+  <button type="button" className="section-toggle" ref={trigger} aria-controls="section-options"
+   aria-expanded={open} onClick={()=>{
+    if(!open)nav.current.scrollIntoView({block:'start'})
+    setOpen(!open)
+   }}>
+   <Active size={19} aria-hidden="true"/><span>{pages[page]}</span>
+   <span className="menu-label">Menu</span><ChevronDown size={17} aria-hidden="true"/>
+  </button>
+  <div id="section-options" className={open?'expanded':''}>
+   {[0,1,2,8,6,4,7,3,5].map(i=>{
+    const Icon=icons[i]
+    return <button type="button" key={i} aria-current={i===page?'page':undefined}
+     onClick={()=>{if(open)close();navigate(i)}}>
+     <Icon size={17} aria-hidden="true"/>{pages[i]}{i===7&&pending>0?' ('+pending+')':''}
+     {i===page&&<Check className="section-check" size={17} aria-hidden="true"/>}
+    </button>
+   })}
+  </div>
+ </nav>
 }
