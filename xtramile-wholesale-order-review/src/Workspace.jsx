@@ -61,7 +61,7 @@ function BuyerContact({buyer,account,preview,saved,store}){
  <h3>Buyer contact</h3>
  <p>Contact name<br/><strong>{name||'Not available'}</strong></p>
  <p>Phone number<br/><strong>{phone||'Not available'}</strong></p>
- {!buyer?<p>No unique approved match. Check Accounts before contacting this buyer.</p>:<p>{preview?'Sample contact · Messaging disabled.':mobile?'Confirm this number accepts texts before opening Messages.':'Check the phone number in Accounts before texting.'}</p>}
+ {!buyer?<p>No unique approved match. Check Accounts before contacting this buyer.</p>:<p>{preview?'Read only · Messaging disabled.':mobile?'Confirm this number accepts texts before opening Messages.':'Check the phone number in Accounts before texting.'}</p>}
  <button className="plain" aria-expanded={open} onClick={()=>toggle(!open)}><MessageSquare size={16}/>{open?'Hide text reminder':'Create text reminder'}</button>
  {open&&<><label style={{display:'block',marginTop:12}}>Text reminder<textarea rows={6} style={{width:'100%',display:'block',margin:'8px 0',padding:10,background:'var(--paper)',border:'1px solid var(--edge)',color:'var(--ink2)',font:'inherit',lineHeight:1.5}} value={message} onChange={e=>{store(e.target.value);notify('')}}/></label>
  <div className="tools" style={{flexWrap:'wrap'}}>
@@ -78,7 +78,7 @@ function Outreach({rows,accounts}){
  const id=visible.find(x=>x.i===selected)?.i??visible[0]?.i
  const [texts,storeTexts]=useState({})
  const r=rows[id],draft=drafts[id]
- const contacts=[...accounts,{business_name:'Juniper Cafe',city:'Charleston',approval_status:'approved',contact_name:'Alex Sample',phone:'(843) 555-0142'}]
+ const contacts=accounts
  const matches=r?contacts.filter(a=>norm(r.name)&&norm(a.business_name)===norm(r.name)&&(!norm(r.city)||norm(a.city)===norm(r.city))):[]
  const a=matches.length===1&&matches[0].approval_status==='approved'?matches[0]:null
  function start(){
@@ -131,10 +131,11 @@ export default function Workspace({orders,children,refresh,accounts}){
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
  <nav aria-label="Admin sections">{[0,1,6,2,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}</button>})}</nav>
- <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
- {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
+ <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Open a private BI snapshot for historical reporting.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
- {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
+ {page===0&&!data&&<div className="metrics">{[['Retailer accounts',accounts.length],['Approved accounts',accounts.filter(c=>c.approval_status==='approved').length],['Recent orders',orders.length],['Quote requests',orders.filter(o=>o.requires_quote).length]].map(([title,value])=><article className="card metric" key={title}><span>{title}</span><strong>{value}</strong><small>Ordering portal · Latest 200 orders</small></article>)}</div>}
+ {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Square history · Snapshot required</h3><p>Open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime revenue',money(total.revenue),'Merchandise sales'],['Mapped gross profit',money(total.gp),'After known product costs'],['Gross margin',pct(total),'Cost-mapped revenue only'],['Overdue balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <div className="graphs"><Trends data={data}/><Mix data={data}/></div>

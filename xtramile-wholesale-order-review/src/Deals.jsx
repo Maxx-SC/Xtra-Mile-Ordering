@@ -10,13 +10,13 @@ export default function Deals({accounts,products,initial}){
  const available=products.filter(p=>p.active)
  const [customer,pick]=useState(''),[sku,select]=useState(initial||available[0]?.id),[scope,apply]=useState('product')
  const [type,mode]=useState('percentage_discount'),[value,enter]=useState('10'),[min,lower]=useState(1),[max,upper]=useState(15)
- const [all,set]=useState([]),[loading,lock]=useState(!demo),[msg,say]=useState(''),[failed,fail]=useState(false)
+ const [all,set]=useState([]),[loading,lock]=useState(true),[msg,say]=useState(''),[failed,fail]=useState(false)
  async function read(){
    const {data,error}=await supabase.from('customer_pricing').select('id,customer_id,product_id,brand,rule_name,pricing_type,price_per_case,discount_percent,min_cases,max_cases,active,starts_at,expires_at').eq('active',true).order('created_at',{ascending:false}).limit(1000)
    if(error||!data||data.length===1000)throw Error('Cannot verify all current rules. Refresh before making changes.')
    set(data);return data
  }
- useEffect(()=>{if(!demo)read().catch(e=>{say(e.message);fail(true)}).finally(()=>lock(false))},[])
+ useEffect(()=>{read().catch(e=>{say(e.message);fail(true)}).finally(()=>lock(false))},[])
  const account=approved.find(c=>c.id===customer)
  const product=available.find(p=>p.id===sku)
  const rules=all.filter(active).filter(r=>r.customer_id===customer)
@@ -56,6 +56,6 @@ export default function Deals({accounts,products,initial}){
  {warning&&<p role="status">{warning}</p>}
  <div className="xmbar"><button className="plain" disabled={!!warning||failed||!prices.length} onClick={()=>commit()}>{demo?'Simulate pricing':'Apply pricing'}</button><span>SKU rules take priority over brand discounts.</span></div>
  {msg&&<p role="status">{msg}</p>}
- {account&&<><h4>Active and scheduled rules · {rules.length}</h4>{rules.map(r=><div className="record" key={r.id}><b>{r.rule_name}</b><span>{r.expires_at?'Ends '+r.expires_at.slice(0,10):'Until paused'}</span><button disabled={failed} className="outline" onClick={()=>commit(r)}>Pause</button></div>)}</>}
+ {account&&<><h4>Active and scheduled rules · {rules.length}</h4>{rules.map(r=><div className="record" key={r.id}><b>{r.rule_name}</b><span>{r.expires_at?'Ends '+r.expires_at.slice(0,10):'Until paused'}</span><button disabled={failed} className="outline" onClick={()=>commit(r)}>Simulate pause</button></div>)}</>}
  </fieldset></section>
 }
