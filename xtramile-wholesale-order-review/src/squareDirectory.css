@@ -1,0 +1,16 @@
+.desk .sq-directory input[type=search]{width:100%;margin:16px 0 4px;padding:12px;font-size:16px}
+.desk .sq-directory .accountrow{grid-template-columns:minmax(0,1fr) auto}
+.desk .sq-directory small{display:block;margin-top:4px}
+.desk .sq-editor{width:min(600px,94vw);max-width:94vw;max-height:90dvh;margin:auto;padding:0;background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:16px;overflow:hidden}
+.sq-editor::backdrop{background:#0a132560}
+.sq-editor form{display:flex;flex-direction:column;max-height:89dvh}
+.sq-head,.sq-foot,.sq-body{padding:16px}
+.sq-head{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.sq-head h3{margin:4px 0 0}
+.sq-head button{flex:none;min-height:44px;white-space:nowrap}
+.sq-body{overflow:auto;overscroll-behavior:contain}
+.sq-body fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px;border:none;margin:16px 0 0;padding:0;min-width:0}
+.sq-body label{font-size:13px;font-weight:600;min-width:0}
+.desk .sq-body input{display:block;width:100%;margin-top:6px;min-height:44px;font-size:16px;padding:10px}
+.sq-foot{border-top:1px solid var(--edge)}
+.desk .sq-foot button{width:100%;min-height:44px;justify-content:center}

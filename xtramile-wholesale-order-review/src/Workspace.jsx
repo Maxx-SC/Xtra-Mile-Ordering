@@ -10,6 +10,7 @@ import {queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
+import SquareDirectory from './SquareDirectory.jsx'
 const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes']
 const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck]
 const statusIcons=[CircleAlert,Clock3,Sprout]
@@ -148,9 +149,9 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Retailer Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
- {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
+ {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
@@ -164,7 +165,7 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
  {page===8&&<Routes/>}
  {page===2&&<div className="card">{children[0]}</div>}
- {page===3&&<div className="card">{children[1]}</div>}
+ {page===3&&<SquareDirectory accounts={directory} refresh={refresh}>{children[1]}</SquareDirectory>}
  {page===4&&<Catalog accounts={accounts}/>}
  {page===7&&<Support admin tickets={tickets}/>}
  {page===5&&data&&<History data={data}/>}
