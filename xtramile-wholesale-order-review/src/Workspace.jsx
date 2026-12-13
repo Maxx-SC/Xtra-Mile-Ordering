@@ -1,12 +1,13 @@
+import Support,{useTickets,supportStart} from './Support.jsx'
 import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
-import {MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
+import {Headphones,MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
 import {opportunities,queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & samples']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -120,7 +121,8 @@ Xtra-Mile Beverage Company`}})
 
 export default function Workspace({orders,children,refresh,accounts}){
  const [campaign,compose]=useState(false)
- const [page,go]=useState(0),[index,setIndex]=useState(0)
+ const tickets=useTickets()
+ const [page,go]=useState(()=>supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const groups=React.useMemo(()=>opportunities(data),[data])
  const [version,bump]=useState(0)
@@ -130,8 +132,8 @@ export default function Workspace({orders,children,refresh,accounts}){
  function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
- <nav aria-label="Admin sections">{[0,1,6,2,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}</button>})}</nav>
- <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ <nav aria-label="Admin sections">{[0,1,6,7,2,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
+ <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach','Support & samples'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
@@ -148,6 +150,7 @@ export default function Workspace({orders,children,refresh,accounts}){
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<div className="card">{children[1]}</div>}
  {page===4&&<Catalog accounts={accounts}/>}
+ {page===7&&<Support admin tickets={tickets}/>}
  {page===5&&data&&<History data={data}/>}
  </section>
 }

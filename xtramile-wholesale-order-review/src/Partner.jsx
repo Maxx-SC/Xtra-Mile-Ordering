@@ -1,5 +1,6 @@
+import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -30,6 +31,9 @@ function PurchaseCharts({rows}){
  </div><p className="note">Estimates apply your current suggested shelf prices to past purchases and deduct each order’s wholesale cost. They assume every unit sells.</p></>
 }
 export default function Partner({profile,products,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
+ const tickets=useTickets()
+ const [openSupport]=useState(supportStart)
+ React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
  const key='xm.partner.v1.'+profile.id
  const [prefs,set]=useState(()=>{
  try{const stored=JSON.parse(localStorage.getItem(key));if(stored?.entries)return stored}catch{}
@@ -44,7 +48,7 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
- const links=[['home','Overview',LayoutDashboard],['orders','My orders',Truck],['money','Sales & margins',ChartNoAxesCombined],['picks','For you',Sparkles],['catalog','Shop beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart]]
+ const links=[['home','Overview',LayoutDashboard],['orders','My orders',Truck],['money','Sales & margins',ChartNoAxesCombined],['picks','For you',Sparkles],['catalog','Shop beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & samples',Headphones]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased units by product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
@@ -54,6 +58,7 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  <p><Truck size={16}/> {o.confirmed_delivery_date?'Confirmed delivery '+date(o.confirmed_delivery_date):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Delivery date pending'}</p></article>}
  return <section className="partner">
  <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
+ {tab==='support'&&<Support tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
  <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business overview',money:'Sales & margins',orders:'My orders',picks:'Recommended for you'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop beverages <ArrowUpRight size={16}/></button></div>
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. retail revenue',usd(rev)],['Est. gross profit',usd(gp)],['Est. gross margin',pct(rev?gp/rev:null)],['Units purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
