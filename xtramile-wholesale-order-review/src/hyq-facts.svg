@@ -1,39 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600"><rect x="2" y="2" width="396" height="596" fill="white" stroke="black" stroke-width="4"/><g font-family="Arial,sans-serif" font-size="20"><text x="15" y="49" font-size="46" font-weight="700" text-anchor="start">Nutrition Facts</text>
-<text x="16" y="82" font-size="22" font-weight="700" text-anchor="start">Serving size   1 can (12 fl oz)</text>
-<rect x="15" y="94" width="370" height="10"/><text x="15" y="141" font-size="34" font-weight="700" text-anchor="start">Calories</text>
-<text x="383" y="141" font-size="35" font-weight="700" text-anchor="end">30</text>
-<rect x="15" y="151" width="370" height="5"/><text x="383" y="177" font-size="17" font-weight="700" text-anchor="end">% Daily Value</text>
-<rect x="15" y="187" width="370" height="1"/><text x="16" y="210" font-size="19" font-weight="700" text-anchor="start">Total Fat</text>
-<text x="300" y="210" font-size="19" font-weight="400" text-anchor="end">0g</text>
-<text x="383" y="210" font-size="19" font-weight="700" text-anchor="end">0%</text>
-<rect x="15" y="219" width="370" height="1"/><text x="16" y="242" font-size="19" font-weight="700" text-anchor="start">Cholesterol</text>
-<text x="300" y="242" font-size="19" font-weight="400" text-anchor="end">0mg</text>
-<text x="383" y="242" font-size="19" font-weight="700" text-anchor="end">0%</text>
-<rect x="15" y="251" width="370" height="1"/><text x="16" y="274" font-size="19" font-weight="700" text-anchor="start">Sodium</text>
-<text x="300" y="274" font-size="19" font-weight="400" text-anchor="end">230mg</text>
-<text x="383" y="274" font-size="19" font-weight="700" text-anchor="end">10%</text>
-<rect x="15" y="283" width="370" height="1"/><text x="16" y="306" font-size="19" font-weight="700" text-anchor="start">Total Carbohydrate</text>
-<text x="300" y="306" font-size="19" font-weight="400" text-anchor="end">8g</text>
-<text x="383" y="306" font-size="19" font-weight="700" text-anchor="end">3%</text>
-<rect x="15" y="315" width="370" height="1"/><text x="35" y="338" font-size="19" font-weight="400" text-anchor="start">Total Sugars</text>
-<text x="300" y="338" font-size="19" font-weight="400" text-anchor="end">5g</text>
-<text x="383" y="338" font-size="19" font-weight="700" text-anchor="end"></text>
-<rect x="15" y="347" width="370" height="1"/><text x="35" y="370" font-size="19" font-weight="400" text-anchor="start">Added Sugars</text>
-<text x="300" y="370" font-size="19" font-weight="400" text-anchor="end">5g</text>
-<text x="383" y="370" font-size="19" font-weight="700" text-anchor="end">10%</text>
-<rect x="15" y="379" width="370" height="1"/><text x="16" y="402" font-size="19" font-weight="700" text-anchor="start">Protein</text>
-<text x="300" y="402" font-size="19" font-weight="400" text-anchor="end">0g</text>
-<text x="383" y="402" font-size="19" font-weight="700" text-anchor="end">0%</text>
-<rect x="15" y="411" width="370" height="1"/><text x="16" y="434" font-size="19" font-weight="700" text-anchor="start">Calcium</text>
-<text x="300" y="434" font-size="19" font-weight="400" text-anchor="end">30mg</text>
-<text x="383" y="434" font-size="19" font-weight="700" text-anchor="end">2%</text>
-<rect x="15" y="443" width="370" height="1"/><text x="16" y="466" font-size="19" font-weight="700" text-anchor="start">Potassium</text>
-<text x="300" y="466" font-size="19" font-weight="400" text-anchor="end">100mg</text>
-<text x="383" y="466" font-size="19" font-weight="700" text-anchor="end">2%</text>
-<rect x="15" y="475" width="370" height="1"/><text x="16" y="498" font-size="19" font-weight="700" text-anchor="start">Magnesium</text>
-<text x="300" y="498" font-size="19" font-weight="400" text-anchor="end">25mg</text>
-<text x="383" y="498" font-size="19" font-weight="700" text-anchor="end">6%</text>
-<rect x="15" y="511" width="370" height="5"/><text x="16" y="538" font-size="16" font-weight="400" text-anchor="start">Not a significant source of saturated fat, trans fat,</text>
-<text x="16" y="559" font-size="16" font-weight="400" text-anchor="start">cholesterol, dietary fiber, vitamins D, C and E,</text>
-<text x="16" y="580" font-size="16" font-weight="400" text-anchor="start">iron, protein or niacin.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+<title>HY.Q noncarbonated sports drink ā€” Nutrition Facts</title>
+<g fill="#15388c" font-family="Arial,Helvetica,sans-serif" font-size="21">
+<text x="200" y="26" text-anchor="middle" font-weight="700" textLength="355" lengthAdjust="spacingAndGlyphs">NONCARBONATED SPORTS DRINK</text>
+<rect x="20" y="40" width="360" height="551" stroke="#15388c" stroke-width="2" fill="none"/>
+<text x="30" y="93" font-size="46" font-weight="bold" textLength="340" lengthAdjust="spacingAndGlyphs">Nutrition Facts</text>
+<path stroke="#15388c" stroke-width="2" d="M28 105H372 M28 243H372 M28 273H372 M28 303H372 M28 333H372 M28 363H372 M28 424H372 M28 454H372 M28 486H372"/>
+<text x="30" y="132" font-weight="bold">Serving Size</text><text x="370" y="132" text-anchor="end" font-weight="bold">1 Can (12fl oz)</text>
+<path stroke="#15388c" stroke-width="10" d="M28 145H372 M28 391H372"/>
+<text x="30" y="172" font-size="17" font-weight="bold">Amount Per Serving</text>
+<text x="30" y="207" font-size="33" font-weight="bold">Calories</text><text x="370" y="207" font-size="49" font-weight="bold" text-anchor="end">30</text>
+<path stroke="#15388c" stroke-width="7" d="M28 219H372"/>
+<text x="370" y="239" text-anchor="end" font-size="15" font-weight="bold">% Daily Value*</text>
+<text x="30" y="266"><tspan font-weight="bold">Total Fat</tspan> 0g</text>
+<text x="30" y="296"><tspan font-weight="bold">Sodium</tspan> 230mg</text>
+<text x="30" y="326"><tspan font-weight="bold">Total Carbohydrate</tspan> 8g</text>
+<text x="54" y="356">Total Sugars 5g</text>
+<text x="54" y="382">Includes 5g Added Sugars</text>
+<text x="30" y="417"><tspan font-weight="bold">Protein</tspan> 0g</text>
+<text x="30" y="447">Calcium 30mg</text>
+<text x="30" y="478">Potassium 100mg</text>
+<g text-anchor="end"><text x="370" y="266">0%</text><text x="370" y="296">10%</text><text x="370" y="326">3%</text><text x="370" y="382">10%</text><text x="370" y="417">0%</text><text x="370" y="447">2%</text><text x="370" y="478">2%</text></g>
+<text x="30" y="516">Magnesium 25mg</text><text x="370" y="516" text-anchor="end">6%</text>
+<path stroke="#15388c" stroke-width="6" d="M28 527H372"/>
+<g font-size="15"><text x="30" y="546">* Not a significant source of Saturated Fat,</text>
+<text x="30" y="564">Trans Fat, Cholesterol, Dietary Fiber, Vitamin</text>
+<text x="30" y="582">D, Vitamin C, Vitamin E, Iron, Protein, Niacin.</text></g>
 </g></svg>
