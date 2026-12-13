@@ -43,7 +43,7 @@ function Sales({groups,index,setIndex}){
  return <><div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);pick(0);search('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
  <p>{['Overdue balances come first, followed by first orders, inactive accounts and product fit checks.','Non-alcoholic accounts due within three days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  <div className="salesgrid"><article className="card"><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
- <div className="row listhead"><b>{rows.length} of {groups[index].length} accounts</b>{index===0&&<select aria-label="Attention filter" value={scope} onChange={e=>{limit(e.target.value);pick(0)}}><option value="Priority">NA + past due</option><option>Past due</option><option>All accounts</option></select>}</div>
+ <div className="row listhead"><b>{rows.length} of {groups[index].length} {groups[index].length===1?'account':'accounts'}</b>{index===0&&<select aria-label="Attention filter" value={scope} onChange={e=>{limit(e.target.value);pick(0)}}><option value="Priority">NA + past due</option><option>Past due</option><option>All accounts</option></select>}</div>
  <div className="queueitems">{rows.map((a,i)=><button className="accountrow" aria-pressed={a===r} key={i} onClick={()=>pick(i)}><span><b>{a.name}</b><small>{a.city||'City unavailable'} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
  {!r&&<p>No matching accounts in this list.</p>}</div></article>
  {r&&<article className="card detail" aria-live="polite"><small>ACCOUNT DETAILS</small><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
@@ -65,7 +65,7 @@ export default function Workspace({orders,children,refresh,accounts}){
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&[0,1,5].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
- <div className="metrics">{[['Lifetime revenue',money(total.revenue),'Merchandise sales'],['Mapped gross profit',money(total.gp),'After known product costs'],['Gross margin',pct(total),'Cost-mapped revenue only'],['Overdue balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoices':'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
+ <div className="metrics">{[['Lifetime revenue',money(total.revenue),'Merchandise sales'],['Mapped gross profit',money(total.gp),'After known product costs'],['Gross margin',pct(total),'Cost-mapped revenue only'],['Overdue balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <div className="graphs"><Trends data={data}/><Mix data={data}/></div>
  <div className="row sub"><h3>Sales priorities</h3><button className="link" onClick={()=>sales(0)}>Open sales <ArrowRight size={16}/></button></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
@@ -73,7 +73,7 @@ export default function Workspace({orders,children,refresh,accounts}){
  {page===1&&data&&<Sales groups={groups} index={index} setIndex={setIndex}/>}
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<div className="card">{children[1]}</div>}
- {page===4&&<Catalog/>}
+ {page===4&&<Catalog accounts={accounts}/>}
  {page===5&&data&&<History data={data}/>}
  </section>
 }

@@ -73,3 +73,14 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
 @media(max-width:480px){.desk nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.desk nav button{padding:10px 0;justify-content:center;font-size:12px;gap:5px}.desk .mix{grid-template-columns:34% 1fr;gap:11px}.desk .ring strong{font-size:21px}.desk .metric{padding:12px}.desk .row h3{font-size:16px}.desk .plot text{font-size:19px}}
 
 .desk .listhead{padding:4px 0 12px;font-size:13px;color:var(--muted)}
+.desk .deal .xmfields{margin:18px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk .deal label,.desk .deal select,.desk .picture input{min-width:0;width:100%}
+.desk .picture{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:white;padding:15px;margin:14px 0;border-radius:12px}
+.desk .picture>div{min-width:0}
+.desk .picture img,.desk .picture>span{width:100px;height:100px;object-fit:contain;background:#edf2f7;display:grid;place-items:center;border-radius:10px;color:#637286}
+.desk .picture button{margin-top:8px}
+.desk .xmbar .plain{background:#205cc3;color:white}
+.desk .xmbar .plain:disabled{opacity:.45}
+.desk .xmtable img{vertical-align:middle;object-fit:contain;margin-right:10px}
+.product-image img{width:100%;height:100%;object-fit:contain}
+@media(max-width:660px){.desk .deal .xmfields{grid-template-columns:1fr}.desk .xmedit{width:100%;max-width:100%}.desk .xmbar input[type=search]{min-width:120px}}
