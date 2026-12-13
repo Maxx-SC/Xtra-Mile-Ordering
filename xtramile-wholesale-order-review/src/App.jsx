@@ -88,7 +88,19 @@ export default function App(){
    setError('')
    const base='id,created_at,order_status,subtotal,requires_quote,customer_id,confirmed_delivery_date,square_invoice_number,square_invoice_status,invoice_due_date'
    const summary=base+',invoice_sync_status,is_test,square_environment,requested_delivery_date'
-   const read=fields=>supabase.from('orders').select(fields).order('created_at',{ascending:false}).limit(200)
+   async function read(fields){
+     const rows=[]
+     const seen=new Set()
+     for(let start=0;;start+=200){
+       const page=await supabase.from('orders').select(fields)
+         .order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+199)
+       if(page.error)return page
+       for(const row of page.data){
+         if(!seen.has(row.id)){seen.add(row.id);rows.push(row)}
+       }
+       if(page.data.length<200)return {data:rows,error:null}
+     }
+   }
    const [accounts,detail,archive]=await Promise.all([
      supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
      read(summary+',order_items(quantity_cases,line_total,product_id,products(brand,sku))'),supabase.rpc('xm_portal_archive',{})
