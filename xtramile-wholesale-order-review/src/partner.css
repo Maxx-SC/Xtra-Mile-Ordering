@@ -54,3 +54,10 @@ body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:
 .partner .mixLine span{flex:1;background:var(--edge);border-radius:5px;overflow:hidden}
 .partner .mixLine i{display:block;background:var(--viz1);height:9px}
 .partner .mixLine small{min-width:116px;text-align:right}
+.partner .heading select{background:var(--paper);color:var(--ink2);border:1px solid var(--edge);padding:8px 12px;border-radius:8px;width:auto;max-width:100%}
+.partner .caseTarget input{width:92px;margin:4px 0 0;padding:7px}
+.partner .caseFigures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--soft);padding:13px;border-radius:10px;margin-top:15px}
+.partner .caseFigures div{display:flex;flex-direction:column;justify-content:space-between}
+.partner .caseFigures strong{font:700 clamp(16px,1.6vw,21px) var(--headfont);margin-top:5px}
+.partner .caseFigures div:last-child strong{color:var(--accent2)}
+@media(max-width:480px){.partner .caseFigures small{font-size:11px}.partner .caseFigures{padding:9px}}

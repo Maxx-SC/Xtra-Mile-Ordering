@@ -68,3 +68,16 @@ export function monthlySales(rows){
  }
  return [...months.values()].sort((a,b)=>a.key.localeCompare(b.key))
 }
+
+export function caseTarget(p,casePrice,prefs){
+ const units=Number(p.units_per_case)
+ const cents=Math.round(Number(casePrice)*100)
+ const brand=prefs.brandMargins?.[brandKey(p.brand)]
+ const inherited=brand==null||brand===''?prefs.margin:brand
+ const own=prefs.entries?.[p.id]?.margin
+ const target=own==null||own===''?inherited:own
+ const available=Number.isSafeInteger(units)&&units>0&&Number.isSafeInteger(cents)&&cents>0
+ const shelf=available?suggest(cents/units,target):null
+ const revenue=shelf==null?null:shelf*units
+ return {available,inherited,shelf,revenue,profit:revenue==null?null:revenue-cents}
+}
