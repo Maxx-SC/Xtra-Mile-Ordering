@@ -38,11 +38,11 @@ export default function Deals({accounts,products,initial}){
      const q=supabase.from('customer_pricing')
      const result=old?await q.update({active:false,updated_at:new Date().toISOString()}).eq('id',old.id).eq('customer_id',customer).eq('active',true).select('id').single():await q.insert(rule).select('id').single()
      if(result.error)throw result.error
-     await read();say(old?'Pricing rule paused.':'Account pricing saved. Existing orders are unchanged.')
+     await read();say(old?'Pricing rule paused.':'Account Pricing saved. Existing orders are unchanged.')
    }catch(e){say(e.message+' Verify the rule list before retrying.');fail(true)}finally{lock(false)}
  }
  return <section className="deal">
- <h3>Account pricing</h3><p>Choose a retailer, then preview a fixed price or a discount off each standard tier. Quantities combine flavors in the same brand. Over 15 cases requires a quote.</p>
+ <h3>Account Pricing</h3><p>Choose a retailer, then preview a fixed price or a discount off each standard tier. Quantities combine flavors in the same brand. Over 15 cases requires a quote.</p>
  <fieldset disabled={loading} className="xmedit"><div className="xmfields">
  <label>Retailer<select value={customer} onChange={e=>{pick(e.target.value);if(!failed)say('')}}><option value="">Select an account</option>{approved.map(c=><option key={c.id} value={c.id}>{c.business_name}</option>)}</select></label>
  <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One product</option><option value="brand">Entire brand</option></select></label>
@@ -50,12 +50,12 @@ export default function Deals({accounts,products,initial}){
  </div><div className="xmbar">{[['percentage_discount','Percent off'],['fixed_price','Fixed case price']].map(([k,l])=><button key={k} aria-pressed={type===k} onClick={()=>{mode(k);enter('')}}>{l}</button>)}
  {type==='percentage_discount'&&[5,10,15,20].map(n=><button key={n} aria-pressed={Number(value)===n} onClick={()=>enter(String(n))}>{n}%</button>)}</div>
  <div className="xmfields">{[[type==='fixed_price'?'Price per case ($)':'Discount (%)',value,enter],['Minimum cases',min,lower],['Maximum cases',max,upper]].map(([label,v,setter])=><label key={label}>{label}<input type="number" min={setter===enter?'0.01':'1'} step={setter===enter?'0.01':'1'} value={v} onChange={e=>setter(e.target.value)}/></label>)}</div>
- {rule&&<><h4>Price preview · {account.business_name}</h4><div className="xmtable"><table><thead><tr>{['Product','Brand cases','Standard','Custom','Savings / case'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>
+ {rule&&<><h4>Price Preview · {account.business_name}</h4><div className="xmtable"><table><thead><tr>{['Product','Brand cases','Standard','Custom','Savings / case'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>
  {prices.flatMap(({p,values})=>values.map(v=><tr key={p.id+':'+v.start}><td>{orderLabel(p)} · {p.sku}</td><td>{v.start===v.end?v.start:v.start+'–'+v.end}</td><td>{dollars(v.base)}</td><td><b>{v.exception?'SKU rule wins':dollars(v.value)}</b></td><td>{v.exception||!v.base?'—':dollars(v.base-v.value)}</td></tr>))}</tbody></table></div></>}
  {raises&&<p role="alert">This price increases at least one tier.</p>}
  {warning&&<p role="status">{warning}</p>}
  <div className="xmbar"><button className="plain" disabled={!!warning||failed||!prices.length} onClick={()=>commit()}>{demo?'Simulate pricing':'Apply pricing'}</button><span>SKU rules take priority over brand discounts.</span></div>
  {msg&&<p role="status">{msg}</p>}
- {account&&<><h4>Active and scheduled rules · {rules.length}</h4>{rules.map(r=><div className="record" key={r.id}><b>{r.rule_name}</b><span>{r.expires_at?'Ends '+r.expires_at.slice(0,10):'Until paused'}</span><button disabled={failed} className="outline" onClick={()=>commit(r)}>Pause</button></div>)}</>}
+ {account&&<><h4>Active And Scheduled Rules · {rules.length}</h4>{rules.map(r=><div className="record" key={r.id}><b>{r.rule_name}</b><span>{r.expires_at?'Ends '+r.expires_at.slice(0,10):'Until paused'}</span><button disabled={failed} className="outline" onClick={()=>commit(r)}>Pause</button></div>)}</>}
  </fieldset></section>
 }

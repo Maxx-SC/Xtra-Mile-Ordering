@@ -84,11 +84,11 @@ export default function Support({admin=false,tickets,profile,products=[],orders=
  }
  const visible=waiting?rows.filter(r=>!r.ack_at):rows
  return <section className="support">
- {!admin&&<h1>Support &amp; samples</h1>}
+ {!admin&&<h1>Support &amp; Samples</h1>}
  {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span><button type="button" onClick={()=>switchView(admin)}>{admin?'View partner requests':'View admin inbox'} ↗</button></div>}
  <div className={admin?'':'ticketGrid'}>
  {!admin&&<form className="ticketPanel" onSubmit={submit}>
- <div className="ticketChoice">{[false,true].map(v=><button key={String(v)} type="button" disabled={busy} aria-pressed={sample===v} onClick={()=>{choose(v);say('')}}>{v?<PackageOpen size={17}/>:<Headphones size={17}/>}{v?'Request samples':'Customer support'}</button>)}</div>
+ <div className="ticketChoice">{[false,true].map(v=><button key={String(v)} type="button" disabled={busy} aria-pressed={sample===v} onClick={()=>{choose(v);say('')}}>{v?<PackageOpen size={17}/>:<Headphones size={17}/>}{v?'Request Samples':'Customer Support'}</button>)}</div>
  <p><strong>{profile.business_name}</strong></p>
  <fieldset disabled={busy} key={String(sample)}>
  {sample?<><label>Product &amp; flavor<select required name="product" defaultValue=""><option disabled value="">Choose a product</option>{products.filter(p=>p.active).map(p=><option key={p.id} value={p.id}>{[p.brand,p.product_name,p.flavor,p.sku].filter(Boolean).join(' · ')}</option>)}</select></label>
@@ -100,7 +100,7 @@ export default function Support({admin=false,tickets,profile,products=[],orders=
  <button className="ticketAction" disabled={busy}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
  </fieldset></form>}
  <article className="ticketPanel">
- <div className="ticketTop"><h3>{admin?'Partner inbox':'My requests'}</h3><button onClick={refresh}>Refresh</button></div>
+ <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Requests'}</h3><button onClick={refresh}>Refresh</button></div>
  <p>Receipt confirms an admin has seen the request. Resolution and sample approval are separate.</p>
  {admin&&<button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button>}
  <div role="status">{message}</div>{error&&<p role="alert">{error}</p>}

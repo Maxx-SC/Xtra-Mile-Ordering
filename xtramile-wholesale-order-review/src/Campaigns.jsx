@@ -56,7 +56,7 @@ export default function Campaigns(){
  }
  const valid=subject.trim()&&body.trim()&&!/[\[\]]/.test(subject+body)
  return <div className="salesgrid"><article className="card">
- <h3>Email campaigns</h3><p>Only retailers who opted into the selected topic are included. Reorder contacts are separate.</p>
+ <h3>Email Campaigns</h3><p>Only retailers who opted into the selected topic are included. Reorder contacts are separate.</p>
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
  <label>Campaign type<select style={field} value={topic} onChange={e=>{set(Number(e.target.value));reset()}}>{topics.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
  <button className="plain" disabled={!!(subject||body)} onClick={()=>{title(examples[topic][0]);write(examples[topic][1]);reset()}}>Use starter template</button>
@@ -65,7 +65,7 @@ export default function Campaigns(){
  {/[\[\]]/.test(subject+body)&&<p>Replace the bracketed details before review.</p>}
  <button className="plain" disabled={!valid} onClick={()=>run(false)}>Review audience</button>
  </fieldset><p role="status">{status}</p></article>
- <article className="card"><h3>{review?review.count+' opted-in recipients':'Email preview'}</h3><p>{topics[topic]} · {demo?'Sample audience':'Individual delivery'}</p>
+ <article className="card"><h3>{review?review.count+' Opted-In Recipients':'Email Preview'}</h3><p>{topics[topic]} · {demo?'Sample audience':'Individual delivery'}</p>
  <div style={{background:'var(--soft)',borderRadius:12,padding:18,overflowWrap:'anywhere'}}><strong>{subject||'Your subject line'}</strong><p style={{whiteSpace:'pre-wrap'}}>{body||'Your message will appear here.'}</p><hr/><small>Xtra-Mile Beverage Company · Promotional email<br/>{review?.address||'Business mailing address'}<br/>Unsubscribe from marketing emails</small></div>
  <p>{demo?'Preview only. Sending is disabled. Try Email updates in the retailer view to change the sample audience.':'Review the message and recipient count before sending. Audience changes require another review.'}</p>
  <button className="plain" disabled={busy||demo||!review?.count||!review?.enabled} onClick={()=>run(true)}>Send campaign{review?' to '+review.count:''}</button>

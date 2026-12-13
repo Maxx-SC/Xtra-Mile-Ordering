@@ -57,13 +57,13 @@ export default function Catalog({accounts}){
    await load();say(r.data.length+' of '+changed.length+' products updated. Square catalog unchanged.')
  }
  return <details open className="xmhistory" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
-  <summary>Catalog &amp; pricing</summary>
+  <summary>Catalog &amp; Pricing</summary>
   <p>Preview only. Photos stay in this tab. Pricing simulations do not affect orders.</p>
   <fieldset disabled={busy} className="xmedit">
-   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>showDeal('')}>Account pricing</button>{deal===null&&<button onClick={()=>open(empty)}>Add product</button>}</div>
+   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>showDeal('')}>Account Pricing</button>{deal===null&&<button onClick={()=>open(empty)}>Add product</button>}</div>
    {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
    {form&&<div className="xmpanel">
-    <h3>{form.id?'Edit product':'New archived product'}</h3>
+    <h3>{form.id?'Edit Product':'New Archived Product'}</h3>
     <Photo key={form.id||"add"} {...{form,edit,lock}}/>
     <div className="xmfields">{Object.entries({sku:'SKU',brand:'Brand',product_name:'Product',flavor:'Flavor',units_per_case:'Units per case',description:'Description'}).map(([k,label])=><label key={k}>{label}<input readOnly={Boolean(form.id&&k==='sku')} value={form[k]??''} onChange={e=>edit({...form,[k]:e.target.value})}/></label>)}
     {tiers.map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>

@@ -16,16 +16,16 @@ function PurchaseCharts({rows}){
  const legend=<div className="measure"><span>Retail revenue</span><span>Gross profit</span></div>
  if(!rows.length)return <p>Charts appear after your first completed purchase.</p>
  if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
- return <><div className="pr heading"><h3>Estimated revenue &amp; gross profit</h3>{legend}</div>
+ return <><div className="pr heading"><h3>Estimated Revenue &amp; Gross Profit</h3>{legend}</div>
  <div className="pgrid">
- <article className="pc"><h3>By purchase month</h3>
+ <article className="pc"><h3>By Purchase Month</h3>
  <div className="monthValue" aria-live="polite"><b>{current.name}</b><span>{usd(current.revenue)} revenue</span><span>{usd(current.profit)} profit</span></div>
  <div className="monthScroll"><div className="monthly" style={{minWidth:history.length*66}}>
  {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={r.name+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
  <span className="pair">{[r.revenue,r.profit].map((v,i)=><i key={i} style={{height:Math.abs(v)*100/max+'%',background:v<0?'var(--bad,#bd4438)':undefined}}/>)}</span><small>{r.name}</small></button>)}
  </div></div><p className="note">Select a month for exact values. Only months with purchases are shown. Losses appear in red.</p>
  </article>
- <article className="pc"><div className="pr"><h3>Purchase mix</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
+ <article className="pc"><div className="pr"><h3>{detail==='brand'?'Brand Revenue':'Category Revenue'}</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
  <div className="mixList">{groups.map(g=><div key={g.name} className="salesMix"><div className="pr"><strong>{g.name}</strong><small>{g.units} units · {pct(g.profit/g.revenue)} margin</small></div>
  {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
  </div><p className="note">Estimates apply your current suggested shelf prices to past purchases and deduct each order’s wholesale cost. They assume every unit sells.</p></>
@@ -48,8 +48,8 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
- const links=[['home','Overview',LayoutDashboard],['orders','My orders',Truck],['money','Sales & margins',ChartNoAxesCombined],['picks','For you',Sparkles],['catalog','Shop beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & samples',Headphones]]
- const trend=<article className="pc"><div className="pr"><h3>Purchased units by product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
+ const links=[['home','Overview',LayoutDashboard],['orders','My Orders',Truck],['money','Sales & Margins',ChartNoAxesCombined],['picks','For You',Sparkles],['catalog','Shop Beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & Samples',Headphones]]
+ const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
  function order(o){return <article key={o.id} className="pc"><div className="pr"><strong>#{o.id.slice(0,8)}</strong><b className="tag">{o.order_status}</b></div>
@@ -60,24 +60,24 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
  {tab==='support'&&<Support tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
- <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business overview',money:'Sales & margins',orders:'My orders',picks:'Recommended for you'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop beverages <ArrowUpRight size={16}/></button></div>
- {['home','money'].includes(tab)&&<><div className="pk">{[['Est. retail revenue',usd(rev)],['Est. gross profit',usd(gp)],['Est. gross margin',pct(rev?gp/rev:null)],['Units purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
+ <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button></div>
+ {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · Latest 100 orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
- {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
- <div className="pr heading"><h3>Ideas for your next order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
+ {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
+ <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
- <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How pricing works</summary>
+ <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
  <p>Set a margin from 0% to under 100%. Suggested shelf price = average unit cost ÷ (1 − target margin), rounded up to the cent. A product target overrides its brand, and a brand target overrides the default. Clear a field to inherit its parent setting.</p>
  <p>Units are fixed at purchased cases × units per case. Estimated gross profit equals suggested retail revenue less the full purchase cost, before overhead. Margin changes do not affect wholesale prices.</p></details></article>
- {rows.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand margins · {groupProducts(rows,'brand').length} brands</summary>
+ {rows.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand Margins · {groupProducts(rows,'brand').length} brands</summary>
  <p className="note">Leave blank to use the default. Product targets take priority. Changes are saved on this browser.</p>
  <div className="pr">{groupProducts(rows,'brand').map(({name,items})=>{
  const key=brandKey(items[0].brand)
  return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
  })}</div></details>
  <PurchaseCharts rows={rows}/></>}
- <h3>Purchased quantities &amp; target margins</h3>
+ <h3>Purchased Quantities &amp; Target Margins</h3>
  <div className="pgrid">{rows.map(p=><article key={p.id} className="pc"><small>{p.brand}</small><h3>{label(p)}</h3><p>{p.units/p.units_per_case} cases × {p.units_per_case} units · {usd(Math.round(p.cost/p.units))} per unit</p>
  <div className="pr"><label>Target margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={p.inherited??'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label><strong>{p.units} units · Fixed</strong></div>
  <div className="pr price"><span>Suggested shelf price</span><strong>{usd(p.shelf)}</strong></div>

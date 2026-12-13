@@ -1,7 +1,7 @@
 const clean=s=>String(s??'').trim().toLowerCase()
 const num=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v)
 const usd=v=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
-export const queues=['Needs attention','Likely reorders','Grow accounts']
+export const queues=['Needs Attention','Likely Reorders','Grow Accounts']
 export function buildSales(accounts,items,products,reorders,invoices,cents){
  if(!accounts?.[0]?.includes('Brand Portfolio')||!items)return null
  if(accounts[0][27]!=='Brand Portfolio'||items[0][6]!=='Product Name'||items[0][2]!=='Customer ID'||products[0][6]!=='Catalog Status')throw Error('Sales columns changed')
