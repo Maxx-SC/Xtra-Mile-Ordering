@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react'
+import {deliveryCsv,deliveryFilename,download} from './visitExport.js'
 import {supabase} from './main.jsx'
 const ready=o=>o.name&&o.address&&o.city&&o.state&&/^\d{5}(-\d{4})?$/.test(o.zip)&&o.number&&o.cases>0&&o.status==='DRAFT'&&/^inv:[A-Za-z0-9_-]+$/.test(o.invoice)
 export default function Routes(){
@@ -18,6 +19,13 @@ export default function Routes(){
  function move(o,n){
   const list=orders.slice(),i=list.indexOf(o)
   list.splice(i,1);list.splice(i+n,0,o);set(list);say('')
+ }
+ function saveDelivery(){
+  try{
+   const file=deliveryCsv(day,selected)
+   download(new Blob([file],{type:'text/csv;charset=utf-8'}),deliveryFilename(day))
+   say('Delivery CSV prepared without invoice links. Check appointment windows in Zeo.')
+  }catch(err){say(err.message)}
  }
  async function run(mode){
   if(mode==='export'&&!window.confirm('Replace all previous Zeo Stops with '+selected.length+' of '+rows.length+' orders for '+day+'? Only selected stops will be included.'))return
@@ -42,5 +50,6 @@ export default function Routes(){
  <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')} · {o.cases} cases · Order #{o.id.slice(0,8)}</p>
  {ready(o)?<a target="_blank" rel="noreferrer" href={'https://app.squareup.com/dashboard/invoices/'+o.invoice}>Square Draft #{o.number} ↗</a>:'Blocked · Check address, quantity and Square draft'}</div>
  <div className="tools"><button disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div></div>)}
- <button disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export Selected Stops To Google Sheets</button></fieldset>}</article>
+ <button disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
+ <button disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button></fieldset>}</article>
 }

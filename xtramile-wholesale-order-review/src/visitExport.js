@@ -27,7 +27,19 @@ export function csv(route){
  const quote=v=>'"'+clean(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"'
  return [header,...rows].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n'
 }
-export const filename=d=>'Xtra-Mile-Zeo-'+d+'.csv'
+export const filename=d=>'Xtra-Mile-Sales-Route-'+d+'.csv'
+export const deliveryFilename=d=>'Xtra-Mile-Delivery-Route-'+d+'.csv'
+export function deliveryCsv(date,orders){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Select a service date')
+ const stops=new Map()
+ for(const o of orders){
+  const address=[o.address,o.city,o.state,o.zip].map(clean)
+  if(o.day!==date||!clean(o.name)||!address.every(Boolean)||!/^\d{5}(-\d{4})?$/.test(address[3])||o.status!=='DRAFT'||!o.number||!(o.cases>0)||!/^inv:[A-Za-z0-9_-]+$/.test(o.invoice)||o.is_test||o.internal||o.cancelled||o.completed)throw Error('Check the delivery list before exporting')
+  const key=JSON.stringify([clean(o.name),...address].map(s=>s.toLowerCase()))
+  if(!stops.has(key))stops.set(key,{name:o.name,address,ready:true,notes:new Set(['Delivery'])})
+ }
+ return csv({date,stops:[...stops.values()]})
+}
 // Uncompressed ZIP entries use ASCII filenames and UTF-8 spreadsheet contents.
 export function bundle(routes){
  const enc=new TextEncoder(),local=[],directory=[]
