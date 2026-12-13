@@ -14,7 +14,7 @@ const regular='M157 154 Q157 140 238 140 Q323 140 323 154 L322 162 Q329 177 329 
 const hyq={image:hyqFacts,box:'0 0 400 600',brand:'HY.Q'}
 const kirra=(image,w,h)=>({brand:'Kirra',image,back,box:'0 0 '+w+' '+h,w,h})
 const labels={
- 'XM-SOLLO-001':{brand:'Sollos',image:facts,box:'0 0 1020 1580',w:1020,h:1580,single:true},
+ 'XM-SOLLO-001':{brand:'Sollos Yerba Mate',image:facts,box:'0 0 1020 1580',w:1020,h:1580,single:true},
  'XM-KIRRA-001':kirra(mango,766,1018),
  'XM-KIRRA-002':kirra(lychee,770,1022),
  'XM-KIRRA-003':kirra(guava,766,1020),
