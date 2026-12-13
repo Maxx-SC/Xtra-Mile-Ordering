@@ -47,10 +47,9 @@ export default function CanLabel({product,alt}){
  function thumbnail(view){
   const isFront=view===front
   const fit=label===hyq&&isFront?({'XM-HYQ-001':'1.035,1.02','XM-HYQ-002':'1.16,1.14','XM-HYQ-003':'1.11,1.11'}[product.sku]):1
-  return <button key={view.title} type="button" className="can-back" style={{background:'transparent',border:0,width:views.length===1||label?.single?'100%':'40%',maxWidth:'100%',display:'grid',placeItems:'center',gridTemplateRows:'100%'}} aria-label={'Magnify '+view.title.toLowerCase()+' of '+name} onClick={()=>{move(views.indexOf(view));dialog.current.showModal()}}>
+  return <span key={view.title} className="can-thumbnail" data-view={views.indexOf(view)}>
    {view.masked?masked(false):<img src={view.src||image} alt={isFront?name:''} loading="lazy" style={{width:'100%',height:'100%',maxWidth:'100%',objectFit:'contain',transform:(label===hyq&&isFront&&product.sku==='XM-HYQ-003'?'translateY(1px) ':'')+'scale('+fit+')'}}/>}
-   <span aria-hidden="true" style={{right:0}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
-  </button>
+  </span>
  }
  function masked(big){
   const key=id+(big?'-large':'-small')
@@ -60,8 +59,14 @@ export default function CanLabel({product,alt}){
   </svg>
  }
  return <>
-  {front&&thumbnail(front)}
-  {label&&(!label.single||!front)&&thumbnail(views[front?1:0])}
+  <button type="button" className="can-back" aria-label={'View photos for '+name} aria-haspopup="dialog" onClick={event=>{
+   const selected=event.target.closest('[data-view]')
+   move(selected?Number(selected.dataset.view):0)
+   dialog.current.showModal()
+  }}>
+   {views.slice(0,label?.single?1:2).map(thumbnail)}
+   <span aria-hidden="true" className="can-magnifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8M10 6v8"/></svg></span>
+  </button>
   <dialog ref={dialog} className="can-reader" aria-label={name+' product viewer'}>
    <header><strong>{name} · {current.facts?'Nutrition facts':current.title}</strong><button type="button" onClick={()=>dialog.current.close()}>Close</button></header>
    {views.length>1&&<div style={{display:'flex',gap:5,padding:'0 10px 10px',flexShrink:0}}>

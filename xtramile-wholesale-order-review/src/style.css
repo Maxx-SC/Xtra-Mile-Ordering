@@ -17,12 +17,11 @@
  .catalog-layout .product-info{padding:12px}
  .catalog-layout .quantity button{width:40px;height:40px}
 }
-.catalog-layout .product-image:has(.can-back){gap:14px}
-.catalog-layout .product-image:has(.can-back) img{width:auto;max-width:40%}
-.catalog-layout .can-back{position:relative;height:100%;padding:0;max-width:40%;cursor:zoom-in}
-.can-back>svg{display:block;height:100%;max-width:100%}
-.can-back span{position:absolute;bottom:0;right:-10px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:white;background:#202020;box-shadow:0 2px 6px #0003}
-.can-back span svg{width:18px}
+.catalog-layout .can-back{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;padding:0;background:transparent;border:0;cursor:zoom-in}
+.can-back .can-thumbnail{display:grid;place-items:center;grid-template-rows:100%;width:40%;height:100%}
+.can-back .can-thumbnail:first-child:nth-last-child(2){width:100%}
+.can-back .can-magnifier{position:absolute;bottom:0;right:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:white;background:#202020;box-shadow:0 2px 6px #0003}
+.can-back .can-magnifier svg{width:18px}
 .catalog-layout .can-reader{padding:0;border:0;border-radius:16px;width:min(94vw,450px);max-height:94dvh;background:white;color:#191919;font:500 15px/1.4 Arial,sans-serif;letter-spacing:normal;text-align:left}
 .can-reader[open]{display:flex;flex-direction:column}
 .can-reader::backdrop{background:#000a}
