@@ -1,3 +1,5 @@
+import DeleteAccount from './DeleteAccount.jsx'
+import ProfileFields,{profileValues,profilePayload} from './ProfileFields.jsx'
 import {rememberLogin} from './loginStorage.js'
 import DeliveryCalendar,{deliveryDay} from './DeliveryCalendar.jsx'
 import CanLabel from './CanLabel.jsx'
@@ -17,7 +19,7 @@ const fields=[['business_name','Business name'],['contact_name','Contact name'],
 function retailerProfile(row){
  if(!row)return row
  const unnamed=!row.business_name?.trim()||/^pending business info(?:rmation)?$/i.test(row.business_name.trim())
- const missing=fields.filter(([key])=>key==='business_name'?unnamed:!row[key]?.trim()).map(([key,label])=>key==='phone'?'Phone (optional)':label)
+ const missing=fields.filter(([key])=>key==='business_name'?unnamed:!row[key]?.trim()).map(([key,label])=>label)
  return {...row,unnamed,business_name:unnamed?'Incomplete Retailer Profile':row.business_name,missing}
 }
 function ProfileRequest({account}){
@@ -37,20 +39,22 @@ function ProfileRequest({account}){
  </div>
 }
 function SettingsForm({profile,email,onSaved,preview=false}){
- const original=()=>Object.fromEntries(fields.map(([key])=>[key,key==='business_name'&&profile.unnamed?'':profile[key]||'']))
+ const original=()=>profileValues(profile)
  const [values,set]=useState(original),[busy,lock]=useState(false),[message,say]=useState('')
  const dirty=JSON.stringify(values)!==JSON.stringify(original())
  async function save(e){
   e.preventDefault()
   if(!dirty||busy)return
-  if(preview){onSaved(retailerProfile({...profile,...values}));say('Preview updated for this session.');return}
+  let details
+  try{details=profilePayload(values)}catch(err){say(err.message);return}
+  if(preview){onSaved(retailerProfile({...profile,...details}));say('Preview updated for this session.');return}
   lock(true);say('')
   try{
-   const {data,error}=await supabase.rpc('xm_save_retailer_profile',{details:values,expected_update:profile.updated_at})
+   const {data,error}=await supabase.rpc('xm_save_retailer_profile',{details,expected_update:profile.updated_at})
    if(error)throw error
    if(!data?.updated_at)throw Error('Refresh to verify your changes.')
    onSaved(retailerProfile({...profile,...data}))
-   set(Object.fromEntries(fields.map(([k])=>[k,data[k]||''])))
+   set(profileValues({...profile,...data,unnamed:false}))
    say('Account information saved.')
   }catch(err){say(err.message||'Unable to save. Please try again.')}finally{lock(false)}
  }
@@ -58,14 +62,10 @@ function SettingsForm({profile,email,onSaved,preview=false}){
  <h2>Account Settings</h2><p>Sign-in email · {email}</p><p>Approval status · {profile.approval_status}</p>
  <p>For changes to scheduled deliveries, contact Xtra-Mile directly.</p>
  <form onSubmit={save}>
- {['Business & Contact Information','Delivery Address'].map((title,i)=><section key={title} style={{margin:'20px 0'}}>
- <h3>{title}</h3><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,240px),1fr))',gap:14}}>
- {fields.slice(i?3:0,i?7:3).map(([key,label])=><label style={{display:'grid',gap:5}} key={key}>{label}{key==='phone'?' (optional)':''}
- <input style={{width:'100%',minWidth:0}} disabled={busy} required={key!=='phone'} type={key==='phone'?'tel':'text'} maxLength={{phone:35,state:2,zip_code:10,delivery_address:250}[key]||140} autoComplete={{business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}[key]} value={values[key]} onChange={e=>{set({...values,[key]:e.target.value});say('')}}/></label>)}
- </div></section>)}
+ <ProfileFields values={values} set={next=>{set(next);say('')}} busy={busy} saved={profile}/>
  <div className="pr"><button type="submit" className="action" disabled={busy||!dirty}>{busy?'Saving…':'Save Changes'}</button>
  {dirty&&<button type="button" disabled={busy} onClick={()=>{set(original());say('')}}>Discard Changes</button>}</div>
- <p role="status">{message}</p></form></article>
+ <p role="status">{message}</p></form><DeleteAccount preview={preview}/></article>
 }
 export default function App(){
  const [sample,setSample]=useState(()=>retailerProfile({id:'admin-preview',business_name:'Harbor Market',contact_name:'Sample Buyer',email:'buyer@example.invalid',delivery_address:'123 Sample Street',city:'Charleston',state:'SC',zip_code:'29403',approval_status:'approved'}))
@@ -126,7 +126,7 @@ export default function App(){
   const form=new FormData(e.currentTarget)
   const email=form.get('email').trim(), password=form.get('password')
   rememberLogin(authMode==='login' && form.has('remember'))
-  setBusy(true);setError('');setNotice('');try{if(authMode==='register'){if(!details.business_name?.trim())throw Error('Business name is required');const {data,error:e}=await supabase.auth.signUp({email,password,options:{data:details}});if(e)throw e;setNotice(data.session?'Account created. Your retailer approval is pending.':'Account created. Check your email to confirm your address, then sign in. Your approval is pending.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
+  setBusy(true);setError('');setNotice('');try{if(authMode==='register'){if(!details.business_name?.trim())throw Error('Business name is required');const {data,error:e}=await supabase.auth.signUp({email,password,options:{data:{...profilePayload(details),marketing_opt_out:!!details.marketing_opt_out}}});if(e)throw e;setNotice(data.session?'Account created. Your retailer approval is pending.':'Account created. Check your email to confirm your address, then sign in. Your approval is pending.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
  const [directory,reportDirectory]=useState({})
  const [archived,showArchive]=useState(false)
  const active=customers.filter(c=>!c.archive),inactive=customers.filter(c=>c.archive)
@@ -235,7 +235,7 @@ export default function App(){
    <input type="checkbox" name="remember" style={{width:18,height:18,margin:0,flexShrink:0}}/>
    Remember me on this device
  </label>}
- {authMode==='register'&&fields.map(([key,title])=><label key={key}>{title}<input required={['business_name','contact_name','delivery_address','city','state','zip_code'].includes(key)} value={details[key]||''} onChange={e=>setDetails({...details,[key]:e.target.value})}/></label> )}{authMode==='register'&&<label style={{display:'flex',alignItems:'center',gap:8}}><input style={{width:18}} type="checkbox" checked={!!details.marketing_opt_out} onChange={e=>setDetails({...details,marketing_opt_out:e.target.checked})}/>Skip automatic enrollment in welcome emails, new releases, specials and discounts. Change this anytime in Email preferences.</label>}<button className="primary" disabled={busy}>{busy?'Please wait…':authMode==='login'?'Sign in':'Request wholesale access'}</button></form>{authMode==='login'&&<button className="text-link" onClick={()=>{setAuthMode('reset');setError('');setNotice('');setPassword('')}}>Forgot password?</button>}<button className="text-link" onClick={()=>{setPassword('');setAuthMode(authMode==='login'?'register':'login');setError('');setNotice('')}}>{authMode==='login'?'New retailer? Apply for access':'Already registered? Sign in'}</button></section>:
+ {authMode==='register'&&<ProfileFields values={details} set={setDetails} busy={busy}/>}{authMode==='register'&&<label style={{display:'flex',alignItems:'center',gap:8}}><input style={{width:18}} type="checkbox" checked={!!details.marketing_opt_out} onChange={e=>setDetails({...details,marketing_opt_out:e.target.checked})}/>Skip automatic enrollment in welcome emails, new releases, specials and discounts. Change this anytime in Email preferences.</label>}<button className="primary" disabled={busy}>{busy?'Please wait…':authMode==='login'?'Sign in':'Request wholesale access'}</button></form>{authMode==='login'&&<button className="text-link" onClick={()=>{setAuthMode('reset');setError('');setNotice('');setPassword('')}}>Forgot password?</button>}<button className="text-link" onClick={()=>{setPassword('');setAuthMode(authMode==='login'?'register':'login');setError('');setNotice('')}}>{authMode==='login'?'New retailer? Apply for access':'Already registered? Sign in'}</button></section>:
  admin?<><Admin archiveControl={{toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}><section className="card"><div className="account-top"><h3>Retailer Accounts</h3><div className="tools"><button disabled={!archived} onClick={()=>showArchive(false)}>Current ({active.length})</button><button disabled={archived} onClick={()=>showArchive(true)}>Archived ({inactive.length})</button></div></div>
  <input type="search" aria-label="Search retailer accounts" placeholder="Search business, city or email" value={query} onChange={e=>filterAccounts(e.target.value)}/>
  {archived&&<p>Ordering is disabled. Square POS and historical reports remain unchanged. Restore returns each account to its previous approval status.</p>}
