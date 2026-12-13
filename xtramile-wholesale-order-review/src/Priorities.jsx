@@ -77,14 +77,11 @@ export function Action({r,model,Outreach,accounts,reorder}){
  <small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
  <section style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <b>Account Actions</b>
- <p>Remove hides this account from this list until restored. Square POS and past orders stay unchanged.</p>
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove From List</button>
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate In Sales</button>
  {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
  </div>
- <p>Deactivate In Sales pauses all sales lists and reorder reminders. Use the Removed or Inactive status filter to restore.</p>
- <small>{portal?'Portal deactivation also blocks new wholesale orders for '+portal.business_name+'. Restore under Accounts → Archived.':'Portal access stays unchanged. Only a uniquely linked retailer can be archived here.'}</small>
  </section>
  </div>
 }
