@@ -66,7 +66,7 @@ function PurchaseCharts({rows}){
  if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
  return <><div className="pr heading"><h3>Estimated Revenue &amp; Gross Profit</h3>{legend}</div>
  <div className="pgrid">
- <article className="pc"><div className="pr"><h3>By Purchase Month</h3>
+ <article className="pc"><div className="pr"><h3>Full Sell Through By Purchase</h3>
  <select aria-label="Purchase period" value={period} onChange={e=>setPeriod(Number(e.target.value))}>
  <option value="1">Monthly</option><option value="6">6 months</option><option value="12">Annual (12 months)</option>
  </select></div>
