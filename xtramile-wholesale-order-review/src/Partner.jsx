@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
-import {performance,projection,forecast,groupProducts,splitUnits} from './partner.js'
+import {performance,projection,forecast,groupProducts,splitUnits,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
@@ -36,7 +36,7 @@ function Planner({rows}){
  }
  return <article className="pc planner">
  <div className="pr"><h3>Sales projections by brand</h3><button onClick={()=>set({})}>Reset to my settings</button></div>
- <p className="note">Brand units split in proportion to purchases. A brand margin applies to every product in that scenario. Expand a brand to adjust individual flavors. Saved targets and purchased quantities stay fixed.</p>
+ <p className="note">Brand units split in proportion to purchases. A brand margin applies to every product in that scenario. Expand a brand to adjust categories or flavors. Saved targets and purchased quantities stay fixed.</p>
  <div aria-live="polite">{summary(overall)}</div>
  {brands.map(({name,items})=>{
   const families=groupProducts(items,'product_name')
@@ -45,6 +45,7 @@ function Planner({rows}){
    {items.length===1?<small>{label(items[0])}</small>:<details><summary>{families.length>1?families.length+' categories · ':families[0].name+' · '}{items.length} products</summary>
    {families.map(({name:family,items:lines})=><section className="family" key={family}>
     {families.length>1&&<><h4>{family}</h4>{summary(forecast(lines,changes))}</>}
+    {families.length>1&&lines.length>1&&controls(lines,'All '+family,'Category '+name)}
     {lines.map(p=><div key={p.id}>{controls([p],p.flavor||p.sku||p.product_name,name+' '+family)}</div>)}
    </section>)}
    </details>}
@@ -63,7 +64,7 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  function update(next){set(next);try{localStorage.setItem(key,JSON.stringify(next));notify('Saved on this browser')}catch{notify('Changes are temporary. Storage unavailable.')}}
  function edit(id,k,v){update({...prefs,entries:{...prefs.entries,[id]:{...prefs.entries[id],[k]:v}}})}
  const own=orders.filter(o=>o.customer_id===profile.id&&!o.is_test)
- const {rows,picks,skipped}=performance(own,products,prefs.entries,prefs.margin,profile.id)
+ const {rows,picks,skipped}=performance(own,products,prefs.entries,prefs.margin,profile.id,prefs.brandMargins)
  const tracked=rows.filter(p=>p.shelf!=null),units=rows.reduce((n,p)=>n+p.units,0)
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
@@ -87,12 +88,18 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
  <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How pricing works</summary>
- <p>Set a margin from 0% to under 100%. Suggested shelf price = average unit cost ÷ (1 − target margin), rounded up to the cent. Leave a product target blank to use the default.</p>
+ <p>Set a margin from 0% to under 100%. Suggested shelf price = average unit cost ÷ (1 − target margin), rounded up to the cent. A product target overrides its brand, and a brand target overrides the default. Clear a field to inherit its parent setting.</p>
  <p>Units are fixed at purchased cases × units per case. Estimated gross profit equals suggested retail revenue less the full purchase cost, before overhead. Margin changes do not affect wholesale prices.</p></details></article>
- {rows.length>0&&<Planner rows={rows}/>}
+ {rows.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand margins · {groupProducts(rows,'brand').length} brands</summary>
+ <p className="note">Leave blank to use the default. Product targets take priority. Changes are saved on this browser.</p>
+ <div className="pr">{groupProducts(rows,'brand').map(({name,items})=>{
+ const key=brandKey(items[0].brand)
+ return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
+ })}</div></details>
+ <Planner rows={rows}/></>}
  <h3>Purchased quantities &amp; target margins</h3>
  <div className="pgrid">{rows.map(p=><article key={p.id} className="pc"><small>{p.brand}</small><h3>{label(p)}</h3><p>{p.units/p.units_per_case} cases × {p.units_per_case} units · {usd(Math.round(p.cost/p.units))} per unit</p>
- <div className="pr"><label>Target margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label><strong>{p.units} units · Fixed</strong></div>
+ <div className="pr"><label>Target margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={p.inherited??'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label><strong>{p.units} units · Fixed</strong></div>
  <div className="pr price"><span>Suggested shelf price</span><strong>{usd(p.shelf)}</strong></div>
  {p.shelf==null&&<p>Enter a valid target below 100%.</p>}
  {p.shelf!=null&&<p>{usd(p.revenue)} estimated revenue · {usd(p.profit)} gross profit · {pct(p.revenue?p.profit/p.revenue:null)} margin</p>}

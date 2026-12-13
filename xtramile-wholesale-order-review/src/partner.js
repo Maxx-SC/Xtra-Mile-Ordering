@@ -3,7 +3,8 @@ export function suggest(cost,margin){
  if(!Number.isFinite(cost)||cost<=0||String(margin).trim()===''||!Number.isFinite(m)||m<0||m>=100)return null
  return Math.ceil(cost*100/(100-m)-1e-8)
 }
-export function performance(orders,products,entries,margin,account){
+export const brandKey=name=>'brand:'+String(name||'').trim().toLowerCase()
+export function performance(orders,products,entries,margin,account,brandsSaved={}){
  const items=new Map(),all=new Set(),brands=new Set()
  let skipped=0
  for(const o of orders){
@@ -19,10 +20,12 @@ export function performance(orders,products,entries,margin,account){
   }
  }
  const rows=[...items.values()].map(p=>{
-  const e=entries[p.id]||{},target=e.margin==null||e.margin===''?margin:e.margin
+  const e=entries[p.id]||{},brandTarget=brandsSaved[brandKey(p.brand)]
+  const inherited=brandTarget==null||brandTarget===''?margin:brandTarget
+  const target=e.margin==null||e.margin===''?inherited:e.margin
   const shelf=suggest(p.cost/p.units,target)
   const revenue=shelf==null?null:p.units*shelf
-  return {...p,target,shelf,revenue,profit:revenue==null?null:revenue-p.cost,repeats:p.orders.size}
+  return {...p,inherited,target,shelf,revenue,profit:revenue==null?null:revenue-p.cost,repeats:p.orders.size}
  })
  const anchors=rows.filter(r=>r.repeats>=2).sort((a,b)=>b.repeats-a.repeats||b.units-a.units)
  const picks=[],seen=new Set()
