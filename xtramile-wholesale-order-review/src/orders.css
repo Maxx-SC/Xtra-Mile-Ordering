@@ -1,0 +1,37 @@
+.desk .order-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(138px,1fr)) auto;gap:12px;align-items:end}
+.orders-board label,.order-modal label{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.desk .order-filters :is(select,input),.desk .order-modal :is(input,textarea),.desk .order-card input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink2);font:inherit}
+.desk .orders-board button,.desk .order-modal button{min-height:44px;line-height:1.3;padding:10px 14px;white-space:normal;justify-content:center}
+.desk .orders-board .xmbar:not(.order-filters){display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:8px}
+.desk .orders-board .xmbar button{border-radius:9px;padding-inline:8px}
+.orders-board .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.orders-board .stats>div{padding:14px}
+.desk .order-list{display:grid;gap:12px;max-height:65svh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;margin-top:14px}
+.desk .order-card{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(110px,auto);gap:16px;align-items:start;padding:16px;border:1px solid var(--edge);border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
+.order-card>*{min-width:0}
+.order-card strong{font-size:16px}
+.desk .order-card p,.order-card small,.order-modal small{display:block;margin:5px 0;color:var(--quiet);line-height:1.5}
+.desk .order-card summary{padding:8px 0}
+.desk .order-card input{margin:10px 0}
+.order-actions{display:grid;gap:8px}
+.order-actions:empty{display:none}
+.desk .order-actions button,.desk .order-card button{width:100%;border-radius:8px}
+.desk .order-modal{width:min(490px,94vw);max-width:94vw;max-height:90dvh;margin:auto;padding:0;background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:14px;overflow:auto}
+.order-modal::backdrop{background:#07132377}
+.desk .order-modal form{display:grid;gap:14px;margin:0;padding:18px;overflow-wrap:anywhere}
+.order-modal fieldset{display:grid;gap:14px;padding:0;border:none;margin:0;min-width:0}
+.order-modal .edit-line{grid-template-columns:minmax(0,1fr) 88px;align-items:center}
+.order-modal .order-actions{grid-template-columns:1fr 1fr}
+@media(max-width:950px){
+ .desk .order-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .order-filters button{grid-column:1/-1}
+ .desk .orders-board :is(input,select),.desk .order-modal :is(input,textarea){font-size:16px}
+}
+@media(max-width:700px){
+ .desk .order-card,.orders-board .stats{grid-template-columns:minmax(0,1fr)}
+ .desk .order-card{gap:10px;padding:14px}
+ .orders-board .stats>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+ .order-card .order-actions{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr))}
+ .desk .order-list{max-height:56svh}
+}
+@media(max-width:420px){.desk .order-filters{grid-template-columns:minmax(0,1fr)}}

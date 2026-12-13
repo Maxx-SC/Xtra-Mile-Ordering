@@ -2,6 +2,8 @@ import Workspace from './Workspace.jsx'
 import React,{useState} from 'react'
 import {day,classify,summarize} from './insights.js'
 import './admin.css'
+import OrderEditor,{desk} from './OrderEditor.jsx'
+import './orders.css'
 
 export default function Admin({archiveControl,refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [query,search]=useState('')
@@ -10,31 +12,60 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
   const [from,start]=useState('')
   const [to,end]=useState('')
   const today=day(Date.now())
+  const [city,selectCity]=useState(''),[archive,setArchive]=useState(null)
+  const [editing,edit]=useState(null),[working,lock]=useState(false),[notice,say]=useState('')
+  const [failure,fail]=useState('')
+  React.useEffect(()=>{
+    let live=true
+    desk('list').then(ids=>{if(live){setArchive(new Set(ids));fail('')}}).catch(()=>{if(live){setArchive(null);fail('Archive unavailable. Showing all matching orders.')}})
+    return ()=>{live=false}
+  },[orders])
+  async function toggle(o){
+    if(working||!archive)return
+    const remove=archive.has(o.id)
+    lock(true);say('');fail('')
+    try{
+      await desk(remove?'restore':'archive',o.id)
+      const next=new Set(archive)
+      if(remove)next.delete(o.id);else next.add(o.id)
+      setArchive(next);say('#'+o.id.slice(0,8)+(remove?' restored.':' archived. Restore it under Archived.'))
+    }catch(e){fail(e.message)}finally{lock(false)}
+  }
+  const cities=new Map(customers.map(c=>[c.id,c.city?.trim()||'Unknown city']))
   const names=new Map(customers.map(c=>[c.id,c.business_name]))
-  const rows=orders.map(o=>({...o,...classify({...o,internal:names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}))
-    .filter(o=>(!from||o.date>=from)&&(!to||o.date<=to)&&[o.account,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const all=orders.map(o=>({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}))
+  const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
+  const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&(!from||o.date>=from)&&(!to||o.date<=to)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
-  const shown=rows.filter(filters[filter])
+  const visible=rows.filter(o=>!archive?.has(o.id))
+  const archived=rows.filter(o=>archive?.has(o.id))
+  const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
   return <Workspace archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
-    <div className="xmbar">
-      <input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/>
+    <section className="orders-board"><div className="xmbar order-filters">
+      <label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
+      <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
+       <option value="">All cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
+      </select></label>
       <label>From <input type="date" value={from} onChange={e=>start(e.target.value)}/></label>
       <label>Through <input type="date" value={to} min={from} onChange={e=>end(e.target.value)}/></label>
-      <button className="outline" onClick={()=>{start('');end('');search('');choose('All Orders')}}>Reset</button>
+      <button className="outline" onClick={()=>{start('');end('');search('');selectCity('');choose('All Orders')}}>Reset</button>
     </div>
     {from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
-    <div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label} · {rows.filter(test).length}</button>)}</div>
-    <p className="muted">Latest {orders.length} wholesale orders · Created dates in Eastern time · Square status as recorded in Supabase</p>
-    <div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+    <div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label} · {visible.filter(test).length}</button>)}
+      <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>choose('Archived')}>Archived · {archived.length}</button></div>
+    {failure&&<p role="alert">{failure}</p>}
+    {filter!=='Archived'&&<><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
     <div className="section-head"><h3>Top Five By Order Value</h3><select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></div>
     {report.ranking.slice(0,5).map(({name,value},i)=><div className="xmrank" key={i}><span>{name}</span><meter min="0" max={Math.max(1,report.ranking[0].value)} value={value}/><b>{money(value/100)}</b></div>)}
     {!report.ranking.length&&<p>No qualifying orders in this view.</p>}
-    <h3>Order Desk · {shown.length}</h3>
-    <div className="stack">{shown.map(o=><article key={o.id} className="record">
-      <div><strong>{o.account}</strong><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':'Test or unverified'}</p>
+    </>}
+    <h3>{filter==='Archived'?'Archived orders':'Order Desk'} · {shown.length}</h3>
+    {notice&&<p role="status">{notice}</p>}
+    <div className="order-list">{shown.map(o=><article key={o.id} className="order-card">
+      <div><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
       <details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
@@ -43,10 +74,20 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
       <p>Sync · {o.invoice_sync_status||'Unknown'}</p>
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
-      {o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
+      {filter!=='Archived'&&o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
         <input aria-label={'Delivery for '+o.account} type="date" value={deliveryDates[o.id]||''} onChange={e=>setDeliveryDates(old=>({...old,[o.id]:e.target.value}))}/>
         <button className="outline" disabled={busy||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
+      </div>
+      <div className="order-actions">
+       {filter!=='Archived'&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
+        <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
+       {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
+        <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
       </div></article>)}</div>
     {!shown.length&&<p>No matching orders.</p>}
+    {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
+      setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
+    }}/>}
+    </section>
   </><>{children}</></Workspace>
 }
