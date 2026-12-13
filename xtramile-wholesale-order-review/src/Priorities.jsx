@@ -4,7 +4,7 @@ import {day} from './insights.js'
 import {opportunities} from './opportunities.js'
 
 const categories=['Product Fit','Nurture','First Order','Past Due','Reorder','Other']
-export function usePriorities(data){
+export function usePriorities(data,directory){
  const [records,set]=useState({}),[busy,lock]=useState(true),[message,say]=useState('')
  async function sync(change){
   lock(true)
@@ -20,6 +20,7 @@ export function usePriorities(data){
  const all=React.useMemo(()=>{
   const [attention,reorder,growth]=opportunities(data)
   const seen=new Set()
+  const excluded=new Set(directory.filter(c=>c.archive?.square).map(c=>c.archive.square))
   return [[...attention,...growth],reorder,growth].map((rows,i)=>{
    const list=rows.map(r=>{
     const item=JSON.stringify([i===1?'reorder':'review',r.accountKey||r.name,r.city,r.last,r.orders,r.name])
@@ -34,9 +35,9 @@ export function usePriorities(data){
     list.push({item,saved,name:key[5],city:key[2],last:key[3],category:saved.category,stage:saved.stage==='planned'&&saved.due<=today?'open':saved.stage,archived:true,reason:'Earlier purchase cycle',action:'Review the current account before contacting the buyer.'})
    }
    const rank=r=>r.saved?.due&&r.saved.due<=today?0:r.category==='Past Due'?3:r.category==='First Order'?2:1
-   return list.filter(r=>!i?(!seen.has(r.item)&&seen.add(r.item)):true).sort((a,b)=>rank(a)-rank(b)||(a.saved?.due||'').localeCompare(b.saved?.due||''))
+   return list.filter(r=>!excluded.has(r.accountKey||JSON.parse(r.item)[1])).filter(r=>!i?(!seen.has(r.item)&&seen.add(r.item)):true).sort((a,b)=>rank(a)-rank(b)||(a.saved?.due||'').localeCompare(b.saved?.due||''))
   })
- },[records,data,today])
+ },[records,data,today,directory])
  return {all,busy,message,sync,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 export function Action({r,model,Outreach,accounts,reorder}){

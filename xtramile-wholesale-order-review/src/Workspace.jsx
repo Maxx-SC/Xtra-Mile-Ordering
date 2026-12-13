@@ -124,12 +124,13 @@ Xtra-Mile Beverage Company`}})
  </article>}</div>
 }
 
-export default function Workspace({orders,children,refresh,accounts}){
+export default function Workspace({orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
  const [page,go]=useState(()=>supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
- const model=usePriorities(data),{groups}=model
+ const accounts=directory.filter(c=>!c.archive)
+ const model=usePriorities(data,directory),{groups}=model
  const outreach=groups[1].filter(r=>!r.archived)
  const [version,bump]=useState(0)
  React.useLayoutEffect(()=>{bump(n=>n+1)},[data])
