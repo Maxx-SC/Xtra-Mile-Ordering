@@ -20,22 +20,22 @@ export function RequestReset({account,email='',back}){
  {msg&&<p role="status">{msg}</p>}{back&&<button type="button" className="text-link" onClick={back}>Back to sign in</button>}
  </form>
 }
-export function ChangePassword({close}){
+export function ChangePassword({close,activation=false}){
  const [one,a]=useState(''),[two,b]=useState(''),[msg,say]=useState(''),[busy,lock]=useState(false)
  async function save(e){
   e.preventDefault()
   if(one!==two)return say('Passwords must match.')
   lock(true)
   try{
-   const {error}=await supabase.auth.updateUser({password:one})
+   const {error}=await supabase.auth.updateUser({password:one,...(activation?{data:{xm_setup_password:false,xm_activation_nonce:null}}:{})})
    if(error)throw error
    a('');b('');close('Password updated. Sign in with your new password.')
   }catch(err){say(err.message||'Request a fresh link and try again.')}finally{lock(false)}
  }
- return <main className="shell"><form className="panel auth" onSubmit={save}><h2>Choose A New Password</h2>
+ return <main className="shell"><form className="panel auth" onSubmit={save}><h2>{activation?'Activate Your Wholesale Account':'Choose A New Password'}</h2>
  <label>New password · 10 characters minimum<input type="password" autoComplete="new-password" required minLength={10} value={one} onChange={e=>a(e.target.value)}/></label>
  <label>Confirm new password<input type="password" autoComplete="new-password" required minLength={10} value={two} onChange={e=>b(e.target.value)}/></label>
- {msg&&<p role="alert">{msg}</p>}<button className="primary" disabled={busy}>Save Password</button>
+ {msg&&<p role="alert">{msg}</p>}<button className="primary" disabled={busy}>{activation?'Activate Account':'Save Password'}</button>
  <button className="text-link" type="button" disabled={busy} onClick={()=>close('')}>Cancel and sign out</button></form></main>
 }
 export function AssistedOrder({customers,products,refresh,money}){
