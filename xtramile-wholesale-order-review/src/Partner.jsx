@@ -132,7 +132,6 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
  })}</div></details>
  </>}
- <OrderResults orders={own} rows={rows}/>
  <PurchaseCharts rows={rows}/>
  <div className="pr heading"><h3>Target Margins</h3>
  <select aria-label="Filter target margins by brand" value={filterBrand} onChange={e=>setFilterBrand(e.target.value)}><option value="">All Brands</option>{targetGroups.map(({name})=><option key={name}>{name}</option>)}</select></div>
