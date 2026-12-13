@@ -9,7 +9,20 @@ export default function FollowUps({data,money}){
   <h3>Account Follow-Ups</h3>
   <div className="xmbar">{['NA History','All Accounts','Invoice Aging'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{set(t);search('')}}>{t}</button>)}<input aria-label="Find follow-ups" type="search" placeholder="Account, city, brand or invoice" value={q} onChange={e=>search(e.target.value)}/></div>
   <p>{rows.length} matches · {aging?money(rows.reduce((n,r)=>n+r.balance,0))+' outstanding · '+money(rows.reduce((n,r)=>n+(r.days>0?r.balance:0),0))+' overdue':'Forecasts use historical orders. NA history includes accounts with a non-alcoholic brand among their top brands. Estimates may include other purchases.'}</p>
-  <div className="xmtable"><table><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
-  <tbody>{rows.map((r,i)=><tr key={i}>{(aging?[r.name,r.number,r.due,r.days==null?'—':Math.max(0,r.days),money(r.balance),r.bucket]:[r.name,r.priority,r.last,r.expected,r.brands,money(r.estimate),money(r.gp),money(r.overdue)]).map((v,j)=><td key={j}>{v||v===0?v:'—'}</td>)}</tr>)}</tbody></table></div>
+  <ReportTable columns={columns} rows={rows} values={r=>aging?[r.name,r.number,r.due,r.days==null?'—':Math.max(0,r.days),money(r.balance),r.bucket]:[r.name,r.priority,r.last,r.expected,r.brands,money(r.estimate),money(r.gp),money(r.overdue)]}/>
  </section>
+}
+
+export function ReportTable({columns,rows,values}){
+ return <div className="xmtable report-list" key={columns[0]+columns[1]} tabIndex={0} aria-label={columns[0]+' results'} role="region">
+  <table role="table">
+   <thead role="rowgroup"><tr role="row">{columns.map(c=><th scope="col" role="columnheader" key={c}>{c}</th>)}</tr></thead>
+   <tbody role="rowgroup">{rows.map((row,i)=><tr role="row" key={i}>
+    {values(row).map((v,j)=><td role="cell" key={columns[j]}>
+     <span className="report-label" aria-hidden="true">{columns[j]}</span>
+     <span>{v||v===0?v:'—'}</span>
+    </td>)}
+   </tr>)}</tbody>
+  </table>
+ </div>
 }
