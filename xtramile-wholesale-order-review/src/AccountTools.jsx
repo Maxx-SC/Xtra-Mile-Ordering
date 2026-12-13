@@ -1,0 +1,73 @@
+import React,{useRef,useState} from 'react'
+import {supabase} from './main.jsx'
+import './accountTools.css'
+
+export function RequestReset({account,email='',back}){
+ const [address,set]=useState(account?.email||email),[msg,say]=useState(''),[busy,lock]=useState(false)
+ async function send(e){
+  e.preventDefault()
+  if(busy||!address.trim()||(account&&!window.confirm('Send a password reset link to '+address+' for '+account.business_name+'?')))return
+  lock(true)
+  try{
+   const {error}=await supabase.auth.resetPasswordForEmail(address.trim(),{redirectTo:window.location.origin+'/'})
+   if(error)throw error
+   say(account?'Reset requested. Ask the retailer to check their inbox.':'If the address is registered, check your inbox and spam folder for a reset link.')
+  }catch{say('Could not request a link. Please wait a minute and try again.')}finally{lock(false)}
+ }
+ return <form className="xmreset" onSubmit={send}>
+ {!account&&<><h2>Reset Your Password</h2><label>Account email<input type="email" autoComplete="email" required value={address} onChange={e=>set(e.target.value)}/></label></>}
+ <button className={account?'outline':'primary'} disabled={busy||!!account&&!address}>{busy?'Requesting…':account?'Send Password Reset':'Email Me A Reset Link'}</button>
+ {msg&&<p role="status">{msg}</p>}{back&&<button type="button" className="text-link" onClick={back}>Back to sign in</button>}
+ </form>
+}
+export function ChangePassword({close}){
+ const [one,a]=useState(''),[two,b]=useState(''),[msg,say]=useState(''),[busy,lock]=useState(false)
+ async function save(e){
+  e.preventDefault()
+  if(one!==two)return say('Passwords must match.')
+  lock(true)
+  try{
+   const {error}=await supabase.auth.updateUser({password:one})
+   if(error)throw error
+   a('');b('');close('Password updated. Sign in with your new password.')
+  }catch(err){say(err.message||'Request a fresh link and try again.')}finally{lock(false)}
+ }
+ return <main className="shell"><form className="panel auth" onSubmit={save}><h2>Choose A New Password</h2>
+ <label>New password · 10 characters minimum<input type="password" autoComplete="new-password" required minLength={10} value={one} onChange={e=>a(e.target.value)}/></label>
+ <label>Confirm new password<input type="password" autoComplete="new-password" required minLength={10} value={two} onChange={e=>b(e.target.value)}/></label>
+ {msg&&<p role="alert">{msg}</p>}<button className="primary" disabled={busy}>Save Password</button>
+ <button className="text-link" type="button" disabled={busy} onClick={()=>close('')}>Cancel and sign out</button></form></main>
+}
+export function AssistedOrder({customers,products,refresh,money}){
+ const [id,pick]=useState(''),[qty,change]=useState({}),[search,find]=useState(''),[date,schedule]=useState(''),[note,write]=useState(''),[review,show]=useState(null),[msg,say]=useState(''),[busy,lock]=useState(false)
+ const running=useRef(false)
+ const customer=customers.find(c=>c.id===id&&c.approval_status==='approved')
+ const selected=products.filter(p=>qty[p.id]>0)
+ const label=p=>[p.brand,p.product_name,p.flavor,p.sku].filter(Boolean).join(' · ')
+ async function submit(e){
+  e.preventDefault()
+  if(!customer||!selected.length||running.current)return
+  running.current=true;lock(true);say('')
+  try{
+   const args={p_customer:id,p_items:selected.map(p=>({product_id:p.id,quantity_cases:qty[p.id]})),p_date:date||null,p_notes:note.trim()||null}
+   const {data,error}=await supabase.rpc('xm_admin_checkout',review?{...args,p_request:review.key,p_expected:review.quote}:args)
+   if(error)throw error
+   if(!review){show({key:crypto.randomUUID(),quote:data});return}
+   if(!data?.order_id)throw Error('Check Orders before trying again.')
+   say('Order #'+data.order_id.slice(0,8)+' created for '+customer.business_name+'. '+(data.requires_quote?'Quote required.':'Approve the delivery date in Orders to queue a Square draft.'))
+   show(null);change({});schedule('');write('');find('');pick('');await refresh()
+  }catch(err){say(err.message||'Check Orders before retrying.')}finally{running.current=false;lock(false)}
+ }
+ return <form className="xmassist" onSubmit={submit}>
+ <h3>Create Customer Order</h3><p>Orders appear in the retailer’s order history. Creating an order does not approve delivery.</p>
+ <fieldset disabled={busy||!!review}>
+ <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{customers.filter(c=>c.approval_status==='approved'&&c.user_id).map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
+ {customer&&<><label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>
+ <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
+ <label>Requested delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
+ <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
+ </fieldset>
+ {review&&<p><strong>{customer?.business_name} · {review.quote.requires_quote?'Manual quote required':money(review.quote.subtotal)}</strong> · Review all items above before placing the order.</p>}
+ {customer&&<div className="xmbar"><button className="primary" disabled={busy||!selected.length}>{busy?'Please wait…':review?'Place Customer Order':'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);say('')}}>Edit Order</button>}</div>}
+ {msg&&<p role="status">{msg}</p>}</form>
+}

@@ -1,0 +1,48 @@
+import {buildSales} from './opportunities.js'
+export const ranges=["Dashboard!A3:A3","'Period Performance'!A1:K","'Brand Performance'!A1:J","'Account Performance'!A1:AG","'SKU Performance'!A1:P"]
+function cents(value){
+  if(value==null||value==='')return null
+  const n=Number(String(value).replace(/[$,]/g,'').replace(/^\((.*)\)$/,'-$1'))
+  if(!Number.isFinite(n))throw Error('Invalid currency')
+  return Math.round(n*100)
+}
+export function historyReport([stamp,...tables]){
+  const generated=stamp[0][0].split('Generated: ')[1]
+  if(!generated)throw Error('Missing source timestamp')
+  const report={generated}
+  const layout=[
+    ['Period',1,2,5,6,3],['Brand',2,3,6,7,4],
+    ['Account',2,7,8,9,null],['Product',4,9,12,13,10]
+  ]
+  layout.forEach(([key,label,sales,cost,profit,mapped],i)=>{
+    const [header,...rows]=tables[i]
+    if(!/Revenue$/.test(header[sales])||header[profit]!=='Mapped Gross Profit'||header[cost]!=='Known COGS')throw Error('Changed columns in '+key)
+    report[key]=rows.filter(r=>i===0?['Lifetime','Annual','Quarterly','Monthly','Weekly'].includes(r[0]):(r[0]!=null&&r[0]!=='')||Math.abs(cents(r[sales])||0)>0).map(r=>{
+      const revenue=cents(r[sales]),cogs=cents(r[cost]),gp=cents(r[profit])
+      const covered=mapped===null?(gp==null||cogs==null?null:gp+cogs):cents(r[mapped])
+      if(covered!=null&&gp!=null&&cogs!=null&&Math.abs(covered-gp-cogs)>2)throw Error('Cost mismatch in '+key)
+      const title=String(r[label]||'Unassigned').trim()
+      const name=key==='Account'&&title==='Unknown Customer'?title+' · '+(r[0]?'Rank '+r[0]:'Unranked'):title
+      return {name,type:i===0?r[0]:'Lifetime',revenue,cogs,gp,covered}
+    })
+  })
+  if(report.Period.filter(r=>r.type==='Lifetime').length!==1)throw Error('Missing lifetime totals')
+  const sales=buildSales(tables[2],tables[6],tables[3],tables[4],tables[5],cents)
+  return {...report,...(sales?{sales}:{}),...followUps(tables[4],tables[5])}
+}
+
+export const followUpRanges=["'Reorder Opportunities'!A1:Z","'Invoice Aging'!A1:M","'Item Sales'!A1:I"]
+export function followUps(reorder,aging){
+ if(!reorder||!aging)return {}
+ if(reorder[0][3]!=='Company'||reorder[0][21]!=='Top Historical Brands'||reorder[0][18]!=='Estimated Next Order Value'||aging[0][10]!=='Outstanding Balance'||aging[0][11]!=='Days Past Due')throw Error('Check workbook columns')
+ const reorders=reorder.slice(1).filter(r=>r[3]&&r[1]&&!/internal validation/i.test(r[3])).map(r=>{
+   const brands=String(r[21]||'')
+   return {name:String(r[3]),priority:String(r[1]),city:String(r[5]||''),last:String(r[13]||''),expected:String(r[16]||''),brands,
+     na:/(?:^|,\s*)(HY\.Q|Kirra|Lovely Bunch|Sollos|Solos)(?:,|$)/i.test(brands),
+     estimate:cents(r[18]),gp:cents(r[19]),overdue:cents(r[24])}
+ })
+ const invoices=aging.slice(1).filter(r=>['UNPAID','PARTIALLY_PAID','PAYMENT_FAILED'].includes(String(r[4]).toUpperCase())&&cents(r[10])>0&&!/internal validation/i.test(r[3])&&String(r[1]).replace(/^0+/,'')!=='706').map(r=>({
+   name:String(r[3]||'Unknown'),number:String(r[1]||''),due:String(r[7]||''),balance:cents(r[10]),days:r[11]==null||r[11]===''?null:Number(r[11]),bucket:String(r[12]||'Unclassified')
+ })).sort((a,b)=>(b.days??-1)-(a.days??-1))
+ return {reorders,invoices}
+}

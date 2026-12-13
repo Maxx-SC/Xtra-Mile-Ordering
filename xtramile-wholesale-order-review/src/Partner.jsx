@@ -1,0 +1,99 @@
+import Support,{useTickets,supportStart} from './Support.jsx'
+import React,{useState} from 'react'
+import {Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
+import './partner.css'
+const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
+const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
+const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
+const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
+function PurchaseCharts({rows}){
+ const [month,select]=useState(''),[detail,group]=useState('brand')
+ const history=monthlySales(rows)
+ const current=history.find(r=>r.key===month)||history.at(-1)
+ const groups=groupProducts(rows,detail).map(({name,items})=>({name,...salesTotals(items)})).sort((a,b)=>b.revenue-a.revenue)
+ const max=Math.max(1,...history.flatMap(r=>[r.revenue,Math.abs(r.profit)]))
+ const legend=<div className="measure"><span>Retail revenue</span><span>Gross profit</span></div>
+ if(!rows.length)return <p>Charts appear after your first completed purchase.</p>
+ if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
+ return <><div className="pr heading"><h3>Estimated Revenue &amp; Gross Profit</h3>{legend}</div>
+ <div className="pgrid">
+ <article className="pc"><h3>By Purchase Month</h3>
+ <div className="monthValue" aria-live="polite"><b>{current.name}</b><span>{usd(current.revenue)} revenue</span><span>{usd(current.profit)} profit</span></div>
+ <div className="monthScroll"><div className="monthly" style={{minWidth:history.length*66}}>
+ {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={r.name+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
+ <span className="pair">{[r.revenue,r.profit].map((v,i)=><i key={i} style={{height:Math.abs(v)*100/max+'%',background:v<0?'var(--bad,#bd4438)':undefined}}/>)}</span><small>{r.name}</small></button>)}
+ </div></div><p className="note">Select a month for exact values. Only months with purchases are shown. Losses appear in red.</p>
+ </article>
+ <article className="pc"><div className="pr"><h3>{detail==='brand'?'Lifetime Brand Revenue/Profit':'Lifetime Category Revenue/Profit'}</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
+ <div className="mixList">{groups.map(g=><div key={g.name} className="salesMix"><div className="pr"><strong>{g.name}</strong><small>{g.units} units · {pct(g.profit/g.revenue)} margin</small></div>
+ {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
+ </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
+}
+export default function Partner({profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
+ const tickets=useTickets()
+ const [openSupport]=useState(supportStart)
+ React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
+ const key='xm.partner.v1.'+profile.id
+ const [prefs,set]=useState(()=>{
+ try{const stored=JSON.parse(localStorage.getItem(key));if(stored?.entries)return stored}catch{}
+ return {margin:demo?'40':'',entries:{}}
+ })
+ const [saved,notify]=useState(''),[added,mention]=useState('')
+ function update(next){set(next);try{localStorage.setItem(key,JSON.stringify(next));notify('Saved on this browser')}catch{notify('Changes are temporary. Storage unavailable.')}}
+ function edit(id,k,v){update({...prefs,entries:{...prefs.entries,[id]:{...prefs.entries[id],[k]:v}}})}
+ const [filterBrand,setFilterBrand]=useState('')
+ const targetGroups=groupProducts(products.filter(p=>p.active),'brand')
+ const own=orders.filter(o=>o.customer_id===profile.id&&!o.is_test)
+ const {rows,picks,skipped}=performance(own,products,prefs.entries,prefs.margin,profile.id,prefs.brandMargins)
+ const tracked=rows.filter(p=>p.shelf!=null),units=rows.reduce((n,p)=>n+p.units,0)
+ const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
+ const rev=sum('revenue'),gp=sum('profit')
+ const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
+ const links=[['home','Overview',LayoutDashboard],['orders','My Orders',Truck],['money','Sales & Margins',ChartNoAxesCombined],['picks','For You',Sparkles],['catalog','Shop Beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & Samples',Headphones]]
+ const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
+ {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
+ {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
+ function order(o){return <article key={o.id} className="pc"><div className="pr"><strong>#{o.id.slice(0,8)}</strong><b className="tag">{o.order_status}</b></div>
+ <p>Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
+ {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
+ <p><Truck size={16}/> {o.confirmed_delivery_date?'Confirmed delivery '+date(o.confirmed_delivery_date):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Delivery date pending'}</p></article>}
+ return <section className="partner">
+ <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
+ {tab==='support'&&<Support tickets={tickets} profile={profile} products={products} orders={own}/>}
+ {['home','money','orders','picks'].includes(tab)&&<>
+ <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button></div>
+ {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
+ <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · All portal orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
+ {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
+ <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
+ {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
+ {tab==='money'&&<>
+ <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
+ <p>Set a margin from 0% to under 100%. Shelf prices round up to the nearest cent. The charts use historical purchases. Target Margins uses current catalog pricing. A product target overrides its brand, and a brand target overrides the default. Clear a field to inherit its parent setting.</p>
+ <p>Margin changes do not affect wholesale prices.</p></details></article>
+ {targetGroups.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand Margins · {targetGroups.length} brands</summary>
+ <p className="note">Leave blank to use the default. Product targets take priority. Changes are saved on this browser.</p>
+ <div className="pr">{targetGroups.map(({name,items})=>{
+ const key=brandKey(items[0].brand)
+ return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
+ })}</div></details>
+ </>}
+ <PurchaseCharts rows={rows}/>
+ <div className="pr heading"><h3>Target Margins</h3>
+ <select aria-label="Filter target margins by brand" value={filterBrand} onChange={e=>setFilterBrand(e.target.value)}><option value="">All Brands</option>{targetGroups.map(({name})=><option key={name}>{name}</option>)}</select></div>
+ <p className="note">One case at the current standard single-case price, assuming all units sell. Volume and account discounts are excluded.</p>
+ <div className="pgrid">{targetGroups.filter(g=>!filterBrand||g.name===filterBrand).flatMap(g=>g.items).map(p=>{
+ const c=caseTarget(p,priceFor(p,1),prefs)
+ return <article key={p.id} className="pc caseTarget">
+ <div className="pr"><div><small>{p.brand} · {p.units_per_case||'—'} units per case</small><h3>{label(p)}</h3></div>
+ <label>Target Margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={String(c.inherited??'')||'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label></div>
+ {c.shelf==null?<p>{c.available?'Enter a margin from 0% to under 100%.':'Case size or standard pricing unavailable.'}</p>:
+ <div className="caseFigures" aria-live="polite">{[['Shelf Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>}
+ </article>})}</div>{!targetGroups.length&&<p>No active products available.</p>}</>}
+ {['home','picks'].includes(tab)&&<><div className="pgrid">{picks.map(({a,match:p,kind})=><article key={p.id} className="pc"><small>{kind} · {p.brand}</small><h3>{label(p)}</h3>
+ <p>{a.repeats} orders of {label(a)}. {kind==='New flavor'?'Try another flavor from the same brand.':'Test a different brand with one case.'}</p>
+ <button className="action" disabled={!!cart[p.id]} onClick={()=>{setQty(p.id,1);mention(label(p)+' added to cart.')}}>{cart[p.id]?'In cart':'Add one case'}</button></article>)}</div>
+ <p role="status">{added}</p><p className="note">Based on repeat purchases. Suggestions exclude products already ordered in this history. {picks.length?'':'No qualifying suggestions yet.'}</p></>}
+ </>}</section>
+}

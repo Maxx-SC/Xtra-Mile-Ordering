@@ -1,0 +1,63 @@
+body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:var(--bodyfont)}
+.partner{font-size:14px;line-height:1.5;color:var(--ink2);font-variant-numeric:tabular-nums}
+.partner nav,.partner button,.partner .pr{display:flex;align-items:center;gap:9px}
+.partner nav{overflow:auto;gap:22px;border-bottom:1px solid var(--edge);scrollbar-width:thin}
+.partner button{background:transparent;color:var(--accent2);font:700 13px var(--bodyfont);padding:7px 0}
+.partner nav button{flex:none;color:var(--quiet);border-radius:0;padding:19px 0;border-bottom:3px solid transparent}
+.partner nav [aria-current]{color:var(--ink2);border-color:var(--accent2)}
+.partner .pr{justify-content:space-between;flex-wrap:wrap}
+.partner .heading{margin:26px 0 16px}
+.partner h1,.partner h3{font-family:var(--headfont);letter-spacing:-.035em;line-height:1.2;margin:5px 0}
+.partner h1{font-size:clamp(26px,4vw,38px)}
+.partner h3{font-size:20px}
+.partner .action,.partner .pk .pc:first-child{background:var(--ink2);color:var(--paper)}
+.partner .action{padding:12px 17px;border-radius:9px}
+.partner .pk,.partner .pgrid,.partner .pinputs{display:grid;gap:15px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.partner .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+.partner .pc{border-radius:var(--corner,15px);border:1px solid var(--edge);padding:21px;background:var(--paper);overflow-wrap:anywhere}
+.partner .pk strong{display:block;font:800 clamp(21px,3vw,32px) var(--headfont);margin-top:9px;letter-spacing:-.04em}
+.partner small,.partner .note,.partner label{font-size:12px;font-weight:600}
+.partner .note,.partner .barline small{color:var(--quiet)}
+.partner .barline{margin:20px 0 4px}
+.partner .track{background:var(--edge);height:9px;border-radius:12px;overflow:hidden;margin:7px 0}
+.partner .track div{background:var(--viz1);height:100%}
+.partner .barline:nth-child(odd) .track div{background:var(--viz2)}
+.partner .tag,.partner .price{border-radius:9px;padding:7px 12px;color:var(--accent2);background:var(--soft);text-transform:capitalize}
+.partner .price{margin-top:18px}.partner .price strong{font-size:21px}
+.partner .pinputs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.partner input{display:block;max-width:100%;width:135px;background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:8px;margin:6px 0;padding:10px;font-size:16px}
+.partner .pinputs label{display:flex;flex-direction:column;justify-content:space-between}
+.partner .panel{color:var(--ink2);background:var(--paper)}
+@media(max-width:760px){.partner .pgrid{grid-template-columns:1fr}.partner .pk{grid-template-columns:1fr 1fr;gap:8px}.partner .pc{padding:14px}.partner nav{gap:16px}.partner .heading{margin:16px 0}.partner .pinputs input{min-width:0;padding:6px}}
+.partner .pc.defaults{padding:9px 15px}
+.partner .defaults label{display:flex;align-items:center;gap:8px}
+.partner .defaults input,.partner .pinputs input{width:100%;padding:6px 8px;margin:4px 0;font-size:14px}
+.partner .defaults input{width:84px}
+.partner .defaults summary{cursor:pointer;font-size:12px;font-weight:600}
+.partner .defaults details[open]{flex-basis:100%}
+.partner .measure,.partner .monthValue{display:flex;gap:15px;align-items:center;flex-wrap:wrap;font-size:13px}
+.partner .measure span:before{content:'';display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--viz1)}
+.partner .measure span+span:before,.partner .pair i+i,.partner .mixLine+.mixLine i{background:var(--viz2)}
+.partner .monthValue{padding:10px 12px;background:var(--soft);margin:14px 0;border-radius:8px}
+.partner .monthScroll{overflow-x:auto;direction:rtl}
+.partner .monthly{direction:ltr;display:flex;gap:4px;background:repeating-linear-gradient(0deg,transparent 0 43px,var(--edge) 43px 44px);background-position:0 -24px}
+.partner .monthly button{flex:1;display:block;padding:0;color:var(--quiet);border-radius:0}
+.partner .monthly button[aria-pressed=true]{color:var(--ink2);box-shadow:inset 0 -2px var(--viz1)}
+.partner .monthly button:hover{background:var(--soft)}
+.partner .monthly small{display:block;line-height:24px;background:var(--paper);margin-bottom:3px}
+.partner .pair{height:176px;display:flex;justify-content:center;align-items:flex-end;gap:4px}
+.partner .pair i{width:28%;max-width:30px;background:var(--viz1);border-radius:4px 4px 0 0}
+.partner .pc select{padding:6px 9px;color:var(--ink2);background:var(--paper);border:1px solid var(--edge);border-radius:8px;width:auto}
+.partner .mixList{max-height:322px;overflow:auto}
+.partner .salesMix{padding:16px 0;border-bottom:1px solid var(--edge)}
+.partner .mixLine{display:flex;align-items:center;gap:12px;margin-top:7px}
+.partner .mixLine span{flex:1;background:var(--edge);border-radius:5px;overflow:hidden}
+.partner .mixLine i{display:block;background:var(--viz1);height:9px}
+.partner .mixLine small{min-width:116px;text-align:right}
+.partner .heading select{background:var(--paper);color:var(--ink2);border:1px solid var(--edge);padding:8px 12px;border-radius:8px;width:auto;max-width:100%}
+.partner .caseTarget input{width:92px;margin:4px 0 0;padding:7px}
+.partner .caseFigures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--soft);padding:13px;border-radius:10px;margin-top:15px}
+.partner .caseFigures div{display:flex;flex-direction:column;justify-content:space-between}
+.partner .caseFigures strong{font:700 clamp(16px,1.6vw,21px) var(--headfont);margin-top:5px}
+.partner .caseFigures div:last-child strong{color:var(--accent2)}
+@media(max-width:480px){.partner .caseFigures small{font-size:11px}.partner .caseFigures{padding:9px}}

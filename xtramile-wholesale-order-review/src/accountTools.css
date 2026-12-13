@@ -1,0 +1,8 @@
+.xmassist{padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid currentColor}
+.xmassist fieldset{border:0;padding:0;min-width:0;display:grid;gap:14px;margin:16px 0}
+.xmassist label,.xmreset{display:grid;gap:6px;min-width:0}
+.xmassist select,.xmassist input{width:100%;min-width:0;max-width:100%}
+.xmitems{max-height:290px;overflow:auto}
+.xmitems label{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;padding:6px}
+.xmitems label:nth-child(odd){background:rgba(128,128,128,.09)}
+.xmreset p,.xmassist p{overflow-wrap:anywhere;max-width:64ch}
