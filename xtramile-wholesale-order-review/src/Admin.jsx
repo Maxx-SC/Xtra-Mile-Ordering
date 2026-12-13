@@ -60,9 +60,13 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
     {filter!=='Archived'&&<><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
-    <div className="section-head"><h3>Top Five By Order Value</h3><select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></div>
-    {report.ranking.slice(0,5).map(({name,value},i)=><div className="xmrank" key={i}><span>{name}</span><meter min="0" max={Math.max(1,report.ranking[0].value)} value={value}/><b>{money(value/100)}</b></div>)}
-    {!report.ranking.length&&<p>No qualifying orders in this view.</p>}
+    <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>
+      <summary style={{cursor:'pointer',padding:'15px 0',fontWeight:650}}>Order Value by {group} ({report.ranking.length})</summary>
+      <div className="xmbar"><label>Group by <select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></label></div>
+      {report.ranking.length?<ol aria-label="Order value ranking" style={{listStyle:'none',margin:0,padding:0,maxHeight:'min(52dvh,480px)',overflowY:'auto',overscrollBehavior:'contain'}} tabIndex={0}>
+        {report.ranking.map(({name,value},i)=><li className="xmrank" key={i}><span>{i+1}. {name}</span><meter aria-label={name} min="0" max={Math.max(1,report.ranking[0].value)} value={value}/><b>{money(value/100)}</b></li>)}
+      </ol>:<p>No qualifying orders in this view.</p>}
+    </details>
     </>}
     <h3>{filter==='Archived'?'Archived orders':'Order Desk'} · {shown.length}</h3>
     {notice&&<p role="status">{notice}</p>}
