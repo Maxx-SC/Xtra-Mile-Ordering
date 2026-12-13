@@ -18,7 +18,7 @@ function switchView(admin){
  location.hash=admin?'retailer':'admin'
  location.reload()
 }
-export function useTickets(){
+export function useTickets(preview=false){
  const [rows,set]=useState([]),[error,warn]=useState(''),[loaded,done]=useState(false)
  const generation=useRef(0)
  async function refresh(){
@@ -38,7 +38,7 @@ export function useTickets(){
  },[])
  return {rows,refresh,error,loaded,pending:rows.filter(r=>!r.ack_at).length}
 }
-export default function Support({admin=false,tickets,profile,products=[],orders=[]}){
+export default function Support({preview=false,admin=false,tickets,profile,products=[],orders=[]}){
  const {rows,refresh,error,loaded}=tickets
  const [sample,choose]=useState(false),[busy,lock]=useState(false),[message,say]=useState(''),[waiting,filter]=useState(false)
  const request=useRef(null),sending=useRef(false)
@@ -85,7 +85,7 @@ export default function Support({admin=false,tickets,profile,products=[],orders=
  const visible=waiting?rows.filter(r=>!r.ack_at):rows
  return <section className="support">
  {!admin&&<h1>Support &amp; Samples</h1>}
- {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span><button type="button" onClick={()=>switchView(admin)}>{admin?'View partner requests':'View admin inbox'} ↗</button></div>}
+ {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span></div>}
  <div className={admin?'':'ticketGrid'}>
  {!admin&&<form className="ticketPanel" onSubmit={submit}>
  <div className="ticketChoice">{[false,true].map(v=><button key={String(v)} type="button" disabled={busy} aria-pressed={sample===v} onClick={()=>{choose(v);say('')}}>{v?<PackageOpen size={17}/>:<Headphones size={17}/>}{v?'Request Samples':'Customer Support'}</button>)}</div>

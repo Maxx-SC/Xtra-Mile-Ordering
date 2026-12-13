@@ -31,7 +31,7 @@ function PurchaseCharts({rows}){
  </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
 }
 export default function Partner({settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
- const tickets=useTickets()
+ const tickets=useTickets(demo)
  const [openSupport]=useState(supportStart)
  React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
  const key='xm.partner.v1.'+profile.id
@@ -62,7 +62,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  <nav aria-label="Partner sections">{links.map(([id,title,Icon])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}><Icon size={16}/>{title}</button>)}</nav>
  {tab==='settings'&&settings}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
- {tab==='support'&&<Support tickets={tickets} profile={profile} products={products} orders={own}/>}
+ {tab==='support'&&<Support preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
  <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button></div>
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
