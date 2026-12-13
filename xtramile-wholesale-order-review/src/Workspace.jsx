@@ -1,3 +1,4 @@
+import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
 import {MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
 import {opportunities,queues} from './opportunities.js'
@@ -118,6 +119,7 @@ Xtra-Mile Beverage Company`}})
 }
 
 export default function Workspace({orders,children,refresh,accounts}){
+ const [campaign,compose]=useState(false)
  const [page,go]=useState(0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const groups=React.useMemo(()=>opportunities(data),[data])
@@ -132,7 +134,7 @@ export default function Workspace({orders,children,refresh,accounts}){
  <div className="row title"><div><h2>{['Business overview','Sales priorities','Wholesale orders','Retailer accounts','Catalog & pricing','Sales reports','Marketing & Outreach'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
- {!data&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
+ {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales data unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime revenue',money(total.revenue),'Merchandise sales'],['Mapped gross profit',money(total.gp),'After known product costs'],['Gross margin',pct(total),'Cost-mapped revenue only'],['Overdue balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <div className="graphs"><Trends data={data}/><Mix data={data}/></div>
@@ -140,7 +142,9 @@ export default function Workspace({orders,children,refresh,accounts}){
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
  {page===1&&data&&<Sales groups={groups} index={index} setIndex={setIndex}/>}
- {data&&<div hidden={page!==6}><Outreach key={version} rows={groups[1]} accounts={accounts}/></div>}
+ {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email campaigns</button></div>}
+ <div hidden={page!==6||!campaign}><Campaigns/></div>
+ {data&&<div hidden={page!==6||campaign}><Outreach key={version} rows={groups[1]} accounts={accounts}/></div>}
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<div className="card">{children[1]}</div>}
  {page===4&&<Catalog accounts={accounts}/>}
