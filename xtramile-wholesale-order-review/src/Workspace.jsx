@@ -1,7 +1,7 @@
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
-import {Store,Truck,ChevronDown,Check} from 'lucide-react'
+import {Menu,Store,Truck,ChevronDown,Check} from 'lucide-react'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import Campaigns from './Campaigns.jsx'
 import React,{useState} from 'react'
@@ -205,7 +205,7 @@ function PurchaseHistory({r}){
 function SectionMenu({page,navigate,pending}){
  const [open,setOpen]=useState(false)
  const nav=React.useRef(null), trigger=React.useRef(null)
- const Active=icons[page]
+
  React.useEffect(()=>{
   if(!open)return
   const closeOutside=e=>{if(!nav.current?.contains(e.target))setOpen(false)}
@@ -219,13 +219,47 @@ function SectionMenu({page,navigate,pending}){
  return <nav ref={nav} aria-label="Admin sections" className="sections"
   onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
   onKeyDown={e=>{if(open&&e.key==='Escape')close()}}>
+  <style>{`
+  html .desk nav.sections[aria-label="Admin sections"]{
+   display:block;position:fixed;top:4px;left:max(10px,calc(50% - 576px));z-index:8;
+   padding:0;margin:0;border:0;background:transparent;box-shadow:none;overflow:visible
+  }
+  body:has(.desk nav.sections) .themeinside{padding-left:150px}
+  .desk nav.sections button.section-toggle{
+   display:flex;align-items:center;justify-content:center;gap:8px;width:auto;
+   font:700 14px var(--bodyfont);padding:0 13px;height:38px;min-height:38px;
+   border:0;border-radius:10px;background:var(--ink2)!important;color:var(--paper)!important
+  }
+  .desk nav.sections button.section-toggle:hover{opacity:.9}
+  .desk nav.sections button.section-toggle svg{color:inherit;transition:transform .16s}
+  .desk .section-toggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+  .desk .section-toggle b{font-size:11px;background:var(--paper);color:var(--ink2);border-radius:12px;padding:2px 6px}
+  .desk nav.sections #section-options{display:none}
+  .desk nav.sections #section-options.expanded{
+   display:grid;gap:2px;position:absolute;inset:calc(100% + 9px) auto auto 0;
+   width:min(300px,calc(100vw - 20px));box-sizing:border-box;max-height:calc(100dvh - 65px);
+   overflow:auto;overscroll-behavior:contain;padding:8px;background:var(--paper);
+   border:1px solid var(--edge);border-radius:16px;box-shadow:0 14px 40px #09162929,0 2px 6px #0916290d
+  }
+  .desk nav.sections #section-options button{
+   display:flex;gap:12px;align-items:center;justify-content:flex-start;white-space:normal;
+   border:0;border-radius:9px;min-height:44px;padding:10px 12px;text-align:left;
+   font:600 14px/1.35 var(--bodyfont);color:var(--ink2)
+  }
+  .desk nav.sections #section-options button:is(:hover,[aria-current]){background:var(--soft);color:var(--accent2)}
+  .desk nav.sections #section-options svg{flex:none;color:inherit}
+  .desk nav.sections .section-check{display:block;margin-left:auto}
+  .desk nav.sections button:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+  @media(max-width:370px){.desk nav.sections button.section-toggle{padding:0 9px;gap:5px}.desk nav.sections .section-toggle svg:last-child{display:none}}
+  `}</style>
   <button type="button" className="section-toggle" ref={trigger} aria-controls="section-options"
    aria-expanded={open} onClick={()=>{
-    if(!open)nav.current.scrollIntoView({block:'start'})
+
     setOpen(!open)
    }}>
-   <Active size={19} aria-hidden="true"/><span>{pages[page]}</span>
-   <span className="menu-label">Menu</span><ChevronDown size={17} aria-hidden="true"/>
+   <Menu size={18} aria-hidden="true"/>Menu
+   {pending>0&&<b aria-label={pending+' pending support requests'}>{pending}</b>}
+   <ChevronDown size={15} aria-hidden="true"/>
   </button>
   <div id="section-options" className={open?'expanded':''}>
    {[0,1,2,8,6,4,9,7,3,5].map(i=>{
