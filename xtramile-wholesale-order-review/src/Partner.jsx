@@ -1,11 +1,35 @@
 import React,{useState} from 'react'
 import {Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
-import {performance} from './partner.js'
+import {performance,projection} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
 const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
+function Planner({rows}){
+ const [changes,set]=useState({})
+ function adjust(id,key,value){set(old=>({...old,[id]:{...old[id],[key]:Number(value)}}))}
+ const plans=rows.map(p=>projection(p,changes[p.id]))
+ const ready=plans.every(Boolean)
+ const total=k=>ready?plans.reduce((sum,r)=>sum+r[k],0):null
+ return <article className="pc planner">
+ <div className="pr"><h3>Sales projections</h3><button onClick={()=>set({})}>Reset to my settings</button></div>
+ <p className="note">Start with your units sold and target margins. Move the sliders to try a different total for this order history. Recorded sales stay unchanged.</p>
+ <div className="forecast" aria-live="polite">{[['Units',total('units')??'—'],['Revenue',usd(total('revenue'))],['Gross profit',usd(total('profit'))],['Margin',pct(total('revenue')?total('profit')/total('revenue'):null)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+ {rows.map((p,i)=>{
+ const plan=plans[i],draft=changes[p.id]||{},units=draft.units??p.sold??0
+ const margin=draft.margin??p.target
+ const name=label(p)
+ return <div className="scenario" key={p.id}>
+ <div><strong>{name}</strong><small>{p.brand} · {usd(Math.round(p.cost/p.units))} cost</small></div>
+ <label>Units sold <b>{units} / {p.units}</b><input aria-label={name+' projected units sold'} type="range" min="0" max={p.units} step="1" value={units} onChange={e=>adjust(p.id,'units',e.target.value)}/></label>
+ <label>Gross margin <b>{plan?plan.margin+'%':'Set target'}</b><input aria-label={name+' projected margin'} type="range" min="0" max="100" step="0.5" value={plan?margin:0} onChange={e=>adjust(p.id,'margin',Math.min(99.99,Math.round(Number(e.target.value)*2)/2))}/></label>
+ <div><strong>{usd(plan?.profit)} profit</strong><small>{usd(plan?.shelf)} shelf · {usd(plan?.revenue)} sales</small></div>
+ </div>})}
+ {!ready&&<p role="status">Set a target between 0% and 99.99% for each product to see totals.</p>}
+ </article>
+}
+
 export default function Partner({profile,products,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const key='xm.partner.v1.'+profile.id
  const [prefs,set]=useState(()=>{
@@ -39,11 +63,13 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  <div className="pr heading"><h3>Ideas for your next order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
- <article className="pc"><div className="pr"><label>Default target margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small></div>
+ <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How pricing works</summary>
  <p>Set a margin from 0% to under 100%. Suggested shelf price = average unit cost ÷ (1 − target margin), rounded up to the cent. Leave a product target blank to use the default.</p>
- <p>Enter total units sold and average selling price after discounts, excluding tax. Gross profit deducts the weighted purchase cost of units sold, before overhead. Changing a target never changes recorded sales or wholesale prices.</p></article>
+ <p>Enter total units sold and average selling price after discounts, excluding tax. Gross profit deducts the weighted purchase cost of units sold, before overhead. Changing a target never changes recorded sales or wholesale prices.</p></details></article>
+ {rows.length>0&&<Planner rows={rows}/>}
+ <h3>Recorded sales &amp; product targets</h3>
  <div className="pgrid">{rows.map(p=><article key={p.id} className="pc"><small>{p.brand}</small><h3>{label(p)}</h3><p>{p.units} purchased · {usd(Math.round(p.cost/p.units))} per unit</p>
- <div className="pinputs">{[['margin','Target margin (%)'],['sold','Units sold'],['price','Avg. sale price ($)']].map(([k,t])=><label key={k}>{t}<input aria-label={p.flavor+' '+t} type="number" min="0" max={k==='sold'?p.units:k==='margin'?99.99:undefined} step={k==='sold'?1:0.01} placeholder={k==='margin'?prefs.margin||'Default':'—'} value={prefs.entries[p.id]?.[k]??''} onChange={e=>edit(p.id,k,e.target.value)}/></label>)}</div>
+ <div className="pinputs">{[['margin','Target (%)'],['sold','Units sold'],['price','Avg. sale price ($)']].map(([k,t])=><label key={k}>{t}<input aria-label={p.flavor+' '+t} type="number" min="0" max={k==='sold'?p.units:k==='margin'?99.99:undefined} step={k==='sold'?1:0.01} placeholder={k==='margin'?prefs.margin||'Default':'—'} value={prefs.entries[p.id]?.[k]??''} onChange={e=>edit(p.id,k,e.target.value)}/></label>)}</div>
  <div className="pr price"><span>Suggested shelf price</span><strong>{usd(p.shelf)}</strong></div>
  {p.shelf==null&&<p>Enter a valid target below 100%.</p>}
  {p.sold==null?<p>Enter 0–{p.units} whole units and a valid sale price to include this product.</p>:<p>{usd(p.revenue)} revenue · {usd(p.profit)} profit · {pct(p.revenue?p.profit/p.revenue:null)} margin</p>}
