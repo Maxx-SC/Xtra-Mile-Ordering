@@ -16,6 +16,7 @@ export function visits(days,items,addresses,accounts,fixes={}){
     stops.set(id,{id,name:r.name,address,ready,notes:new Set()})
    }
    stops.get(id).notes.add(clean(r.saved.note))
+   if(r.recommendation)stops.get(id).notes.add(clean(r.recommendation))
   }
   return {date,stops:[...stops.values()]}
  })

@@ -38,7 +38,7 @@ export function usePriorities(data,directory,archiveControl){
      continue
     }
     if(i===2||!Array.isArray(key)||key.length!==6||key[0]!== (i?'reorder':'review')||list.some(r=>r.item===item)||saved.stage==='open')continue
-    list.push({item,saved,name:key[5],city:key[2],last:key[3],category:saved.category,stage:saved.stage==='planned'&&saved.due<=today?'open':saved.stage,archived:true,reason:'Earlier purchase cycle',action:'Review the current account before contacting the buyer.'})
+    list.push({item,saved,recommendation:data?.sales?.find(a=>a.accountKey===key[1])?.recommendation,name:key[5],city:key[2],last:key[3],category:saved.category,stage:saved.stage==='planned'&&saved.due<=today?'open':saved.stage,archived:true,reason:'Earlier purchase cycle',action:'Review the current account before contacting the buyer.'})
    }
    const rank=r=>r.saved?.due&&r.saved.due<=today?0:r.category==='Past Due'?3:r.category==='First Order'?2:1
    return list.filter(r=>!excluded.has(r.accountKey||JSON.parse(r.item)[1])).map(r=>{
@@ -82,6 +82,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
  <label>Outcome Or Next Step<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select></label>
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  <label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
+ {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
  <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button disabled={disabled||invalid||!due} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
