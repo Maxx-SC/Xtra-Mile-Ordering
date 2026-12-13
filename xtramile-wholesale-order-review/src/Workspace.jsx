@@ -146,7 +146,7 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  function navigate(n){go(n);window.scrollTo({top:0,behavior:'instant'})}
  function sales(i){setIndex(i);navigate(1)}
  return <section className="xm desk">
- <nav aria-label="Admin sections">{[0,1,6,7,2,8,3,4,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
+ <nav aria-label="Admin sections">{[0,1,2,8,6,4,7,3,5].map(i=>{const label=pages[i];const Icon=icons[i];return <button key={label} aria-current={i===page?'page':undefined} onClick={()=>navigate(i)}><Icon size={17}/>{label}{i===7&&tickets.pending>0?' ('+tickets.pending+')':''}</button>})}</nav>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Retailer Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2||page===3)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
