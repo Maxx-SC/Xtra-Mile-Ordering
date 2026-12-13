@@ -45,3 +45,32 @@ export function projection(row,scenario={}){
  const revenue=units*shelf
  return {units,margin:Number(margin),shelf,revenue,profit:revenue-Math.round(row.cost*units/row.units)}
 }
+
+export function groupProducts(rows,field){
+ const groups=new Map()
+ for(const p of rows){
+  const name=String(p[field]||'').trim()||(field==='brand'?'Other brands':'Other products')
+  const key=name.toLowerCase()
+  if(!groups.has(key))groups.set(key,{name,items:[]})
+  groups.get(key).items.push(p)
+ }
+ return [...groups.values()]
+}
+export function forecast(rows,changes={}){
+ let units=0,capacity=0,revenue=0,profit=0,ready=true
+ for(const p of rows){
+  const plan=projection(p,changes[p.id])
+  capacity+=p.units
+  units+=changes[p.id]?.units??p.units
+  if(!plan){ready=false;continue}
+  revenue+=plan.revenue;profit+=plan.profit
+ }
+ return {capacity,units,revenue:ready?revenue:null,profit:ready?profit:null,margin:ready&&revenue?profit/revenue:null}
+}
+export function splitUnits(items,count){
+ const total=items.reduce((sum,p)=>sum+p.units,0)
+ if(!Number.isInteger(count)||count<0||count>total)throw Error('Invalid projected quantity')
+ const parts=items.map(p=>({id:p.id,n:Math.floor(count*p.units/total),rest:count*p.units%total}))
+ let left=count-parts.reduce((s,p)=>s+p.n,0)
+ return Object.fromEntries(parts.sort((a,b)=>b.rest-a.rest).map(p=>[p.id,p.n+(left-->0?1:0)]))
+}

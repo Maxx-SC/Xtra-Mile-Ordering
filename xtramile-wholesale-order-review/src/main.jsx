@@ -13,9 +13,10 @@ const orders=[3,6,11,16].map((quantity_cases,i)=>{
 })
 if(retail){
  products.push({...products[0],id:'item3',brand:'Orchard Press',product_name:'Sparkling Water',flavor:'Apple',sku:'DEMO-4',pricing_tiers:priceRows('item3',[32,30,28])})
- orders.splice(0,orders.length,...[[1,2,2],[0,3,9],[2,2,16],[0,2,24]].map(([i,q,days],k)=>{
+ products.push({...products[0],id:'item5',product_name:'Sparkling Lemonade',flavor:'Ginger',sku:'DEMO-6',pricing_tiers:priceRows('item5',[30,27,24])})
+ orders.splice(0,orders.length,...[[1,2,2],[0,3,9],[2,2,16],[0,2,24],[1,2,28],[4,1,32]].map(([i,q,days],k)=>{
  const when=new Date(Date.now()-days*86400000),amount=q*30
- return {id:'SHOP-10'+(4-k),customer_id:customers[0].id,created_at:when.toISOString(),confirmed_delivery_date:new Date(+when+3*86400000).toISOString().slice(0,10),subtotal:amount,order_status:k?'delivered':'confirmed',requires_quote:false,is_test:false,order_items:[{quantity_cases:q,product_id:products[i].id,products:products[i],line_total:amount}]}
+ return {id:'SHOP-10'+(6-k),customer_id:customers[0].id,created_at:when.toISOString(),confirmed_delivery_date:new Date(+when+3*86400000).toISOString().slice(0,10),subtotal:amount,order_status:k?'delivered':'confirmed',requires_quote:false,is_test:false,order_items:[{quantity_cases:q,product_id:products[i].id,products:products[i],line_total:amount}]}
  }))
  products.push({...products[0],id:'item4',flavor:'Grapefruit',sku:'DEMO-5',pricing_tiers:priceRows('item4',[30,27,24])})
 }

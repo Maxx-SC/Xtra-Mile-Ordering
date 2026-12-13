@@ -47,3 +47,12 @@ body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:
 .partner .scenario>div:last-child{text-align:right}
 .partner .pinputs{grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1fr))}
 @media(max-width:850px){.partner .scenario,.partner .forecast{grid-template-columns:1fr 1fr;gap:10px}.partner .scenario>div:last-child{grid-area:1/2}.partner .scenario label{grid-column:span 2}.partner .scenario input[type=range]{height:26px}}
+.partner .brandplan{padding:5px 0 13px;border-top:1px solid var(--edge)}
+.partner .brandplan>.scenario{border:0;padding-bottom:5px}
+.partner .brandplan>small{color:var(--quiet)}
+.partner .brandplan summary{cursor:pointer;color:var(--accent2);font-weight:700;font-size:13px;padding:6px 0}
+.partner .family{border-left:3px solid var(--edge);margin:12px 0 6px;padding:0 0 10px 16px}
+.partner .family h4{margin:0;font-size:15px}
+.partner .family .forecast{padding:8px 12px;margin:8px 0}
+.partner .family .forecast strong{font-size:16px}
+.partner .family .scenario{padding:12px 0 4px}
