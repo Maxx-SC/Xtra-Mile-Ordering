@@ -66,11 +66,11 @@ export function clearDate(r){
 }
 const steps=[
  ['Payment','#dc4457',/payment|past due|collect|invoice/],
- ['Sample follow-up','#a855cf',/follow.*sampl|sampl.*feedback/],
- ['Sample drop','#e28a16',/sampl/],
+ ['Sample follow-up','#be185d',/follow.*sampl|sampl.*feedback/],
+ ['Sample drop','#e05295',/sampl/],
  ['Visit','#4285df',/visit|stop by/],
  ['Shelf check','#129889',/shelf|stock/],
- ['Tasting','#e05295',/tasting|activation/],
+ ['Tasting','#e28a16',/tasting|activation/],
  ['Reorder','#358c42',/reorder/],
  ['Portfolio','#aa6527',/portfolio|pricing/],
  ['Product fit','#775ed4',/product fit/],
