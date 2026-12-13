@@ -1,0 +1,38 @@
+import {createSign} from 'node:crypto'
+import {historyReport,ranges,followUpRanges} from '../src/history.js'
+const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url')
+async function googleToken(env,request){
+  const now=Math.floor(Date.now()/1000)
+  const url='https://oauth2.googleapis.com/token'
+  const payload={iss:env.BI_SERVICE_EMAIL,scope:'https://www.googleapis.com/auth/spreadsheets.readonly',aud:url,iat:now,exp:now+600}
+  const input=encode({alg:'RS256',typ:'JWT'})+'.'+encode(payload)
+  const sig=createSign('RSA-SHA256').update(input).sign(env.BI_PRIVATE_KEY.replace(/\\n/g,'\n'),'base64url')
+  const response=await request(url,{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:input+'.'+sig})})
+  if(!response.ok)throw Error()
+  const {access_token}=await response.json()
+  if(!access_token)throw Error()
+  return access_token
+}
+export async function serve(req,res,env,request){
+  res.setHeader('Cache-Control','private, no-store')
+  const fail=status=>res.status(status).json({error:'History unavailable'})
+  if(req.method!=='GET')return fail(405)
+  const authorization=req.headers.authorization
+  if(!/^Bearer [^\s]+$/.test(authorization||''))return fail(401)
+  try{
+    const url=env.VITE_SUPABASE_URL
+    const apikey=env.VITE_SUPABASE_PUBLISHABLE_KEY||env.VITE_SUPABASE_ANON_KEY
+    const auth=await request(url+'/rest/v1/rpc/is_admin',{method:'POST',headers:{authorization,apikey,'Content-Type':'application/json'},body:'{}'})
+    if(!auth.ok||await auth.json()!==true)return fail(403)
+    if(!env.BI_SERVICE_EMAIL||!env.BI_PRIVATE_KEY||!env.BI_SHEET_ID)return fail(503)
+    const token=await googleToken(env,request)
+    const params=new URLSearchParams()
+    const requested=[...ranges,...followUpRanges]
+    requested.forEach(range=>params.append('ranges',range))
+    const data=await request('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(env.BI_SHEET_ID)+'/values:batchGet?'+params,{headers:{Authorization:'Bearer '+token}})
+    if(!data.ok)throw Error()
+    const tables=(await data.json()).valueRanges.map(x=>x.values)
+    return res.status(200).json(historyReport(tables))
+  }catch{return fail(502)}
+}
+export default function handler(req,res){return serve(req,res,process.env,(url,opts)=>fetch(url,{...opts,signal:AbortSignal.timeout(8000)}))}
