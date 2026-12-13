@@ -27,9 +27,9 @@ export function Preferences({email}){
  say(demo?'Sample preferences saved in this tab.':chosen.length?'Preferences saved.':'Unsubscribed from all marketing emails.')
  }catch{say('Unable to save. Check your verified account email.')}finally{lock(false)}
  }
- return <details className="panel" style={{marginBottom:18}}><summary style={{cursor:'pointer',fontWeight:700}}>Email updates · Manage preferences</summary>
+ return <details style={{maxWidth:560,margin:'8px auto 0',letterSpacing:'normal',fontSize:14,lineHeight:1.55,color:'var(--quiet,#555)'}} onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:'nearest'})}}><summary style={{cursor:'pointer',display:'inline-block',fontSize:12,fontWeight:500,textDecoration:'underline',textUnderlineOffset:3,padding:'6px 10px'}}>Email preferences</summary>
  <p>Choose which marketing emails Xtra-Mile may send to {demo?'your sample inbox':email}. Optional. Uncheck all and save to unsubscribe. Order emails are separate.</p>
- <fieldset disabled={busy} style={{border:0,padding:0}}>{topics.map(t=><label key={t} style={{display:'inline-flex',gap:7,margin:'0 18px 14px 0',alignItems:'center'}}><input type="checkbox" style={{width:18}} checked={chosen.includes(t)} onChange={()=>{say('');set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t])}}/>{t}</label>)}<button onClick={save}>Save preferences</button></fieldset><p role="status">{status}</p></details>
+ <fieldset disabled={busy} style={{border:0,padding:0}}>{topics.map(t=><label key={t} style={{display:'inline-flex',gap:7,margin:'0 18px 14px 0',alignItems:'center'}}><input type="checkbox" style={{width:18}} checked={chosen.includes(t)} onChange={()=>{say('');set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t])}}/>{t}</label>)}<button style={{background:'var(--ink2,#111)',color:'var(--paper,white)',padding:'10px 16px',borderRadius:8}} onClick={save}>Save preferences</button></fieldset><p role="status">{status}</p></details>
 }
 const examples=[
  ['New at Xtra-Mile — [product]','Meet [product], available in [flavors]. Reply for samples or case pricing.'],

@@ -6,7 +6,7 @@ const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',curr
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
 const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
-export default function Partner({profile,products,orders,tab,setTab,caseCount,loadOrders,cart,setQty,preferences,demo=false}){
+export default function Partner({profile,products,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const key='xm.partner.v1.'+profile.id
  const [prefs,set]=useState(()=>{
  try{const stored=JSON.parse(localStorage.getItem(key));if(stored?.entries)return stored}catch{}
@@ -52,6 +52,5 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  <p>{a.sold===null?a.repeats+' orders of '+label(a):pct(a.rate)+' sold through on '+label(a)+' with '+usd(a.profit)+' gross profit'}. {kind==='New flavor'?'Try another flavor from the same brand.':'Test a different brand with one case.'}</p>
  <button className="action" disabled={!!cart[p.id]} onClick={()=>{setQty(p.id,1);mention(label(p)+' added to cart.')}}>{cart[p.id]?'In cart':'Add one case'}</button></article>)}</div>
  <p role="status">{added}</p><p className="note">Based on profitable products with at least 60% sell-through, or repeat purchases when sales are missing. Suggestions exclude products already ordered in this history. {picks.length?'':'No qualifying suggestions yet.'}</p></>}
- {tab==='home'&&preferences}
  </>}</section>
 }
