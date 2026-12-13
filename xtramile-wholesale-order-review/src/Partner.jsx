@@ -1,58 +1,33 @@
 import React,{useState} from 'react'
 import {Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
-import {performance,projection,forecast,groupProducts,splitUnits,brandKey} from './partner.js'
+import {performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
 const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
-function Planner({rows}){
- const [changes,set]=useState({})
- const brands=groupProducts(rows,'brand'),overall=forecast(rows,changes)
- function adjust(items,key,value){
-  const amounts=key==='units'?splitUnits(items,Number(value)):null
-  set(old=>{
-   const next={...old}
-   for(const p of items)next[p.id]={...old[p.id],[key]:amounts?amounts[p.id]:Math.min(99.99,Number(value))}
-   return next
-  })
- }
- function summary(s){
-  return <div className="forecast">{[['Units',s.units+' / '+s.capacity],['Revenue',usd(s.revenue)],['Gross profit',usd(s.profit)],['Gross margin',pct(s.margin)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
- }
- function controls(items,title,scope){
-  const s=forecast(items,changes)
-  const targets=items.map(p=>changes[p.id]?.margin??p.target)
-  const mixed=targets.some(t=>Number(t)!==Number(targets[0]))
-  const target=s.revenue==null?null:mixed?null:Number(targets[0])
-  const single=items.length===1
-  const tag=scope+' '+title
-  return <div className="scenario">
-   <div><strong>{title}</strong><small>{single?usd(Math.round(items[0].cost/items[0].units))+' unit cost':items.length+' products'}</small></div>
-   <label>Scenario units <b>{s.units} / {s.capacity}</b><input aria-label={tag+' projected units sold'} type="range" min="0" max={s.capacity} step="1" value={s.units} onChange={e=>adjust(items,'units',e.target.value)}/></label>
-   <label>Target margin <b>{target!=null?target+'%':mixed?'Mixed':'Set target'}</b><input aria-label={tag+' projected margin'} aria-valuetext={target==null?'Set a shared target':target+'%'} type="range" min="0" max="100" step="0.5" value={target??Math.max(0,Math.round((s.margin||0)*100))} onChange={e=>adjust(items,'margin',e.target.value)}/></label>
-   <div><strong>{usd(s.profit)} profit</strong><small>{single?usd(projection(items[0],changes[items[0].id])?.shelf)+' shelf':pct(s.margin)+' margin'} · {usd(s.revenue)} sales</small></div>
-  </div>
- }
- return <article className="pc planner">
- <div className="pr"><h3>Sales projections by brand</h3><button onClick={()=>set({})}>Reset to my settings</button></div>
- <p className="note">Brand units split in proportion to purchases. A brand margin applies to every product in that scenario. Expand a brand to adjust categories or flavors. Saved targets and purchased quantities stay fixed.</p>
- <div aria-live="polite">{summary(overall)}</div>
- {brands.map(({name,items})=>{
-  const families=groupProducts(items,'product_name')
-  return <section key={name} className="brandplan">
-   {controls(items,name,'Brand')}
-   {items.length===1?<small>{label(items[0])}</small>:<details><summary>{families.length>1?families.length+' categories · ':families[0].name+' · '}{items.length} products</summary>
-   {families.map(({name:family,items:lines})=><section className="family" key={family}>
-    {families.length>1&&<><h4>{family}</h4>{summary(forecast(lines,changes))}</>}
-    {families.length>1&&lines.length>1&&controls(lines,'All '+family,'Category '+name)}
-    {lines.map(p=><div key={p.id}>{controls([p],p.flavor||p.sku||p.product_name,name+' '+family)}</div>)}
-   </section>)}
-   </details>}
-  </section>
- })}
- {overall.revenue==null&&<p role="status">Set missing margins to see portfolio totals.</p>}
+function PurchaseCharts({rows}){
+ const [month,select]=useState(''),[detail,group]=useState('brand')
+ const history=monthlySales(rows)
+ const current=history.find(r=>r.key===month)||history.at(-1)
+ const groups=groupProducts(rows,detail).map(({name,items})=>({name,...salesTotals(items)})).sort((a,b)=>b.revenue-a.revenue)
+ const max=Math.max(1,...history.flatMap(r=>[r.revenue,Math.abs(r.profit)]))
+ const legend=<div className="measure"><span>Retail revenue</span><span>Gross profit</span></div>
+ if(!rows.length)return <p>Charts appear after your first completed purchase.</p>
+ if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
+ return <><div className="pr heading"><h3>Estimated revenue &amp; gross profit</h3>{legend}</div>
+ <div className="pgrid">
+ <article className="pc"><h3>By purchase month</h3>
+ <div className="monthValue" aria-live="polite"><b>{current.name}</b><span>{usd(current.revenue)} revenue</span><span>{usd(current.profit)} profit</span></div>
+ <div className="monthScroll"><div className="monthly" style={{minWidth:history.length*66}}>
+ {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={r.name+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
+ <span className="pair">{[r.revenue,r.profit].map((v,i)=><i key={i} style={{height:Math.abs(v)*100/max+'%',background:v<0?'var(--bad,#bd4438)':undefined}}/>)}</span><small>{r.name}</small></button>)}
+ </div></div><p className="note">Select a month for exact values. Only months with purchases are shown. Losses appear in red.</p>
  </article>
+ <article className="pc"><div className="pr"><h3>Purchase mix</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
+ <div className="mixList">{groups.map(g=><div key={g.name} className="salesMix"><div className="pr"><strong>{g.name}</strong><small>{g.units} units · {pct(g.profit/g.revenue)} margin</small></div>
+ {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
+ </div><p className="note">Estimates apply your current suggested shelf prices to past purchases and deduct each order’s wholesale cost. They assume every unit sells.</p></>
 }
 export default function Partner({profile,products,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const key='xm.partner.v1.'+profile.id
@@ -96,7 +71,7 @@ export default function Partner({profile,products,orders,tab,setTab,caseCount,lo
  const key=brandKey(items[0].brand)
  return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
  })}</div></details>
- <Planner rows={rows}/></>}
+ <PurchaseCharts rows={rows}/></>}
  <h3>Purchased quantities &amp; target margins</h3>
  <div className="pgrid">{rows.map(p=><article key={p.id} className="pc"><small>{p.brand}</small><h3>{label(p)}</h3><p>{p.units/p.units_per_case} cases × {p.units_per_case} units · {usd(Math.round(p.cost/p.units))} per unit</p>
  <div className="pr"><label>Target margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={p.inherited??'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label><strong>{p.units} units · Fixed</strong></div>
