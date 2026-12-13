@@ -4,14 +4,14 @@ import {day} from './insights.js'
 import {opportunities} from './opportunities.js'
 
 const categories=['Product Fit','Nurture','First Order','Past Due','Reorder','Other']
-export function usePriorities(data,directory){
+export function usePriorities(data,directory,archiveControl){
  const [records,set]=useState({}),[busy,lock]=useState(true),[message,say]=useState('')
  async function sync(change){
   lock(true)
   try{
    const {data,error}=await supabase.rpc('xm_sales_actions',change?{change}:{})
    if(error)throw error
-   set(data||{});say(change?'Saved · '+({done:'Completed',planned:'Next step confirmed',open:'Open'})[change.stage]:'')
+   set(data||{});say(change?.category==='Sales visibility'?(change.stage==='done'?'Removed from active sales.':'Sales visibility restored.'):change?'Saved · '+({done:'Completed',planned:'Next step confirmed',open:'Open'})[change.stage]:'')
   }catch{say('Could not sync. Refresh actions and review before retrying.')}
   finally{lock(false)}
  }
@@ -28,20 +28,42 @@ export function usePriorities(data,directory){
     const category=saved?.category||(i===1?'Reorder':r.overdue?'Past Due':!r.na?'Product Fit':r.orders===1?'First Order':'Nurture')
     return {...r,item,saved,category,stage:saved?.stage==='planned'&&saved.due<=today?'open':saved?.stage||'open'}
    })
-   if(i!==2)for(const [item,saved] of Object.entries(records)){
+   for(const [item,saved] of Object.entries(records)){
     let key
     try{key=JSON.parse(item)}catch{continue}
-    if(!Array.isArray(key)||key.length!==6||key[0]!== (i?'reorder':'review')||list.some(r=>r.item===item)||saved.stage==='open')continue
+    if(Array.isArray(key)&&saved.stage==='done'&&saved.category==='Sales visibility'&&((key[0]==='inactive'&&i===0)||(key[0]==='removed'&&key[1]===i))){
+     const identity=key[key.length-1],name=saved.note,city=Array.isArray(identity)?identity[1]:'',accountKey=Array.isArray(identity)?null:identity
+     if(!list.some(x=>accountKey?x.accountKey===accountKey:x.name===name&&x.city===city))list.push({item:JSON.stringify(['hidden',accountKey||name,city]),accountKey,name,city,category:'Other',archived:true,reason:'Saved sales setting',action:'Restoring allows future matching opportunities to appear.'})
+     continue
+    }
+    if(i===2||!Array.isArray(key)||key.length!==6||key[0]!== (i?'reorder':'review')||list.some(r=>r.item===item)||saved.stage==='open')continue
     list.push({item,saved,name:key[5],city:key[2],last:key[3],category:saved.category,stage:saved.stage==='planned'&&saved.due<=today?'open':saved.stage,archived:true,reason:'Earlier purchase cycle',action:'Review the current account before contacting the buyer.'})
    }
    const rank=r=>r.saved?.due&&r.saved.due<=today?0:r.category==='Past Due'?3:r.category==='First Order'?2:1
-   return list.filter(r=>!excluded.has(r.accountKey||JSON.parse(r.item)[1])).filter(r=>!i?(!seen.has(r.item)&&seen.add(r.item)):true).sort((a,b)=>rank(a)-rank(b)||(a.saved?.due||'').localeCompare(b.saved?.due||''))
+   return list.filter(r=>!excluded.has(r.accountKey||JSON.parse(r.item)[1])).map(r=>{
+    const key=JSON.parse(r.item)
+    const accountKey=r.accountKey||(!r.accountKey&&key[1]!==r.name?key[1]:null)
+    const identity=accountKey||[r.name,r.city]
+    const inactive=JSON.stringify(['inactive',identity])
+    const removed=JSON.stringify(['removed',i,identity])
+    const hidden=records[inactive]?.stage==='done'?'inactive':records[removed]?.stage==='done'?'removed':null
+    return {...r,accountKey,inactive,removed,hidden,stage:hidden||r.stage}
+   }).filter(r=>!i?(!seen.has(r.item)&&seen.add(r.item)):true).sort((a,b)=>rank(a)-rank(b)||(a.saved?.due||'').localeCompare(b.saved?.due||''))
   })
  },[records,data,today,directory])
- return {all,busy,message,sync,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
+ function visibility(r,mode,restore=false){
+  const item=r[mode]
+  const prompt=restore?'Restore '+r.name+' to sales review?':mode==='inactive'?'Deactivate '+r.name+' across sales priorities and reorder reminders until restored? Portal access stays unchanged.':'Remove '+r.name+' from this list until restored? Other lists and portal access stay unchanged.'
+  if(window.confirm(prompt+' Square POS stays unchanged.'))sync({item,stage:restore?'open':'done',category:'Sales visibility',note:r.name.slice(0,200),due:null,version:records[item]?.changed||null})
+ }
+ return {all,busy,message,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 export function Action({r,model,Outreach,accounts,reorder}){
  const [show,toggle]=useState(false),[category,pick]=useState(r.category),[note,write]=useState(r.saved?.note||''),[due,date]=useState(r.saved?.due||'')
+ const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
+ const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
+ const disabled=model.busy||model.archiveControl.busy
+ if(r.hidden)return <div style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'} Saved notes and Square history are preserved.</p><button disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
  const save=stage=>model.sync({item:r.item,stage,category,note:note.trim(),due:stage==='planned'?due:null,version:r.saved?.changed||null})
  return <div style={{display:'grid',gap:12,marginTop:18}}>
  {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
@@ -53,10 +75,21 @@ export function Action({r,model,Outreach,accounts,reorder}){
  <button disabled={model.busy} onClick={()=>save('open')}>{r.saved?.stage&&r.saved.stage!=='open'?'Reopen':'Save As Open'}</button>
  {r.stage!=='done'&&<button disabled={model.busy} onClick={()=>save('done')}>Mark Complete</button>}</div>
  <small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
+ <section style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
+ <b>Account Actions</b>
+ <p>Remove hides this account from this list until restored. Square POS and past orders stay unchanged.</p>
+ <div className="tools" style={{flexWrap:'wrap',gap:8}}>
+ <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove From List</button>
+ <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate In Sales</button>
+ {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
+ </div>
+ <p>Deactivate In Sales pauses all sales lists and reorder reminders. Use the Removed or Inactive status filter to restore.</p>
+ <small>{portal?'Portal deactivation also blocks new wholesale orders for '+portal.business_name+'. Restore under Accounts → Archived.':'Portal access stays unchanged. Only a uniquely linked retailer can be archived here.'}</small>
+ </section>
  </div>
 }
 export function Filters({scope,limit,stage,status,rows}){
  return <div className="tools" style={{flexWrap:'wrap'}}>
- <select aria-label="Status" value={stage} onChange={e=>status(e.target.value)}>{Object.entries({open:'Open',planned:'Next Steps',done:'Completed',all:'All Statuses'}).map(([v,t])=><option key={v} value={v}>{t} ({rows.filter(r=>v==='all'||r.stage===v).length})</option>)}</select>
+ <select aria-label="Status" value={stage} onChange={e=>status(e.target.value)}>{Object.entries({open:'Open',planned:'Next Steps',done:'Completed',all:'All Active Statuses',removed:'Removed',inactive:'Inactive'}).map(([v,t])=><option key={v} value={v}>{t} ({rows.filter(r=>v==='all'?!r.hidden:r.stage===v).length})</option>)}</select>
  <select aria-label="Category" value={scope} onChange={e=>limit(e.target.value)}><option>All Categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></div>
 }

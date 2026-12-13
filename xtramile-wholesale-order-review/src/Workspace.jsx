@@ -44,7 +44,7 @@ function Mix({data}){
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
- const rows=all[index].filter(r=>(stage==='all'||stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const rows=all[index].filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
  return <><div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
  <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within three days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
@@ -124,13 +124,13 @@ Xtra-Mile Beverage Company`}})
  </article>}</div>
 }
 
-export default function Workspace({orders,children,refresh,accounts:directory}){
+export default function Workspace({archiveControl,orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
  const [page,go]=useState(()=>supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const accounts=directory.filter(c=>!c.archive)
- const model=usePriorities(data,directory),{groups}=model
+ const model=usePriorities(data,directory,archiveControl),{groups}=model
  const outreach=groups[1].filter(r=>!r.archived)
  const [version,bump]=useState(0)
  React.useLayoutEffect(()=>{bump(n=>n+1)},[data])

@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {day,classify,summarize} from './insights.js'
 import './admin.css'
 
-export default function Admin({refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
+export default function Admin({archiveControl,refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [query,search]=useState('')
   const [filter,choose]=useState('All Orders')
   const [group,groupBy]=useState('Account')
@@ -16,7 +16,7 @@ export default function Admin({refresh,customers,orders,money,confirmDelivery,bu
   const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
   const shown=rows.filter(filters[filter])
   const report=summarize(shown,group)
-  return <Workspace orders={orders} accounts={customers} refresh={refresh}><>
+  return <Workspace archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
     <div className="xmbar">
       <input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/>
       <label>From <input type="date" value={from} onChange={e=>start(e.target.value)}/></label>
