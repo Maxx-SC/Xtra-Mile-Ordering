@@ -1,3 +1,4 @@
+import LoadList from './LoadList.jsx'
 import Workspace from './Workspace.jsx'
 import React,{useState} from 'react'
 import {day,classify,summarize} from './insights.js'
@@ -60,6 +61,7 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
     {filter!=='Archived'&&<><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
+    <LoadList userId={archiveControl?.uid} orders={shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&![o.order_status,o.square_invoice_status].some(s=>/^(cancelled|canceled|voided|void|refunded|rejected)$/i.test(s||'')))}/>
     <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>
       <summary style={{cursor:'pointer',padding:'15px 0',fontWeight:650}}>Order Value by {group} ({report.ranking.length})</summary>
       <div className="xmbar"><label>Group by <select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></label></div>
