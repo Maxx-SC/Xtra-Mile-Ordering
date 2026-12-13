@@ -1,3 +1,4 @@
+import {visits,csv,bundle,filename,download} from './visitExport.js'
 import React,{useState} from 'react'
 import {day} from './insights.js'
 import {Action} from './Priorities.jsx'
@@ -53,8 +54,19 @@ export default function SalesWeek({model,accounts,Outreach}){
  const today=day(Date.now()),days=week(today,offset),items=plans(model.all)
  const late=items.filter(r=>r.saved.due<today&&r.saved.due<days[0])
  const current=items.filter(r=>days.includes(r.saved.due))
+ const [fixes,fix]=useState({}),[review,show]=useState('')
+ const routes=visits(days,current,model.addresses,accounts,fixes)
+ const ready=routes.filter(r=>r.stops.some(x=>x.ready))
+ const missing=routes.flatMap(r=>r.stops.filter(x=>!x.ready))
+ const route=routes.find(r=>r.date===review)
+ function send(list,weekly){
+  const skipped=list.flatMap(r=>r.stops.filter(x=>!x.ready))
+  if(skipped.length&&!window.confirm('Skip '+skipped.length+' stops with incomplete addresses and download the remaining stops?'))return
+  if(weekly)download(bundle(list),'Xtra-Mile-Zeo-Week-'+days[0]+'.zip')
+  else download(new Blob([csv(list[0])],{type:'text/csv;charset=utf-8'}),filename(list[0].date))
+ }
  const active=items.find(r=>r.item===selected)
- function jump(n){reset();move(n);pick('')}
+ function jump(n){show('');reset();move(n);pick('')}
  function entry(r){
   return <button type="button" key={r.item} draggable={!locked} disabled={locked}
   onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Sales follow-up');setDrag(r)}}
@@ -64,6 +76,16 @@ export default function SalesWeek({model,accounts,Outreach}){
  return <><article className="card">
  <div className="row" style={{flexWrap:'wrap'}}><h3>{label(days[0])} – {label(days[6])}, {days[6].slice(0,4)} · {current.length} Follow-Ups</h3>
  <div className="tools" style={{flexWrap:'wrap'}}><button disabled={locked} onClick={()=>jump(offset-1)}>← Previous</button><button disabled={locked} onClick={()=>jump(0)}>This Week</button><button disabled={locked} onClick={()=>jump(offset+1)}>Next →</button><button disabled={locked} onClick={()=>model.sync()}>Refresh</button></div></div>
+ <div className="tools" style={{marginTop:14,flexWrap:'wrap'}}><button disabled={locked||!ready.length} onClick={()=>send(routes,true)}>Download Zeo Week (.zip)</button><small>{ready.length} daily files · {missing.length} stops need an address</small></div>
+ {route&&<section style={{border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
+ <div className="row" style={{flexWrap:'wrap'}}><h3>Zeo Stops · {full(route.date)}</h3><button onClick={()=>show('')}>Close</button></div>
+ <p>Review stops and follow-up notes before importing. Address edits apply only to exports during this calendar session.</p>
+ <div style={{maxHeight:340,overflowY:'auto'}}>{route.stops.map(x=><details key={x.id} style={{padding:'10px 0',borderTop:'1px solid var(--edge)'}}>
+ <summary style={{cursor:'pointer'}}><b>{x.name}</b> · {x.ready?x.address.join(', '):'Address required'}</summary>
+ <p>{[...x.notes].join(' · ')}</p>
+ <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['Address','City','State','ZIP Code'].map((field,i)=><label key={field} style={{flex:i===0?'2 1 200px':'1 1 110px'}}>{field}<input style={{width:'100%'}} value={(fixes[x.id]||x.address)[i]||''} onChange={e=>{const a=[...(fixes[x.id]||x.address)];a[i]=e.target.value;fix({...fixes,[x.id]:a})}}/></label>)}</div></details>)}</div>
+ <button disabled={locked||!route.stops.some(x=>x.ready)} onClick={()=>send([route],false)}>Download Zeo CSV · {route.stops.filter(x=>x.ready).length} Stops</button>
+ </section>}
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
  <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center'}}>
  <div style={{flex:'1 1 190px',overflowWrap:'anywhere'}}><strong>{active.name}</strong><small style={{display:'block',marginTop:5}}>{full(active.saved.due)} · {active.saved.note.split('\n')[0]}</small></div>
@@ -86,6 +108,7 @@ export default function SalesWeek({model,accounts,Outreach}){
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
  style={{outline:over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small style={{display:'block'}}>Today</small>}
+ {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.length}{routes[i].stops.some(x=>!x.ready)?' ⚠':''}</button>}
  {current.filter(r=>r.saved.due===d).map(entry)}{!current.some(r=>r.saved.due===d)&&<p>—</p>}</section>)}
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue From Earlier Weeks ({late.length})</summary>{late.map(entry)}</details>}

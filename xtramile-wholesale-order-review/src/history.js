@@ -28,10 +28,14 @@ export function historyReport([stamp,...tables]){
   })
   if(report.Period.filter(r=>r.type==='Lifetime').length!==1)throw Error('Missing lifetime totals')
   const sales=buildSales(tables[2],tables[6],tables[3],tables[4],tables[5],cents)
+  if(tables[8]?.[0]?.[0]==='Customer ID'&&tables[9]?.[0]?.[0]==='Street Address'&&tables[9][0][3]==='ZIP Code'){
+    const ids=new Set((sales||[]).map(r=>r.accountKey))
+    report.visitAddresses=tables[8].map(([id],i)=>[id,...(tables[9][i]||[])]).filter(([id])=>id&&ids.has(id))
+  }
   return {...report,...(tables[7]?{caseRows:caseHistory(tables[6],tables[3],tables[7])}:{}),...(sales?{sales}:{}),...followUps(tables[4],tables[5])}
 }
 
-export const followUpRanges=["'Reorder Opportunities'!A1:Z","'Invoice Aging'!A1:M","'Item Sales'!A1:I","'SKU Costs'!A1:F"]
+export const followUpRanges=["'Reorder Opportunities'!A1:Z","'Invoice Aging'!A1:M","'Item Sales'!A1:I","'SKU Costs'!A1:F","Customers!A1:A","Customers!G1:J"]
 export function followUps(reorder,aging){
  if(!reorder||!aging)return {}
  if(reorder[0][3]!=='Company'||reorder[0][21]!=='Top Historical Brands'||reorder[0][18]!=='Estimated Next Order Value'||aging[0][10]!=='Outstanding Balance'||aging[0][11]!=='Days Past Due')throw Error('Check workbook columns')

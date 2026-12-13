@@ -57,7 +57,8 @@ export function usePriorities(data,directory,archiveControl){
   const prompt=restore?'Restore '+r.name+' to sales review?':mode==='inactive'?'Deactivate '+r.name+' across sales priorities and reorder reminders until restored? Portal access stays unchanged.':'Remove '+r.name+' from this list until restored? Other lists and portal access stay unchanged.'
   if(window.confirm(prompt+' Square POS stays unchanged.'))sync({item,stage:restore?'open':'done',category:'Sales visibility',note:r.name.slice(0,200),due:null,version:records[item]?.changed||null})
  }
- return {all,busy,message,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
+ const addresses=new Map((data?.visitAddresses||[]).filter(row=>Array.isArray(row)&&row.length===5).map(([id,...fields])=>[id,fields]))
+ return {addresses,all,busy,message,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],
