@@ -62,7 +62,7 @@ function Sales({model,index,setIndex,accounts}){
  {!r&&<p>No matching accounts in this list.</p>}</div></article>
  {r&&<article className="card detail" aria-live="polite"><small>ACCOUNT DETAILS</small><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
- <b>Purchase History</b><p>{r.brands||'No brand history'}{r.lastItem?' · Latest item: '+r.lastItem:''}</p><aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
+ <PurchaseHistory r={r}/><aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
 }
 function BuyerContact({buyer,account,preview,saved,store}){
  const [open,toggle]=useState(false),[status,notify]=useState('')
@@ -167,5 +167,24 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  {page===4&&<Catalog accounts={accounts}/>}
  {page===7&&<Support admin tickets={tickets}/>}
  {page===5&&data&&<History data={data}/>}
+ </section>
+}
+
+function PurchaseHistory({r}){
+ const rows=r.caseRows
+ if(!rows?.length)return <><h3>Purchase History</h3><p>{r.brands||'No brand history'} · No itemized case data available</p></>
+ const sum=k=>rows.reduce((total,x)=>total+x[k],0)
+ const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
+ const count=sum('cases'),pending=sum('open'),unclear=rows.filter(x=>x.unknown)
+ return <section style={{margin:'18px 0'}}>
+ <h3>Purchase History</h3>
+ <div className="row" style={{margin:'14px 0'}}><b>Lifetime Cases</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
+ <small>Completed orders · {unclear.length?'Partial count · ':''}By flavor</small>
+ <div style={{maxHeight:310,overflowY:'auto',marginTop:8}}>
+ <table aria-label="Cases by brand and flavor" style={{width:'100%',borderCollapse:'collapse',fontSize:13,textAlign:'right'}}>
+ <thead><tr><th style={{textAlign:'left'}}>Brand / Flavor</th><th>Units/Case</th><th>Cases</th>{pending>0&&<th>Open</th>}</tr></thead>
+ <tbody>{rows.filter(x=>x.cases||x.open).map((x,i)=><tr key={i} style={{borderTop:'1px solid var(--edge)'}}><td style={{textAlign:'left',padding:'10px 6px 10px 0'}}><small>{x.brand}</small><div>{x.flavor}</div></td><td>{x.size||'—'}</td><td><b>{fmt(x.cases)}</b></td>{pending>0&&<td>{fmt(x.open)}</td>}</tr>)}</tbody></table></div>
+ {pending>0&&<p>Open cases excluded from total · {fmt(pending)}</p>}
+ {!!unclear.length&&<details style={{marginTop:12}}><summary>Unverified Pack Sizes · {unclear.length} Excluded</summary>{unclear.map((x,i)=><p key={i}>{x.brand} {x.flavor} · Qty {fmt(x.unknown)}</p>)}</details>}
  </section>
 }

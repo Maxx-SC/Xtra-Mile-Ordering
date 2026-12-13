@@ -22,6 +22,15 @@ export function useReport(){
      for(const key of ['invoices','reorders','sales']){
        if(result[key]!==undefined&&(!Array.isArray(result[key])||!result[key].every(r=>r&&typeof r.name==='string'&&Object.values(r).every(x=>x===null||['boolean','string','number'].includes(typeof x)))))throw Error()
      }
+     if(result.caseRows&&result.sales){
+       const indexed=new Map()
+       for(const row of result.caseRows){
+         if(typeof row.flavor!=='string'||typeof row.brand!=='string'||![row.size,row.cases,row.unknown,row.open].every(Number.isFinite))throw Error()
+         if(!indexed.has(row.account))indexed.set(row.account,[])
+         indexed.get(row.account).push(row)
+       }
+       for(const r of result.sales)r.caseRows=indexed.get(r.accountKey)||[]
+     }
      set(result);status(file?'Local snapshot':'Google Sheets')
    }catch{set(null);status(file?'Invalid snapshot':'Could not refresh. Check admin access and the server connection.')}
  }
