@@ -1,4 +1,4 @@
-import {visits,csv,bundle,filename,download} from './visitExport.js'
+import {visits,csv,filename,download} from './visitExport.js'
 import React,{useState} from 'react'
 import {day} from './insights.js'
 import {Action} from './Priorities.jsx'
@@ -244,6 +244,54 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,preview})
 }
 
 export {activeDetails,useActiveCatalog}
+function shiftMonth(date,n=0){
+ const d=new Date(date.slice(0,7)+'-01T12:00:00Z')
+ d.setUTCMonth(d.getUTCMonth()+n)
+ return d.toISOString().slice(0,10)
+}
+function MonthGrid({month,today,items,events,open,locked}){
+ const first=new Date(month+'T12:00:00Z')
+ const count=(Date.parse(shiftMonth(month,1))-Date.parse(month))/86400000
+ const schedule=new Map()
+ function add(date,name,color){
+  if(!schedule.has(date))schedule.set(date,[])
+  schedule.get(date).push({name,color})
+ }
+ events.forEach(e=>add(e.date,e.time+' · '+e.name,'#8b98a9'))
+ items.forEach(r=>add(r.saved.due,r.name,stepFor(r.saved.note)[1]))
+ return <div className="sales-month">
+ <style>{`
+ .sales-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:18px;text-align:center}
+ .sales-month button.month-day{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;gap:5px;background:transparent;color:inherit;min-width:0;width:100%;height:auto;min-height:108px;padding:8px;border:1px solid var(--edge);border-radius:9px;font-size:13px}
+ .sales-month button.month-day:is(:hover,:focus-visible,[aria-current=date]){border-color:#4285df;background:rgba(66,133,223,.1)}
+ .sales-month .appointment{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px;font-size:12px;font-weight:400}
+ .sales-month .compact{display:none}
+ @media(max-width:760px){
+ .sales-month{gap:3px;font-size:11px}
+ .sales-month button.month-day{padding:5px 0;min-height:58px;text-align:center;justify-content:center}
+ .sales-month .appointment,.sales-month .more{display:none}
+ .sales-month .compact{display:block;font-size:11px;border-radius:8px;background:rgba(66,133,223,.18);align-self:center;padding:1px 5px}
+ }`}</style>
+ {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><b key={d}>{d}</b>)}
+ {Array.from({length:count},(_,i)=>{
+  const d=month.slice(0,8)+String(i+1).padStart(2,'0')
+  const rows=schedule.get(d)||[]
+  return <button key={d} type="button" className="month-day" disabled={locked}
+   style={{gridColumnStart:i?undefined:1+(first.getUTCDay()+6)%7}}
+   aria-current={today===d?'date':undefined} aria-label={full(d)+' · '+rows.length+' scheduled. Open week'}
+   title={rows.map(r=>r.name).join('\n')} onClick={()=>open(d)}>
+   <b>{i+1}</b>
+   {!!rows.length&&<span className="compact">{rows.length}</span>}
+   {rows.slice(0,2).map((r,j)=><span key={j} className="appointment" style={{borderLeft:'3px solid '+r.color}}>{r.name}</span>)}
+   {rows.length>2&&<small className="more">+{rows.length-2} more</small>}
+  </button>
+ })}
+ </div>
+}
+function addressIssue(x){
+ const missing=['Street','City','State','ZIP'].filter((_,i)=>!x.address[i])
+ return [missing.length?'Missing '+missing.join(', '):'',x.address[3]&&!x.ready&& !/^\d{5}(-\d{4})?$/.test(x.address[3])?'Invalid ZIP':''].filter(Boolean).join(' · ')
+}
 export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [preview,setPreview]=useState(null)
  const [offset,move]=useState(0),[selected,pick]=useState('')
@@ -276,38 +324,51 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const calendar=useCalendarEvents()
  const events=calendar.events.filter(e=>days.includes(e.date))
  const routes=appendEvents(visits(days,current,model.addresses,accounts,fixes),events)
- const ready=routes.filter(r=>r.stops.some(x=>x.ready))
- const missing=routes.flatMap(r=>r.stops.filter(x=>!x.ready))
+ const [month,setMonth]=useState('')
+ const [focus,setFocus]=useState('')
+ const target=React.useRef(null)
+ React.useEffect(()=>{if(focus)target.current?.scrollIntoView({block:'center'})},[focus])
+ function openWeek(date){
+  jump(Math.floor((Date.parse(date)-Date.parse(week(today,0)[0]))/604800000))
+  setFocus(date)
+ }
+ function openMonth(date){jump(offset);setMonth(shiftMonth(date))}
  const route=routes.find(r=>r.date===review)
- function send(list,weekly){
+ function send(list){
   const skipped=list.flatMap(r=>r.stops.filter(x=>!x.ready))
   if(skipped.length&&!window.confirm('Skip '+skipped.length+' stops with incomplete addresses and download the remaining stops?'))return
-  if(weekly)download(bundle(list),'Xtra-Mile-Zeo-Week-'+days[0]+'.zip')
-  else download(new Blob([csv(list[0])],{type:'text/csv;charset=utf-8'}),filename(list[0].date))
+  download(new Blob([csv(list[0])],{type:'text/csv;charset=utf-8'}),filename(list[0].date))
  }
  const active=items.find(r=>r.item===selected)
- function jump(n){show('');reset();move(n);pick('')}
+ function jump(n){setMonth('');setFocus('');show('');reset();move(n);pick('')}
  function entry(r){
   return <FollowUpTile key={r.item} {...{r,today,locked,selected,drag,setDrag,reset,pick}} preview={setPreview}/>
  }
  return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)}/>}<article className="card">
- <div className="row" style={{flexWrap:'wrap'}}><h3>{label(days[0])} – {label(days[6])}, {days[6].slice(0,4)} · {current.length} Follow-Ups · {events.length} Calendar Events</h3>
- <div className="tools" style={{flexWrap:'wrap'}}><button disabled={locked} onClick={()=>jump(offset-1)}>← Previous</button><button disabled={locked} onClick={()=>jump(0)}>This Week</button><button disabled={locked} onClick={()=>jump(offset+1)}>Next →</button><button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
- <div className="tools" style={{marginTop:14,flexWrap:'wrap'}}><button disabled={locked||calendar.status.startsWith('Loading')||!ready.length} onClick={()=>send(routes,true)}>Download Zeo Week (.zip)</button><small>{ready.length} daily files · {missing.length} stops need an address</small></div>
+ <div className="row" style={{flexWrap:'wrap'}}><h3>{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</h3>
+ <div className="tools" style={{flexWrap:'wrap'}}>
+ <button aria-pressed={!month} disabled={locked||!month} onClick={()=>days.some(d=>shiftMonth(d)===month)?jump(offset):openWeek(month)}>Week</button>
+ <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button>
+ <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1)):jump(offset-1)}>← Previous</button>
+ <button disabled={locked} onClick={()=>month?openMonth(today):jump(0)}>{month?'This Month':'This Week'}</button>
+ <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
+ <button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
+ {calendar.status&&<p role="status">{calendar.status}</p>}
+ {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} open={openWeek}/>:<>
  <small style={{display:'block',marginTop:12}}>Double-click or press and hold a follow-up for purchase history and opportunities.</small>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
  </div></details>
- {calendar.status&&<p role="status">{calendar.status}</p>}
+
  {route&&<section style={{border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
  <div className="row" style={{flexWrap:'wrap'}}><h3>Zeo Stops · {full(route.date)}</h3><button onClick={()=>show('')}>Close</button></div>
  <p>Review stops and follow-up notes before importing. Address edits apply only to exports during this calendar session.</p>
- <div style={{maxHeight:340,overflowY:'auto'}}>{route.stops.map(x=><details key={x.id} style={{padding:'10px 0',borderTop:'1px solid var(--edge)'}}>
- <summary style={{cursor:'pointer'}}><b>{x.name}</b> · {x.ready?x.address.join(', '):'Address required'}</summary>
+ <div style={{maxHeight:340,overflowY:'auto'}}>{[...route.stops].sort((a,b)=>Number(a.ready)-Number(b.ready)).map(x=><details key={x.id} style={{padding:'10px 0',borderTop:'1px solid var(--edge)'}}>
+ <summary style={{cursor:'pointer'}}><b>{x.name}</b> · {x.ready?x.address.join(', '):addressIssue(x)}</summary>
  <p>{[...x.notes].join(' · ')}</p>
  {x.calendar?<small>Address from Google Calendar</small>:<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['Address','City','State','ZIP Code'].map((field,i)=><label key={field} style={{flex:i===0?'2 1 200px':'1 1 110px'}}>{field}<input style={{width:'100%'}} value={(fixes[x.id]||x.address)[i]||''} onChange={e=>{const a=[...(fixes[x.id]||x.address)];a[i]=e.target.value;fix({...fixes,[x.id]:a})}}/></label>)}</div>}</details>)}</div>
- <button disabled={locked||calendar.status.startsWith('Loading')||!route.stops.some(x=>x.ready)} onClick={()=>send([route],false)}>Download Zeo CSV · {route.stops.filter(x=>x.ready).length} Stops</button>
+ <button disabled={locked||calendar.status.startsWith('Loading')||!route.stops.some(x=>x.ready)} onClick={()=>send([route])}>Download Zeo CSV · {route.stops.filter(x=>x.ready).length} Stops</button>
  </section>}
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
  <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center'}}>
@@ -325,19 +386,20 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  </section>}
  <p role="status">{moving?'Saving new date…':model.busy?'Loading follow-ups…':model.message}</p>
  <div className="week-days" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(136px,100%),1fr))',gap:8}}>
- {days.map((d,i)=><section key={d} aria-label={label(d)}
+ {days.map((d,i)=><section key={d} ref={focus===d?target:null} aria-label={label(d)}
  onDragOver={e=>{if(drag&&!locked&&drag.saved.due!==d){e.preventDefault();e.dataTransfer.dropEffect='move';highlight(d)}}}
  onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))highlight(prev=>prev===d?'':prev)}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
- style={{outline:over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
+ style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small style={{display:'block'}}>Today</small>}
- {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.length}{routes[i].stops.some(x=>!x.ready)?' ⚠':''}</button>}
+ {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
  <small>Google Calendar · {e.time}</small><strong style={{display:'block',margin:'5px 0'}}>{e.name}</strong><small>{e.address.join(', ')}</small></div>)}
  {current.filter(r=>r.saved.due===d).map(entry)}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue From Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(entry)}</div></details>}
+ </>}
  </article>
  </>
 }
