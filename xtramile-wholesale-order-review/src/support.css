@@ -1,12 +1,11 @@
 .support{color:var(--ink2);margin:24px 0;font:14px/1.55 var(--bodyfont)}
 .support .ticketGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
 .support .ticketPanel{background:var(--paper);border:1px solid var(--edge);border-radius:var(--corner,15px);padding:22px;min-width:0}
-.support .ticketTop,.support .supportNote,.support .ticketChoice,.support .ticketBadge,.support button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.support .ticketTop,.support .supportNote,.support .ticketBadge,.support button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .support .ticketTop,.support .supportNote{justify-content:space-between}
 .support .supportNote{margin:16px 0;font-size:12px;color:var(--quiet)}
 .support button{font:700 13px var(--bodyfont);color:var(--accent2);background:none;padding:9px 0;justify-content:center}
-.support .ticketChoice button{flex:1 1 145px;border:1px solid var(--edge);padding:11px;border-radius:9px}
-.support button[aria-pressed=true],.support .ticketAction{background:var(--ink2);color:var(--paper)}
+.support .ticketAction{background:var(--ink2);color:var(--paper)}
 .support .ticketAction{padding:12px 16px;border-radius:9px;margin-top:12px}
 .support fieldset{border:0;padding:0;margin:0;min-width:0}
 .support label{display:block;font-weight:700;font-size:13px;margin-bottom:14px}
@@ -16,3 +15,19 @@
 .support .ticketBadge,.support [role=status]:not(:empty){background:var(--soft);color:var(--accent2);padding:6px 10px;font-weight:700;border-radius:8px;font-size:12px}
 .support [role=status]:not(:empty){margin-bottom:12px}
 @media(max-width:810px){.support .ticketGrid{grid-template-columns:1fr}.support .ticketPanel{padding:14px}}
+.support .supportOnly{max-width:760px;margin:0 auto}
+.support .supportFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.support .ticketPanel select,.support .brandField summary{min-height:44px}
+.support .ticketPanel textarea{resize:vertical;line-height:1.5;min-height:128px}
+.support .ticketPanel fieldset>.ticketAction{width:100%;min-height:44px;margin:0}
+.support .brandField{margin-bottom:14px;font-size:13px;font-weight:700}
+.support .brandField details{margin-top:6px;border:1px solid var(--edge);border-radius:8px;font:400 14px/1.5 var(--bodyfont)}
+.support .brandField summary{cursor:pointer;padding:11px;overflow-wrap:anywhere}
+.support .brandList{max-height:260px;overflow-y:auto;border-top:1px solid var(--edge)}
+.support .brandList label{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;min-height:44px;cursor:pointer;font-weight:500}
+.support .brandList label:has(:checked){background:var(--soft)}
+.support .brandList input{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--accent2)}
+@media(max-width:620px){
+ .support .supportFields{grid-template-columns:1fr}
+ .support .ticketPanel :is(select,input,textarea){font-size:16px}
+}
