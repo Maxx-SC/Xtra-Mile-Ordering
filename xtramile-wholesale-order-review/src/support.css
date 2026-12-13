@@ -48,3 +48,4 @@
  .support .sampleGrid .ticketTop{margin-bottom:12px}
  .support .sampleGrid .brandField details{font-size:16px}
 }
+.support .sampleGrid>form.ticketPanel{margin:0;display:block}

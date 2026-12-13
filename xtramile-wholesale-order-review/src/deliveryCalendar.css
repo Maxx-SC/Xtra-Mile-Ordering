@@ -15,3 +15,4 @@
 .deliveryCalendar button:disabled{opacity:.36;cursor:default}
 .deliveryCalendar .deliveryDays button:is([aria-pressed=true],:enabled:hover){background:var(--ink2);color:var(--paper)}
 .deliveryCalendar :is(button,summary):focus-visible{outline:2px solid var(--accent2)}
+.checkout-layout>.panel{min-width:0}
