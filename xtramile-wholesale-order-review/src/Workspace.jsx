@@ -1,3 +1,4 @@
+import SalesWeek from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
 import {Truck} from 'lucide-react'
@@ -43,10 +44,13 @@ function Mix({data}){
 }
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
+ const [calendar,view]=useState(false)
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
  const rows=all[index].filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
- return <><div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
+ const switcher=<div className="tools" style={{marginBottom:16,flexWrap:'wrap'}}><button aria-pressed={!calendar} disabled={!calendar} onClick={()=>view(false)}>Account Lists</button><button aria-pressed={calendar} disabled={calendar} onClick={()=>view(true)}>Weekly Follow-Up Calendar</button></div>
+ if(calendar)return <>{switcher}<SalesWeek {...{model,accounts,Outreach}}/></>
+ return <>{switcher}<div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
  <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within three days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  <div className="salesgrid"><article className="card"><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
  <Filters {...{scope,limit,stage,status,rows:all[index]}}/>
