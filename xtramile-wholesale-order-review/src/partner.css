@@ -1,7 +1,7 @@
 body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:var(--bodyfont)}
 .partner{font-size:14px;line-height:1.5;color:var(--ink2);font-variant-numeric:tabular-nums}
 .partner nav,.partner button,.partner .pr{display:flex;align-items:center;gap:9px}
-.partner nav{overflow:auto;gap:22px;border-bottom:1px solid var(--edge);scrollbar-width:thin}
+.partner nav{overflow:auto;justify-content:safe center;gap:clamp(12px,1.25vw,22px);border-bottom:1px solid var(--edge);scrollbar-width:thin}
 .partner button{background:transparent;color:var(--accent2);font:700 13px var(--bodyfont);padding:7px 0}
 .partner nav button{flex:none;color:var(--quiet);border-radius:0;padding:19px 0;border-bottom:3px solid transparent}
 .partner nav [aria-current]{color:var(--ink2);border-color:var(--accent2)}
