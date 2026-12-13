@@ -101,7 +101,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
- const links=[['home','Overview',LayoutDashboard],['orders','My Orders',Truck],['money','Sales & Margins',ChartNoAxesCombined],['picks','For You',Sparkles],['catalog','Shop Beverages',ShoppingBag],['cart','Cart ('+caseCount+')',ShoppingCart],['support','Support & Samples',Headphones],['settings','Account Settings',Settings]]
+ const links=[['home','Overview',LayoutDashboard],['catalog','Shop Beverages',ShoppingBag],['orders','My Orders',Truck],['picks','For You',Sparkles],['money','Sales & Margins',ChartNoAxesCombined],['support','Support & Samples',Headphones],['settings','Account Settings',Settings],['cart','Cart ('+caseCount+')',ShoppingCart]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
