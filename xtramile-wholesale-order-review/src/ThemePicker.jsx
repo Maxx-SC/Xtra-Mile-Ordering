@@ -1,5 +1,5 @@
 import React,{useState,useLayoutEffect} from 'react'
-import {Palette,Check} from 'lucide-react'
+import {Palette} from 'lucide-react'
 import './themes.css'
 const themes=[
  ['original','Original','Manrope + DM Sans','#3478ef','#087f74'],
@@ -11,26 +11,39 @@ const themes=[
  ['graphite','Graphite','Space Grotesk + Inter','#333','#aaa'],
  ['onyx','Onyx','Sora + Inter','#000','#fff']
 ]
+const storageKey='xm.admin.theme.v1'
 function read(){
- const key=new URLSearchParams(location.search).get('theme')
- return themes.find(t=>t[0]===key)||themes[1]
+ let key=new URLSearchParams(location.search).get('theme')
+ const linked=themes.find(t=>t[0]===key)
+ if(linked)return linked
+ try{key=localStorage.getItem(storageKey)}catch{}
+ return themes.find(t=>t[0]===key)||themes[0]
 }
-export default function ThemePicker(){
+export default function ThemePicker({preview=true}){
  const [active,set]=useState(read)
+ const [temporary,warn]=useState(false)
  useLayoutEffect(()=>{
-   document.documentElement.dataset.theme=active[0]
+   const root=document.documentElement
+   root.dataset.theme=active[0]
    const handle=()=>set(read())
    window.addEventListener('popstate',handle)
-   return ()=>window.removeEventListener('popstate',handle)
+   return ()=>{delete root.dataset.theme;window.removeEventListener('popstate',handle)}
  },[active])
- function choose(t){
-   const url=new URL(location.href);url.searchParams.set('theme',t[0])
-   if(t!==active)history.pushState(null,'',url)
-   set(t)
+ function choose(key){
+   const url=new URL(location.href)
+   url.searchParams.set('theme',key)
+   history.replaceState(null,'',url)
+   try{localStorage.setItem(storageKey,key);warn(false)}catch{warn(true)}
+   set(themes.find(t=>t[0]===key))
  }
  return <div className="themebar"><div className="themeinside">
- <span className="themelabel"><Palette size={17}/>Theme preview</span>
- <div role="group" aria-label="Preview theme">{themes.map(t=><button key={t[0]} aria-pressed={t===active} onClick={()=>choose(t)} title={t[2]}><i style={{background:'linear-gradient(130deg,'+t[3]+' 50%,'+t[4]+' 50%)'}}/>{t[1]}{active===t&&<Check size={14}/>}</button>)}</div>
- <small aria-live="polite">{active[2]}</small><strong>Sample data · Read only</strong>
+ {preview&&<strong>Sample data · Read only</strong>}
+ <small aria-live="polite">{temporary?'This tab only':active[2]}</small>
+ <label className="themelabel"><Palette size={16} aria-hidden="true"/>Theme
+ <select value={active[0]} onChange={e=>choose(e.target.value)}>
+ {['Color','Light monochrome','Dark monochrome'].map((name,i)=><optgroup key={name} label={name}>
+ {themes.slice([0,4,6][i],[4,6,8][i]).map(([key,title])=><option key={key} value={key}>{title}</option>)}
+ </optgroup>)}
+ </select></label>
  </div></div>
 }

@@ -4,13 +4,6 @@
 :root[data-theme=midnight]{color-scheme:dark;--page:#10111b;--paper:#1b1d2c;--ink2:#f5f3ff;--quiet:#b4b7d1;--edge:#313548;--bar:#141522;--accent2:#c4aeff;--soft:#30294c;--pop:#a68aff;--viz1:#aa90ff;--viz2:#48d5bc;--viz3:#f19abd;--viz4:#ffd275;--viz5:#757c99;--corner:14px;--headfont:'Space Grotesk',Arial,sans-serif;--bodyfont:Inter,Arial,sans-serif;--good:#60debd;--bad:#ff997f;--depth:0 5px 20px #02021216}
 :root[data-theme=coast]{--page:#edf4fc;--paper:white;--ink2:#10284a;--quiet:#526887;--edge:#d5e1f2;--bar:#1046b6;--accent2:#124ec2;--soft:#e4efff;--pop:#ff977e;--viz1:#215fd8;--viz2:#f16b47;--viz3:#25b5ac;--viz4:#ffbf4b;--viz5:#829dcd;--corner:9px;--headfont:Sora,Arial,sans-serif;--bodyfont:Inter,Arial,sans-serif;--good:#067666;--bad:#b93d22;--depth:0 4px 10px #0d367507}
 .themebar{background:var(--paper);color:var(--ink2);font:600 12px var(--bodyfont);border-bottom:1px solid var(--edge)}
-.themeinside,.themeinside>div,.themeinside button,.themelabel{display:flex;align-items:center;gap:7px}
-.themeinside{max-width:1200px;margin:auto;padding:10px 26px;gap:18px;flex-wrap:wrap}
-.themeinside button{color:var(--quiet);background:transparent;border:1px solid transparent;font-weight:600;border-radius:24px;padding:7px 10px}
-.themeinside button:hover,.themeinside button[aria-pressed=true]{background:var(--soft);border-color:var(--edge);color:var(--accent2)}
-.themeinside i{width:15px;height:15px;flex:none;border-radius:50%}
-.themeinside small,.themeinside strong{color:var(--quiet);font-size:11px}
-.themeinside strong{margin-left:auto}
 html[data-theme]:not([data-theme=original]){--vizhover:var(--soft);--vizgrid:var(--edge)}
 html[data-theme]:not([data-theme=original]) body{background:var(--page);color:var(--ink2);font-family:var(--bodyfont)}
 html[data-theme]:not([data-theme=original]) body header{background:var(--bar);color:white}
@@ -51,11 +44,6 @@ html:is([data-theme=midnight],[data-theme=graphite],[data-theme=onyx]) :is(.mute
 html[data-theme=midnight] .tabs button.active{color:var(--accent2);border-color:var(--accent2)}
 html[data-theme=midnight] .desk input::placeholder{color:var(--quiet)}
 html[data-theme=midnight] .desk [role=alert]{color:var(--bad)}
-@media(max-width:940px){.themeinside{gap:8px;padding:9px 14px}.themeinside small{display:none}}
-@media(max-width:760px){.themeinside>div{order:3;flex-basis:100%;justify-content:space-between;gap:0}.themeinside button{font-size:11px;padding:7px 5px;gap:4px}.themeinside button svg{display:none}.themeinside i{width:11px;height:11px}}
-.themeinside>div{flex-wrap:wrap}
-.themeinside i{box-shadow:inset 0 0 0 1px #8886}
-@media(max-width:1140px){.themeinside>div{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.themeinside button{justify-content:center;padding-inline:1px}}
 html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]){
  --bar:#101010;--pop:#ddd;--page:#fafafa;--paper:white;--ink2:#111;--quiet:#555;--edge:#ddd;--soft:#eee;--accent2:var(--ink2);
  --good:var(--ink2);--bad:var(--ink2);--corner:4px;--depth:none;--headfont:Inter,Arial,sans-serif;--bodyfont:Inter,Arial,sans-serif;
@@ -70,3 +58,13 @@ html[data-theme=onyx]{--page:#000;--bar:#000;--paper:#101010;--edge:#333;--soft:
 html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) :is(.desk .metric,.desk nav,header){filter:grayscale(1)}
 html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) .desk .metric:first-child{background:var(--ink2);color:var(--paper)}
 html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) .desk .metric:first-child *{color:var(--paper)}
+
+.themebar{position:sticky;top:0;z-index:6;height:46px;box-sizing:border-box}
+html[data-theme] .desk nav{top:46px}
+.themeinside,.themelabel{display:flex;align-items:center;gap:9px}
+.themeinside{height:100%;max-width:1200px;padding:0 24px;margin:auto;justify-content:flex-end}
+.themeinside strong{margin-right:auto;font-size:11px}
+.themeinside small{color:var(--quiet);font-size:11px;margin-right:8px}
+.themebar select{width:115px;height:32px;padding:0 8px;border:1px solid var(--edge);border-radius:8px;background:var(--soft);color:var(--ink2);font:inherit;cursor:pointer}
+.themebar select:focus-visible{outline:2px solid var(--accent2)}
+@media(max-width:590px){.themeinside{padding:0 10px}.themeinside small,.themelabel svg{display:none}.themeinside strong{font-size:10px}.themebar select{width:95px}}
