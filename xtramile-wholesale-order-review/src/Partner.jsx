@@ -178,11 +178,18 @@ function PartnerMenu({links,tab,go,demo}){
   {links.filter(([id])=>id==='cart').map(item)}
   <style>{`
    .partner nav.shop-menu{
-    position:fixed;inset:0 0 auto;z-index:7;display:flex;gap:0;overflow:hidden;
+    position:sticky;top:0;z-index:5;display:flex;gap:0;overflow:hidden;
     background:var(--paper);border-bottom:1px solid var(--edge);
-    padding:0 max(0px,calc((100% - 1160px)/2));height:66px;
+    padding:0;height:66px;
    }
-   body:has(.shop-menu:not(.in-preview)) > #root > header{margin-top:66px}
+   /* Let the bar stick within the entire shell, including catalog and checkout. */
+   .partner:has(> nav.shop-menu:not(.in-preview)){display:contents}
+   .partner nav.shop-menu:not(.in-preview){
+    box-shadow:0 0 0 100vw var(--paper);clip-path:inset(0 -100vw);
+   }
+   @media(max-width:850px){
+    .partner nav.shop-menu:not(.in-preview){margin-inline:-16px}
+   }
    .partner nav.shop-menu.in-preview{position:relative;inset:auto;margin:12px 0;border-radius:10px}
    .shop-menu .shop-strip{display:flex;flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
    .shop-menu .shop-strip::-webkit-scrollbar{display:none}
