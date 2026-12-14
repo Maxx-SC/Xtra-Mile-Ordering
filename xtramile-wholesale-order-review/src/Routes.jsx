@@ -14,10 +14,16 @@ export default function Routes({userId}){
    const list=data.orders.slice().sort((a,b)=>a.day.localeCompare(b.day)||String(a.route||'').localeCompare(String(b.route||''))||a.stop-b.stop||String(a.city).localeCompare(String(b.city)))
    const details=new Map()
    for(let i=0;i<list.length;i+=50){
-    const ids=list.slice(i,i+50).map(o=>o.id)
-    const result=await supabase.from('orders').select('id,order_items(product_id,quantity_cases,products(brand,sku,product_name,flavor,units_per_case))').in('id',ids)
+    const group=list.slice(i,i+50),ids=[...new Set(group.map(o=>o.id.split(':')[0]))]
+    const result=await supabase.from('orders').select('id,xm_order_stops(stops),order_items(product_id,quantity_cases,products(brand,sku,product_name,flavor,units_per_case))').in('id',ids)
     if(result.error)break
-    for(const row of result.data)details.set(row.id,row.order_items)
+    for(const stop of group){
+     const [id,index]=stop.id.split(':')
+     const row=result.data.find(r=>r.id===id)
+     if(!row)continue
+     const qty=row.xm_order_stops?.stops?.[Number(index)-1]?.qty
+     details.set(stop.id,index?row.order_items.filter(l=>qty?.[l.product_id]).map(l=>({...l,quantity_cases:qty[l.product_id]})):row.order_items)
+    }
    }
    saveItems(details)
    set(list);date(list.some(o=>o.day===day)?day:list[0]?.day||'');omit([]);link('https://docs.google.com/spreadsheets/d/'+data.sheet+'/edit')
@@ -59,6 +65,7 @@ export default function Routes({userId}){
  {!busy&&<LoadList userId={userId} routeDate={day} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
  {rows.map((o,i)=><div className="row" key={o.id} style={{padding:'16px 0',borderTop:'1px solid var(--edge)',flexWrap:'wrap'}}><div><label><input style={{width:'auto'}} type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(skip.includes(o.id)?skip.filter(x=>x!==o.id):[...skip,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
  <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')} · {o.cases} cases · Order #{o.id.slice(0,8)}</p>
+ {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
  {ready(o)?<a target="_blank" rel="noreferrer" href={'https://app.squareup.com/dashboard/invoices/'+o.invoice}>Square Draft #{o.number} ↗</a>:'Blocked · Check address, quantity and Square draft'}</div>
  <div className="tools"><button disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div></div>)}
  <button disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>

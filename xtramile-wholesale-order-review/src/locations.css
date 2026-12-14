@@ -1,0 +1,20 @@
+.partner .xm-book{max-width:820px;margin:20px auto}
+.xm-address,.xm-split label,.xm-dest label{display:flex;align-items:center;gap:12px;justify-content:space-between;overflow-wrap:anywhere}
+.xm-address{flex-wrap:wrap;padding:10px 0}
+.xm-address button,.xm-dest button{font-weight:700;color:var(--accent2);padding:8px}
+.xm-book .xm-address,.xm-product,.xm-manifest>div{border-top:1px solid var(--edge);padding:14px 0}
+.xm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:14px}
+.xm-fields input,.xm-split input{font-size:16px;width:100%;margin-top:5px}
+.xm-dest,.xm-split:not(:empty){background:var(--soft);border-radius:14px;padding:10px 16px;font-size:14px;margin:12px 0}
+.xm-dest label{justify-content:flex-start;cursor:pointer;padding:8px 0}
+.xm-dest input{width:19px;height:19px;flex:none;accent-color:var(--accent2)}
+.xm-split label{padding:6px 0}
+.xm-split input{width:80px;flex:none;text-align:center}
+.xm-split small{display:block}
+.xm-split [role=alert]{font-weight:700}
+.xm-manifest{font-size:14px;overflow-wrap:anywhere;line-height:1.6}
+.partner .xm-fields input{width:100%;min-width:0}
+.partner .xm-dest input[type=checkbox]{width:19px;height:19px;padding:0;margin:0;flex:0 0 19px}
+.partner .xm-dest label{display:flex;align-items:center;gap:12px}
+.partner .xm-book .xm-address>div{min-width:0}
+.xm-book h2{margin:8px 0}

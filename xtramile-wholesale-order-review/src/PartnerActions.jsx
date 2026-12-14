@@ -1,14 +1,8 @@
 import React,{useState,useRef} from 'react'
-import {RotateCcw,Truck,MapPin,ChartNoAxesCombined,ShoppingBag,ArrowRight} from 'lucide-react'
+import {RotateCcw,Truck,ChartNoAxesCombined,ShoppingBag} from 'lucide-react'
 import {route,displayDate,deliveryLabel,canEdit,lastOrder,squareLink,isLocal} from './partnerFlow.js'
 import {supabase} from './main.jsx'
 import './partnerActions.css'
-
-export function ShipTo({profile,change}){
- const address=[profile.delivery_address,profile.city,profile.state,profile.zip_code].filter(Boolean).join(', ')
- return <div className="xm-ship"><MapPin size={17}/><span><b>Ship to · {profile.business_name}</b><br/>{address||'Add your delivery address'}</span>
- <button type="button" onClick={change}>Account settings</button></div>
-}
 
 export function OrderHelp({o,tickets,demo,now,editOnly=false}){
  const [kind,choose]=useState(''),[message,say]=useState(''),[saving,lock]=useState(false)
@@ -58,20 +52,14 @@ export function QuickStart({profile,own,go,reorder,now,tickets,demo,loading,fail
  const n=last?.order_items.reduce((s,l)=>s+Number(l.quantity_cases),0)
  return <>
  <div className="xm-quick">
- <article className="pc xm-repeat">
- <h3><RotateCcw size={19}/> Reorder Last Order</h3>
- <ShipTo profile={profile} change={()=>go('settings')}/>
- {last?<><p>#{last.id.slice(0,8)} · {n} {n===1?'case':'cases'} · {last.order_items.length} {last.order_items.length===1?'item':'items'}</p>
- <button className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking prices…':'Review & edit cart'} <ArrowRight size={18}/></button>
- </>:<><p>{failed?'Order history unavailable. Refresh My Orders.':loading?'Checking your orders…':'Your first order will appear here for easy reordering.'}</p>
- <button className="action" onClick={()=>go('catalog')}><ShoppingBag size={18}/>Shop Beverages</button></>}
- </article>
- <article className="pc xm-next"><h3><Truck size={20}/> Next Delivery</h3>
+ {last&&<div className="xm-reorder"><button className="action" disabled={loading} onClick={()=>reorder(last)}><RotateCcw size={16}/>{loading?'Checking prices…':'Reorder Last Order'}</button><span>{n} {n===1?'case':'cases'} · #{last.id.slice(0,8)}</span></div>}
+ {failed&&<p>Order history unavailable. Refresh My Orders.</p>}
+  <article className="pc xm-next"><h3><Truck size={20}/> Next Delivery</h3>
  {upcoming.slice(0,2).map(o=><div className="xm-scheduled" key={o.id}><strong>{deliveryLabel(o)}</strong> · #{o.id.slice(0,8)}<OrderHelp {...{o,tickets,demo,now}} editOnly/></div>)}
  {isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Next route for new requests · Subject to confirmation</small></>:<p>Ask Customer Support for the next route to your location.</p>}
  <p>Order by <b>{displayDate(r.cutoff)} · 6 PM ET</b></p>
  <button onClick={()=>go('orders')}>View My Orders →</button>
  </article></div>
- <div className="pr xm-shortcuts">{last&&<button onClick={()=>go('catalog')}><ShoppingBag size={17}/>Shop Beverages</button>}<button onClick={()=>go('money')}><ChartNoAxesCombined size={17}/>Sales &amp; Margins ↗</button></div>
+ <div className="pr xm-shortcuts"><button onClick={()=>go('catalog')}><ShoppingBag size={17}/>Shop Beverages</button><button onClick={()=>go('money')}><ChartNoAxesCombined size={17}/>Sales &amp; Margins ↗</button></div>
  </>
 }

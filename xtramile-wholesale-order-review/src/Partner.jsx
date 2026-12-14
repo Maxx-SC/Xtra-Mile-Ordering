@@ -1,4 +1,5 @@
-import {QuickStart,OrderHelp,Invoice,ShipTo} from './PartnerActions.jsx'
+import {Destinations,Manifest} from './Locations.jsx'
+import {QuickStart,OrderHelp,Invoice} from './PartnerActions.jsx'
 import {deliveryLabel} from './partnerFlow.js'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
@@ -83,7 +84,7 @@ function PurchaseCharts({rows}){
  {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
  </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
 }
-export default function Partner({reorder,loading,failed,settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
+export default function Partner({plan,reorder,loading,failed,settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const tickets=useTickets(demo)
  const [now,setNow]=useState(()=>new Date())
  React.useEffect(()=>{
@@ -119,10 +120,10 @@ export default function Partner({reorder,loading,failed,settings,profile,product
  <p>Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
  {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
  <p><Truck size={16}/> {deliveryLabel(o)}</p>
- <Invoice o={o}/><OrderHelp {...{o,tickets,demo,now}}/></article>}
+ <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/><OrderHelp {...{o,tickets,demo,now}}/></article>}
  return <section className="partner">
  <PartnerMenu {...{links,tab,go,demo}}/>
- {['catalog','cart'].includes(tab)&&<ShipTo profile={profile} change={()=>go('settings')}/>}
+ {['catalog','cart'].includes(tab)&&<Destinations plan={plan} settings={()=>go('settings')}/>}
  {tab==='settings'&&settings}
  {(tab==='support'||tab==='samples')&&<Support key={tab} sample={tab==='samples'} preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>

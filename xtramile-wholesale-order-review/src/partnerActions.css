@@ -27,3 +27,10 @@
  .xm-ship{font-size:13px}
  .partner .xm-repeat .xm-ship button{display:none}
 }
+.partner .xm-quick{display:flex;flex-direction:column;gap:10px}
+.partner .xm-reorder{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+.partner .xm-reorder .action{display:flex;align-items:center;gap:8px;font-size:14px;min-height:38px;padding:8px 14px;border-radius:10px}
+.partner .xm-next{display:flex;gap:8px 22px;align-items:center;flex-wrap:wrap}
+.partner .xm-next h3,.partner .xm-next p{margin:0}
+.partner .xm-next small{flex:1 1 160px}
+@media(max-width:760px){.partner .xm-next{display:grid;grid-template-columns:1fr}.xm-reorder span{font-size:12px}}

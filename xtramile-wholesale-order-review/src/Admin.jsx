@@ -1,3 +1,4 @@
+import {Manifest} from './Locations.jsx'
 import LoadList from './LoadList.jsx'
 import Workspace from './Workspace.jsx'
 import React,{useState} from 'react'
@@ -74,7 +75,7 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
     {notice&&<p role="status">{notice}</p>}
     <div className="order-list">{shown.map(o=><article key={o.id} className="order-card">
       <div><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
-      <details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
+      <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
       <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {o.square_invoice_status||'No invoice status'}</b>
@@ -87,7 +88,7 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
         <button className="outline" disabled={busy||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
       </div>
       <div className="order-actions">
-       {filter!=='Archived'&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
+       {filter!=='Archived'&&!o.xm_order_stops&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
