@@ -1,6 +1,6 @@
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {Menu,ChevronDown,Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -180,6 +180,14 @@ function PartnerMenu({links,tab,go,demo}){
   </button>
  }
  return <nav aria-label="Partner sections" className={'shop-menu'+(demo?' in-preview':'')}>
+  <label className="shop-dropdown">
+   <Menu size={18} aria-hidden="true"/>
+   <select aria-label="Partner menu" value={tab==='cart'?'':tab} onChange={e=>go(e.target.value)}>
+    <option value="" disabled>Menu</option>
+    {links.filter(([id])=>id!=='cart').map(([id,title])=><option key={id} value={id}>{title}</option>)}
+   </select>
+   <ChevronDown size={17} aria-hidden="true"/>
+  </label>
   <div className="shop-strip" ref={strip}>{links.filter(([id])=>id!=='cart').map(item)}</div>
   {links.filter(([id])=>id==='cart').map(item)}
   <style>{`
@@ -209,6 +217,24 @@ function PartnerMenu({links,tab,go,demo}){
    .partner nav.shop-menu button:hover{background:var(--soft);color:var(--ink2)}
    .partner nav.shop-menu button[aria-current]{background:var(--soft);color:var(--accent2);border-bottom-color:currentColor}
    .partner nav.shop-menu button:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+   .shop-menu .shop-dropdown{display:none}
+   @media(max-width:760px){
+    .partner nav.shop-menu{height:56px}
+    .shop-menu .shop-strip{display:none}
+    .shop-menu .shop-dropdown{
+     display:flex;align-items:center;position:relative;min-width:0;flex:1;
+     color:var(--ink2);gap:0;
+    }
+    .shop-menu .shop-dropdown svg{position:absolute;left:15px;pointer-events:none}
+    .shop-menu .shop-dropdown svg:last-child{left:auto;right:12px}
+    .partner nav.shop-menu .shop-dropdown select{
+     appearance:none;display:block;width:100%;min-width:0;height:55px;
+     font:600 16px var(--bodyfont);padding:0 34px 0 44px;cursor:pointer;
+     text-overflow:ellipsis;color:var(--ink2);background:var(--paper);border:0;border-radius:0;
+    }
+    .shop-menu .shop-dropdown select:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+    .partner nav.shop-menu > button{height:55px;flex-direction:row;padding:3px 12px 0;gap:6px}
+   }
   `}</style>
  </nav>
 }
