@@ -34,7 +34,7 @@ export function useStock(list){
 
 export function Stock({stock,id}){
  const count=stock&&stock.get(id)
- if(count==null||stock===false)return <small>{stock===false?'Unavailable':stock===null?'Loadingâ€¦':'Untracked'}</small>
+ if(count==null||stock===false)return <small>{stock===false?'Unavailable':stock===null?'Loading…':'Untracked'}</small>
  return <div className="xm-count" data-empty={count<=0}>
    <strong>{count<0?Math.abs(count)+' short':count===0?'Out of stock':count+' '+(count===1?'case':'cases')}</strong>
    <small>{count<=0?'0 available':'Available'}</small>
