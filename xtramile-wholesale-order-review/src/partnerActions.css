@@ -1,0 +1,29 @@
+.partner .xm-quick{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.xm-quick h3,.xm-ship,.xm-ship button{display:flex;align-items:center;gap:10px}
+.xm-quick h3{margin:0 0 12px;font-size:21px}
+.partner .xm-repeat{background:linear-gradient(125deg,var(--soft),var(--paper));display:flex;flex-direction:column}
+.partner .xm-repeat .action{margin-top:auto;justify-content:center;min-height:48px;font-size:16px}
+.xm-ship{background:var(--soft);padding:12px 14px;border-radius:10px;color:var(--ink2);font-size:14px;line-height:1.5;flex-wrap:wrap;overflow-wrap:anywhere}
+.xm-ship span{flex:1 1 185px}
+.xm-ship button,.xm-bill a,.xm-review button{color:var(--accent2);font-weight:700;font-size:13px}
+.xm-repeat .xm-ship{background:transparent;padding:0}
+.xm-next p,.xm-repeat p{margin:10px 0}
+.xm-days{font:700 18px var(--headfont)}
+.xm-scheduled,.xm-bill,.xm-review{background:var(--soft);padding:12px;border-radius:10px;margin:10px 0;color:var(--ink2)}
+.xm-review li{margin:5px 0}
+.xm-review label{display:flex;align-items:center}
+.xm-review input{width:18px;height:18px;flex:none}
+.xm-shortcuts{margin:10px 0 18px}
+.xm-help-order form{margin:8px 0;gap:6px}
+.xm-help-order textarea{font-size:16px}
+.xm-help-order .pr{gap:8px 14px;justify-content:flex-start}
+.xm-bill a{display:inline-block;padding-top:6px}
+.partner .xm-shortcuts button,.partner .xm-help-order button{min-height:42px}
+@media(max-width:760px){
+ .partner .xm-quick{grid-template-columns:minmax(0,1fr);gap:12px}
+ .partner .xm-quick .pc{padding:16px}
+ .partner .xm-quick h3{font-size:19px}
+ .partner .xm-quick .xm-days{font-size:17px}
+ .xm-ship{font-size:13px}
+ .partner .xm-repeat .xm-ship button{display:none}
+}

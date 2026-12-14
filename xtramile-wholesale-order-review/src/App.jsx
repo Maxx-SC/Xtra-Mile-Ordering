@@ -1,3 +1,4 @@
+import {rebuild,route,isLocal} from './partnerFlow.js'
 import PortalEntry from './PortalEntry.jsx'
 import {rememberLogin} from './loginStorage.js'
 import DeliveryCalendar,{deliveryDay} from './DeliveryCalendar.jsx'
@@ -75,9 +76,24 @@ export default function App(){
  const [recover,recovering]=useState(false)
  const checkoutLock=useRef(false), requestRef=useRef(null);
  const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[admin,setAdmin]=useState(false),[products,setProducts]=useState([]),[prices,setPrices]=useState([]),[orders,setOrders]=useState([]),[customers,setCustomers]=useState([]);
+ const [matrix,setMatrix]=useState(null),[source,setSource]=useState(null),[accepted,accept]=useState(null)
+ const [preparing,prepare]=useState(false),[historyState,historyStatus]=useState('loading')
+ const activeUser=useRef(null)
+ activeUser.current=session?.user?.id
+ const accountRates=matrix?.account===profile?.id?matrix?.prices:null
+ async function rates(account){
+  const {data,error}=await supabase.rpc('xm_partner_case_prices')
+  if(error||!data?.prices||data.account!==account)throw Error('Could not verify account pricing. Please refresh before submitting.')
+  setMatrix(data)
+  return data.prices
+ }
+ useEffect(()=>{
+  if(admin||profile?.approval_status!=='approved')return
+  rates(profile.id).catch(e=>setError(e.message))
+ },[profile?.id,profile?.approval_status,admin])
  const [authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[details,setDetails]=useState({state:'SC'}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[brand,setBrand]=useState('All brands'),[cart,setCart]=useState({}),[tab,setTab]=useState('home'),[date,setDate]=useState(''),[notes,setNotes]=useState('');
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovering(true);if(s)setPassword('');if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){setTimeout(()=>supabase.auth.getSession().then(({data})=>setSession(data.session)),0)}else setSession(s)});return()=>subscription.unsubscribe()},[]);
- useEffect(()=>{setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
+ useEffect(()=>{setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
  useEffect(()=>{
   if(!profile?.id||admin||profile.approval_status!=='approved')return
   const sync=()=>{if(!document.hidden)loadOrders(profile.id)}
@@ -86,11 +102,12 @@ export default function App(){
   return ()=>{window.clearInterval(timer);window.removeEventListener('focus',sync)}
  },[profile?.id,admin,profile?.approval_status])
  async function loadIdentity(uid){const [{data:p,error:e},{data:a}]=await Promise.all([supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at').eq('user_id',uid).maybeSingle(),supabase.rpc('is_admin')]);if(e)setError(e.message);setProfile(retailerProfile(p));setAdmin(a===true);if(a===true)await Promise.all([loadAdmin(),loadCatalog()]);else if(p?.approval_status==='approved')await Promise.all([loadCatalog(),loadOrders(p.id)])}
- async function loadCatalog(){const [{data:p,error:e},{data:t,error:te}]=await Promise.all([supabase.from('products').select('id,sku,brand,product_name,flavor,strength_mg,units_per_case,active,image_url,description,created_at,updated_at').eq('active',true).order('brand').order('product_name'),supabase.from('pricing_tiers').select('product_id,tier_number,min_cases,max_cases,price_per_case')]);if(e||te)setError(e?.message||te?.message);setProducts(p||[]);setPrices(t||[])}
+ async function loadCatalog(){const [{data:p,error:e},{data:t,error:te}]=await Promise.all([supabase.from('products').select('id,sku,brand,product_name,flavor,strength_mg,units_per_case,active,image_url,description,created_at,updated_at').eq('active',true).order('brand').order('product_name'),supabase.from('pricing_tiers').select('product_id,tier_number,min_cases,max_cases,price_per_case')]);if(e||te)setError(e?.message||te?.message);setProducts(p||[]);setPrices(t||[]);return e||te?null:p}
  async function loadOrders(account=profile?.id){
   if(!account)return
-  try{setOrders(await lifetimeOrders(supabase,account))}
-  catch(e){setOrders([]);setError(e.message)}
+  const uid=activeUser.current
+  try{const rows=await lifetimeOrders(supabase,account);if(uid===activeUser.current){setOrders(rows);historyStatus('ready')}}
+  catch(e){if(uid===activeUser.current){setOrders([]);historyStatus('failed');setError(e.message)}}
  }
  async function loadAdmin(){
    setError('')
@@ -209,21 +226,65 @@ export default function App(){
  const brandTotals=Object.fromEntries([...new Set(selected.map(p=>p.brand))].map(b=>[b,selected.filter(p=>p.brand===b).reduce((s,p)=>s+p.quantity,0)]));
  const quote=Object.values(brandTotals).some(n=>n>15);
  const tierFor=p=>brandTotals[p.brand]<=5?1:brandTotals[p.brand]<=10?2:brandTotals[p.brand]<=15?3:null;
- const priceFor=(p,tier)=>prices.find(t=>t.product_id===p.id&&t.tier_number===tier)?.price_per_case;
- const total=selected.reduce((s,p)=>s+p.quantity*Number(priceFor(p,tierFor(p))||0),0);
- const complete=selected.every(p=>priceFor(p,tierFor(p))!=null);
+ const standard=(p,tier)=>prices.find(t=>t.product_id===p.id&&t.tier_number===tier)?.price_per_case;
+ const priceFor=(p,tier,n=[0,1,6,11][tier])=>admin?standard(p,tier):accountRates?.[p.id]?.[n-1]
+ const currentPrice=p=>priceFor(p,tierFor(p),brandTotals[p.brand])
+ const priceBand=(p,t)=>{
+  if(admin)return standard(p,t)==null?'—':money(standard(p,t))
+  const a=accountRates?.[p.id]?.slice((t-1)*5,t*5)
+  if(!a||a.some(v=>v==null))return '—'
+  const lo=Math.min(...a),hi=Math.max(...a)
+  return money(lo)+(lo===hi?'':'–'+money(hi))
+ }
+ async function reorder(o){
+  const buyer=admin?sample:profile
+  if(preparing||busy||o.customer_id!==buyer.id)return
+  if((caseCount||date||notes)&&!window.confirm('Replace the current cart, delivery request and notes with a fresh cart from this order?'))return
+  const uid=activeUser.current
+  prepare(true);setError('');setNotice('')
+  try{
+   const latest=admin?products:await loadCatalog()
+   if(!latest)throw Error('Unable to refresh the catalog. Your cart was not replaced.')
+   if(!admin)await rates(buyer.id)
+   if(uid!==activeUser.current)return
+   const {cart:next,flags}=rebuild(o,latest)
+   setSource({order:o,flags});accept(null);setCart(next);setDate('');setNotes('');setTab('cart');window.scrollTo(0,0)
+  }catch(e){setError(e.message);window.scrollTo(0,0)}finally{prepare(false)}
+ }
+ const total=selected.reduce((s,p)=>s+p.quantity*Number(currentPrice(p)||0),0);
+ const complete=selected.every(p=>currentPrice(p)!=null);
  const caseCount=selected.reduce((s,p)=>s+p.quantity,0);
  const estimate=quote?'Custom quote':complete?money(total):'Pricing unavailable';
- const linePrice=p=>quote?'Pending quote':priceFor(p,tierFor(p))!=null?money(priceFor(p,tierFor(p))):'Unavailable';
- const lineTotal=p=>quote?'Pending quote':priceFor(p,tierFor(p))!=null?money(p.quantity*Number(priceFor(p,tierFor(p)))):'Unavailable';
- async function checkout(){if(admin||checkoutLock.current||!selected.length)return;setError('');setNotice('');if(date&&!deliveryDay(date)){setError('Choose a current or upcoming Wednesday or Thursday, or clear the delivery date.');return}if(!quote&&!complete){setError('One or more products are missing pricing.');return}checkoutLock.current=true;setBusy(true);try{const payload={p_items:selected.map(p=>({product_id:p.id,quantity_cases:p.quantity})).sort((a,b)=>a.product_id.localeCompare(b.product_id)),p_requested_delivery_date:date||null,p_customer_notes:notes||null};const fingerprint=JSON.stringify([session.user.id,payload]);const storageKey='xm-checkout:'+session.user.id;let previous=requestRef.current;try{previous=previous||JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}if(previous&&previous.fingerprint!==fingerprint)throw Error('An earlier submission has an uncertain outcome. Check My orders and restore the original cart, date and notes before retrying.');if(!previous){previous={fingerprint,id:crypto.randomUUID()};requestRef.current=previous;try{sessionStorage.setItem(storageKey,JSON.stringify(previous))}catch{}}const {data,error:e}=await supabase.rpc('place_wholesale_order',{...payload,p_checkout_request_id:previous.id});if(e)throw e;if(!data?.order_id)throw Error('Order response missing ID. Retry the same order.');requestRef.current=null;try{sessionStorage.removeItem(storageKey)}catch{}setCart({});setDate('');setNotes('');setNotice(`Order ${data.order_id} submitted successfully${data.requires_quote?' for a custom quote':` — confirmed subtotal ${money(data.subtotal)}`}.`);await loadOrders();setTab('orders')}catch(e){setError(e.message)}finally{checkoutLock.current=false;setBusy(false)}}
+ const linePrice=p=>quote?'Pending quote':currentPrice(p)!=null?money(currentPrice(p)):'Unavailable';
+ const lineTotal=p=>quote?'Pending quote':currentPrice(p)!=null?money(p.quantity*Number(currentPrice(p))):'Unavailable';
+ const changes=source?[...source.flags]:[]
+ if(source){
+  if(quote)changes.push('Over 15 cases of one brand. Your order requires a custom quote.')
+  if(['new','pending','scheduled','confirmed'].includes(source.order.order_status))changes.push('The original order is still open. Submitting creates another order. To change the first one, use My Orders.')
+  for(const p of selected){
+   const old=source.order.order_items.find(l=>l.product_id===p.id)
+   if(!old||quote)continue
+   const was=old.unit_price??(old.line_total==null?null:Number(old.line_total)/old.quantity_cases)
+   if(was==null)changes.push(orderLabel(p)+': no prior price to compare.')
+   else if(Number(was)!==Number(currentPrice(p)))changes.push(orderLabel(p)+': '+money(was)+' → '+linePrice(p)+' per case.')
+  }
+ }
+ const changeKey=JSON.stringify(changes)
+ const reviewNeeded=changes.length>0&&accepted!==changeKey
+ async function checkout(){if(admin||checkoutLock.current||!selected.length)return;setError('');setNotice('');if(reviewNeeded)return;if(date&&(!deliveryDay(date)||(isLocal(profile)&&date<route().wed))){setError('That delivery window has closed. Choose another Wednesday or Thursday.');window.scrollTo(0,0);return}if(!quote&&!complete){setError('One or more products are missing pricing.');return}checkoutLock.current=true;setBusy(true);try{
+ const fresh=await rates(profile.id)
+ if(selected.some(p=>!fresh[p.id]))throw Error('An item is no longer available. Remove it or refresh the catalog.')
+ if(!quote&&selected.some(p=>fresh[p.id][brandTotals[p.brand]-1]!==currentPrice(p))){
+  accept(null);throw Error('Pricing has changed. Review the updated cart before submitting again.')
+ }
+ const payload={p_items:selected.map(p=>({product_id:p.id,quantity_cases:p.quantity})).sort((a,b)=>a.product_id.localeCompare(b.product_id)),p_requested_delivery_date:date||null,p_customer_notes:notes||null};const fingerprint=JSON.stringify([session.user.id,payload]);const storageKey='xm-checkout:'+session.user.id;let previous=requestRef.current;try{previous=previous||JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}if(previous&&previous.fingerprint!==fingerprint)throw Error('An earlier submission has an uncertain outcome. Check My orders and restore the original cart, date and notes before retrying.');if(!previous){previous={fingerprint,id:crypto.randomUUID()};requestRef.current=previous;try{sessionStorage.setItem(storageKey,JSON.stringify(previous))}catch{}}const {data,error:e}=await supabase.rpc('place_wholesale_order',{...payload,p_checkout_request_id:previous.id});if(e)throw e;if(!data?.order_id)throw Error('Order response missing ID. Retry the same order.');requestRef.current=null;try{sessionStorage.removeItem(storageKey)}catch{}setSource(null);accept(null);setCart({});setDate('');setNotes('');setNotice(`Order ${data.order_id} submitted successfully${data.requires_quote?' for a custom quote':` — confirmed subtotal ${money(data.subtotal)}`}.`);await loadOrders();setTab('orders')}catch(e){setError(e.message);window.scrollTo(0,0)}finally{checkoutLock.current=false;setBusy(false)}}
  const setQty=(id,n)=>setCart(old=>({...old,[id]:Math.max(0,Math.min(999,Number(n)||0))}));
  function quantityBreaks(){
   return <div aria-live="polite">{Object.entries(brandTotals).map(([b,n])=>{
    const items=selected.filter(p=>p.brand===b)
    const tier=tierFor(items[0])
    function rates(t){
-    const amounts=items.map(p=>priceFor(p,t))
+    const amounts=items.map(p=>t===tier?currentPrice(p):priceFor(p,t))
     if(amounts.some(a=>a==null))return null
     return [...new Set(amounts.map(Number))].sort((a,b)=>a-b)
    }
@@ -248,7 +309,7 @@ export default function App(){
    return {id:'sample-'+(i+1),customer_id:sample.id,order_status:'delivered',created_at,confirmed_delivery_date:created_at.slice(0,10),subtotal,
     order_items:[{product_id:p.id,quantity_cases:i+1,line_total:subtotal}]}
   }):orders
-  return <><Partner key={viewer.id} profile={viewer} orders={history} demo={admin}
+  return <><Partner reorder={reorder} loading={preparing||(!admin&&historyState==='loading')} failed={!admin&&historyState==='failed'} key={viewer.id} profile={viewer} orders={history} demo={admin}
     settings={<SettingsForm preview={admin} profile={viewer} email={admin?viewer.email:session.user.email} onSaved={admin?setSample:setProfile}/>}
     {...{products,priceFor,tab,setTab,caseCount,cart,setQty}} loadOrders={()=>{if(!admin)loadOrders()}}/>
   {tab==='catalog'?<><div className="section-head"><h2>Our Portfolio</h2><span className="muted">{countLabel(shown.length,'product')}</span></div><div className="filters"><input aria-label="Search beverages" placeholder="Search beverages, flavors or SKUs" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Search by Brand" value={brand} onChange={e=>setBrand(e.target.value)}>{brands.map(b=><option key={b}>{b}</option>)}</select></div><div className="catalog-layout"><div style={{minWidth:0}}>
@@ -256,10 +317,16 @@ export default function App(){
    const group=shown.filter(p=>p.brand===b)
    return <section key={b} style={{marginBottom:30}}>
    {brand==='All brands'&&<h3 style={{display:'flex',alignItems:'center',gap:14,margin:'0 0 14px',fontSize:19}}>{b}<span style={{flex:1,borderTop:'1px solid var(--edge)'}}/><small className="muted" style={{fontSize:12}}>{countLabel(group.length,'product')}</small></h3>}
-   <div className="product-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))'}}>{group.map(p=><article className="product" key={p.id}><div className="product-image"><CanLabel product={p} alt={orderLabel(p)}/></div><div className="product-info"><div className="eyebrow">{p.brand}</div><h3>{p.product_name}</h3><p className="muted">{p.flavor||' '} {p.strength_mg!=null?`· ${p.strength_mg} mg`:''}</p><p className="muted small">{p.units_per_case} units/case · {p.sku}</p>{p.description?.trim() && <details open className="tasting-note"><summary>Description</summary><p>{p.description}</p></details>}<div className="price-row">{[1,2,3].map(t=><div key={t}><small>{["1–5 cases","6–10 cases","11–15 cases"][t-1]}</small><strong>{priceFor(p,t)!=null?money(priceFor(p,t)):'—'}</strong></div>)}</div><div className="quantity"><span>Cases</span><button aria-label="Remove case" onClick={()=>setQty(p.id,(cart[p.id]||0)-1)}>−</button><strong>{cart[p.id]||0}</strong><button aria-label="Add case" onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}>+</button></div></div></article>)}</div></section>
+   <div className="product-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))'}}>{group.map(p=><article className="product" key={p.id}><div className="product-image"><CanLabel product={p} alt={orderLabel(p)}/></div><div className="product-info"><div className="eyebrow">{p.brand}</div><h3>{p.product_name}</h3><p className="muted">{p.flavor||' '} {p.strength_mg!=null?`· ${p.strength_mg} mg`:''}</p><p className="muted small">{p.units_per_case} units/case · {p.sku}</p>{p.description?.trim() && <details open className="tasting-note"><summary>Description</summary><p>{p.description}</p></details>}<div className="price-row">{[1,2,3].map(t=><div key={t}><small>{["1–5 cases","6–10 cases","11–15 cases"][t-1]}</small><strong>{priceBand(p,t)}</strong></div>)}</div><div className="quantity"><span>Cases</span><button aria-label="Remove case" onClick={()=>setQty(p.id,(cart[p.id]||0)-1)}>−</button><strong>{cart[p.id]||0}</strong><button aria-label="Add case" onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}>+</button></div></div></article>)}</div></section>
   })}
   {!shown.length&&<p>No beverages match this search.</p>}
-  </div><aside className="panel live-summary" style={{maxHeight:'calc(100dvh - 90px)',overflowY:'auto'}}><h3>Your Order</h3><p className="muted">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</p>{quantityBreaks()}{selected.length===0?<p className="muted">Add beverages to start your order.</p>:<div className="mini-lines">{selected.map(p=><div className="mini-line" key={p.id}><div><strong>{orderLabel(p)}</strong><small>{p.brand} · {countLabel(p.quantity,'case')} × {linePrice(p)}</small></div><strong>{lineTotal(p)}</strong></div>)}</div>}<div className="summary-total" aria-live="polite"><span>Estimated subtotal</span><strong>{estimate}</strong></div><p className="muted small">Standard tier pricing. Account discounts are calculated at submission.</p><button className="primary" disabled={!caseCount} onClick={()=>setTab('cart')}>Review order →</button></aside></div>{caseCount>0&&<div className="sticky-cart"><div><small>{countLabel(caseCount,'case')} selected</small><strong aria-live="polite">{estimate}</strong></div><button className="primary" onClick={()=>setTab('cart')}>Review order →</button></div>}</>:tab==='cart'?<><div className="section-head"><h2>Review Your Order</h2></div>{selected.length===0?<div className="panel"><p>Your cart is empty.</p><button onClick={()=>setTab('catalog')}>Browse beverages</button></div>:<div className="checkout-layout"><div className="panel"><h3 className="review-heading">Itemized Order</h3><div className="itemized-wrap"><table className="itemized"><thead><tr><th>Product</th><th>Cases</th><th>Price / case</th><th>Line total</th></tr></thead><tbody>{selected.map(p=><tr key={p.id}><td><strong>{orderLabel(p)}</strong><small>{p.brand} · {p.sku}</small><small>{quote?'Custom quote':`Tier ${tierFor(p)}`}</small></td><td><div className="cart-actions"><button aria-label={`Remove case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity-1)}>−</button><strong>{p.quantity}</strong><button aria-label={`Add case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity+1)}>+</button></div></td><td>{linePrice(p)}</td><td><strong>{lineTotal(p)}</strong></td></tr>)}</tbody><tfoot><tr><th colSpan="2">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</th><th>Subtotal</th><th>{estimate}</th></tr></tfoot></table></div><button className="text-link continue-shopping" onClick={()=>setTab('catalog')}>← Continue shopping</button><DeliveryCalendar value={date} onChange={setDate}/><label>Order notes<textarea rows="3" maxLength="2000" value={notes} onChange={e=>setNotes(e.target.value)}/></label></div><div className="panel summary"><h3>Order Summary</h3>{quantityBreaks()}<div className="summary-total"><span>{quote?'Custom quote required':'Estimated standard subtotal'}</span><strong>{quote?'Pending quote':complete?money(total):'Pricing unavailable'}</strong></div><p className="muted small">Negotiated account pricing is calculated by the server at submission; the estimate may differ.</p><p className="muted small">Wednesday & Thursday Charleston routes. Order by Tuesday at 6 PM for the upcoming route, subject to confirmation. Other SC metropolitan areas: bi-monthly routes.</p><button className="primary" disabled={admin||busy||(!quote&&!complete)} onClick={checkout}>{admin?'Preview only · Checkout disabled':busy?'Submitting…':quote?'Request custom quote':'Submit wholesale order'}</button></div></div>}</>:null}</>
+  </div><aside className="panel live-summary" style={{maxHeight:'calc(100dvh - 90px)',overflowY:'auto'}}><h3>Your Order</h3><p className="muted">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</p>{quantityBreaks()}{selected.length===0?<p className="muted">Add beverages to start your order.</p>:<div className="mini-lines">{selected.map(p=><div className="mini-line" key={p.id}><div><strong>{orderLabel(p)}</strong><small>{p.brand} · {countLabel(p.quantity,'case')} × {linePrice(p)}</small></div><strong>{lineTotal(p)}</strong></div>)}</div>}<div className="summary-total" aria-live="polite"><span>Estimated subtotal</span><strong>{estimate}</strong></div><p className="muted small">Current account prices by brand quantity.</p><button className="primary" disabled={!caseCount} onClick={()=>{setTab('cart');window.scrollTo(0,0)}}>Review order →</button></aside></div>{caseCount>0&&<div className="sticky-cart"><div><small>{countLabel(caseCount,'case')} selected</small><strong aria-live="polite">{estimate}</strong></div><button className="primary" onClick={()=>{setTab('cart');window.scrollTo(0,0)}}>Review order →</button></div>}</>:tab==='cart'?<><div className="section-head"><h2>Review Your Order</h2></div>
+ {source&&<div className="xm-review" role="status"><strong>Reordering #{source.order.id.slice(0,8)}</strong>
+ <p>Adjust quantities below. Delivery dates and notes are not copied.</p>
+ {changes.length>0&&<><ul>{changes.map((text,i)=><li key={i}>{text}</li>)}</ul>
+ {caseCount>0&&<label><input type="checkbox" checked={!reviewNeeded} onChange={e=>accept(e.target.checked?changeKey:null)}/>I reviewed these changes</label>}</>}
+ <button onClick={()=>{setTab('orders');window.scrollTo(0,0)}}>My Orders →</button></div>}
+ {selected.length===0?<div className="panel"><p>Your cart is empty.</p><button onClick={()=>setTab('catalog')}>Browse beverages</button></div>:<div className="checkout-layout"><div className="panel"><h3 className="review-heading">Itemized Order</h3><div className="itemized-wrap"><table className="itemized"><thead><tr><th>Product</th><th>Cases</th><th>Price / case</th><th>Line total</th></tr></thead><tbody>{selected.map(p=><tr key={p.id}><td><strong>{orderLabel(p)}</strong><small>{p.brand} · {p.sku}</small><small>{quote?'Custom quote':`Tier ${tierFor(p)}`}</small></td><td><div className="cart-actions"><button aria-label={`Remove case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity-1)}>−</button><strong>{p.quantity}</strong><button aria-label={`Add case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity+1)}>+</button></div></td><td>{linePrice(p)}</td><td><strong>{lineTotal(p)}</strong></td></tr>)}</tbody><tfoot><tr><th colSpan="2">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</th><th>Subtotal</th><th>{estimate}</th></tr></tfoot></table></div><button className="text-link continue-shopping" onClick={()=>setTab('catalog')}>← Continue shopping</button><DeliveryCalendar local={isLocal(viewer)} value={date} onChange={setDate}/><label>Order notes<textarea rows="3" maxLength="2000" value={notes} onChange={e=>setNotes(e.target.value)}/></label></div><div className="panel summary"><h3>Order Summary</h3>{quantityBreaks()}<div className="summary-total"><span>{quote?'Custom quote required':'Estimated account subtotal'}</span><strong>{quote?'Pending quote':complete?money(total):'Pricing unavailable'}</strong></div><p className="muted small">Account pricing is checked again before submission.</p><p className="muted small">Wednesday & Thursday Charleston routes. Order by Tuesday at 6 PM for the upcoming route, subject to confirmation. Other SC metropolitan areas: bi-monthly routes.</p><button className="primary" disabled={admin||busy||reviewNeeded||(!quote&&!complete)} onClick={checkout}>{admin?'Preview only · Checkout disabled':busy?'Submitting…':quote?'Request custom quote':'Submit wholesale order'}</button></div></div>}</>:null}</>
  }
  if(!supabase)return <main className="shell"><h1>XTRA-MILE</h1><div className="panel"><h2>Configuration Required</h2><p>Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your Vercel project environment variables, then redeploy.</p></div></main>;
  if(session&&(recover||session.user.user_metadata?.xm_setup_password===true))return <ChangePassword activation={session.user.user_metadata?.xm_setup_password===true} close={async message=>{await supabase.auth.signOut();recovering(false);setPassword('');setAuthMode('login');setNotice(message)}}/>

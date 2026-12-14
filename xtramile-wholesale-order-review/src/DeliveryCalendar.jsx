@@ -1,3 +1,4 @@
+import {route} from './partnerFlow.js'
 import React,{useRef,useState} from 'react'
 import {CalendarDays,ChevronLeft,ChevronRight} from 'lucide-react'
 import './deliveryCalendar.css'
@@ -13,8 +14,8 @@ export function deliveryDay(value,today=eastern.format(new Date())){
  return value>=today && [3,4].includes(d.getUTCDay()) && iso(d)===value
 }
 
-export default function DeliveryCalendar({value,onChange}){
- const today=eastern.format(new Date())
+export default function DeliveryCalendar({value,onChange,local=false}){
+ const today=local?route().wed:eastern.format(new Date())
  const [month,setMonth]=useState(()=>(value||today).slice(0,7))
  const panel=useRef(null)
  const first=parse(month+'-01')

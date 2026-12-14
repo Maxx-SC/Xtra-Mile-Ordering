@@ -83,7 +83,7 @@ export function caseTarget(p,casePrice,prefs){
 }
 
 export async function lifetimeOrders(client,account){
- const columns='id,created_at,order_status,subtotal,requires_quote,requested_delivery_date,confirmed_delivery_date,customer_id,is_test,order_items(quantity_cases,product_id,line_total,products(id,brand,product_name,flavor,units_per_case))'
+ const columns='id,created_at,order_status,subtotal,requires_quote,requested_delivery_date,confirmed_delivery_date,customer_id,is_test,square_invoice_status,square_invoice_number,square_invoice_url,square_environment,invoice_due_date,order_items(quantity_cases,product_id,line_total,unit_price,sku_snapshot,product_name_snapshot,units_per_case_snapshot,products(id,brand,product_name,flavor,units_per_case))'
  const rows=[],seen=new Set()
  let expected
  do{

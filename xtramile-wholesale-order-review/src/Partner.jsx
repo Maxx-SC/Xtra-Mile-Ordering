@@ -1,6 +1,8 @@
+import {QuickStart,OrderHelp,Invoice,ShipTo} from './PartnerActions.jsx'
+import {deliveryLabel} from './partnerFlow.js'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
-import {Menu,ChevronDown,Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,ShoppingBag,LayoutDashboard,ShoppingCart} from 'lucide-react'
+import {ShoppingBag,Menu,ChevronDown,Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
@@ -81,8 +83,15 @@ function PurchaseCharts({rows}){
  {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
  </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
 }
-export default function Partner({settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
+export default function Partner({reorder,loading,failed,settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const tickets=useTickets(demo)
+ const [now,setNow]=useState(()=>new Date())
+ React.useEffect(()=>{
+  const tick=()=>setNow(new Date())
+  const time=setInterval(tick,15000)
+  window.addEventListener('focus',tick)
+  return ()=>{clearInterval(time);window.removeEventListener('focus',tick)}
+ },[])
  const [openSupport]=useState(supportStart)
  React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
  const key='xm.partner.v1.'+profile.id
@@ -109,9 +118,11 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  function order(o){return <article key={o.id} className="pc"><div className="pr"><strong>#{o.id.slice(0,8)}</strong><b className="tag">{o.order_status}</b></div>
  <p>Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
  {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
- <p><Truck size={16}/> {o.confirmed_delivery_date?'Confirmed delivery '+date(o.confirmed_delivery_date):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Delivery date pending'}</p></article>}
+ <p><Truck size={16}/> {deliveryLabel(o)}</p>
+ <Invoice o={o}/><OrderHelp {...{o,tickets,demo,now}}/></article>}
  return <section className="partner">
  <PartnerMenu {...{links,tab,go,demo}}/>
+ {['catalog','cart'].includes(tab)&&<ShipTo profile={profile} change={()=>go('settings')}/>}
  {tab==='settings'&&settings}
  {(tab==='support'||tab==='samples')&&<Support key={tab} sample={tab==='samples'} preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
@@ -120,7 +131,8 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
    <small>{tab!=='home'&&company&&company+' · '}Partner portal</small>
    <h1>{{home:company?company+' Business Overview':'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1>
   </div>
-  <button className={tab==='home'?'action partner-shop':'action'} onClick={()=>go('catalog')}>{tab==='home'&&<ShoppingBag size={22} aria-hidden="true"/>}Shop Beverages <ArrowUpRight size={tab==='home'?21:16} aria-hidden="true"/></button></div>
+  {tab!=='home'&&<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
+ {tab==='home'&&<QuickStart {...{profile,own,go,reorder,now,tickets,demo,loading,failed}}/>}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · All portal orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
