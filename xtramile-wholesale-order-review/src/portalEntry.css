@@ -53,13 +53,14 @@
 .xm-entry [role=status] { color:#106044 }
 .xm-entry .xmreset { margin-top:0 }
 @media(max-width:840px){
-  .xm-coast { display:contents }
   .xm-entry { display:flex;flex-direction:column }
-  .xm-wordmark { margin:0;padding:32px 6% 0 }
-  .xm-access { padding:42px 6% 32px }
-  .xm-story,.xm-harbor { order:1;background-color:#e2f4ff;margin:0 }
-  .xm-story { padding:36px 6% 12px }
-  .xm-story ul { margin-top:24px;gap:12px }
+  .xm-coast { padding-top:24px }
+  .xm-wordmark,.xm-story { margin:0 6% }
+  .xm-story { padding:22px 0 6px }
   .xm-story h1 { font-size:clamp(30px,8vw,46px) }
+  .xm-story ul { margin-top:16px;gap:8px }
+  .xm-story li { font-size:14px;gap:10px;line-height:1.4 }
+  .xm-harbor { width:100% }
+  .xm-access { padding:28px 6% 32px }
   .xm-entry form { gap:16px;margin-top:22px }
 }
