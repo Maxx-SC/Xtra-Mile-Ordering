@@ -41,3 +41,22 @@
  .desk .account-page .tools,.desk .preview-tools button{flex:1 1 100%}
  .desk .account-page .tools button{flex:1 1 auto}
 }
+
+/* Frame each retailer application without a white gutter around the list. */
+.desk .account-page .stack {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  padding:0;
+  background:transparent;
+  border:0;
+}
+.desk .account-page .stack:empty { display:none }
+.desk .account-page .stack > .record {
+  padding:clamp(12px,1.5vw,18px);
+  border:1px solid var(--edge);
+  border-radius:12px;
+}
+html:is([data-theme=midnight],[data-theme=graphite],[data-theme=onyx]) .desk .account-page .stack > .record {
+  border-color:white;
+}
