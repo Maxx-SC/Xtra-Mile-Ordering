@@ -100,6 +100,7 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  const tracked=rows.filter(p=>p.shelf!=null),units=rows.reduce((n,p)=>n+p.units,0)
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
+ const company=profile.unnamed?'':profile.business_name?.trim()
  const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
  const links=[['home','Overview',LayoutDashboard],['catalog','Shop Beverages',ShoppingBag],['orders','My Orders',Truck],['picks','For You',Sparkles],['money','Sales & Margins',ChartNoAxesCombined],['support','Customer Support',Headphones],['settings','Account Settings',Settings],['samples','Request Samples',PackageOpen],['cart','Cart ('+caseCount+')',ShoppingCart]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
@@ -114,7 +115,12 @@ export default function Partner({settings,profile,products,priceFor,orders,tab,s
  {tab==='settings'&&settings}
  {(tab==='support'||tab==='samples')&&<Support key={tab} sample={tab==='samples'} preview={demo} tickets={tickets} profile={profile} products={products} orders={own}/>}
  {['home','money','orders','picks'].includes(tab)&&<>
- <div className="pr heading"><div><small>{profile.business_name} · Partner portal</small><h1>{{home:'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1></div><button className={tab==='home'?'action partner-shop':'action'} onClick={()=>go('catalog')}>{tab==='home'&&<ShoppingBag size={22} aria-hidden="true"/>}Shop Beverages <ArrowUpRight size={tab==='home'?21:16} aria-hidden="true"/></button></div>
+ <div className="pr heading">
+  <div style={{minWidth:0,overflowWrap:'anywhere'}}>
+   <small>{tab!=='home'&&company&&company+' · '}Partner portal</small>
+   <h1>{{home:company?company+' Business Overview':'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1>
+  </div>
+  <button className={tab==='home'?'action partner-shop':'action'} onClick={()=>go('catalog')}>{tab==='home'&&<ShoppingBag size={22} aria-hidden="true"/>}Shop Beverages <ArrowUpRight size={tab==='home'?21:16} aria-hidden="true"/></button></div>
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · All portal orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
