@@ -11,28 +11,30 @@ const themes=[
  ['graphite','Graphite','Space Grotesk + Inter','#333','#aaa'],
  ['onyx','Onyx','Sora + Inter','#000','#fff']
 ]
-const storageKey='xm.admin.theme.v1'
-function read(){
- let key=new URLSearchParams(location.search).get('theme')
+function read(storageKey,partner){
+ let key=!partner&&new URLSearchParams(location.search).get('theme')
  const linked=themes.find(t=>t[0]===key)
  if(linked)return linked
  try{key=localStorage.getItem(storageKey)}catch{}
  return themes.find(t=>t[0]===key)||themes[0]
 }
-export default function ThemePicker({preview=true}){
- const [active,set]=useState(read)
+export default function ThemePicker({preview=true,partner=false}){
+ const storageKey=partner?'xm.partner.theme.v1':'xm.admin.theme.v1'
+ const [active,set]=useState(()=>read(storageKey,partner))
  const [temporary,warn]=useState(false)
  useLayoutEffect(()=>{
    const root=document.documentElement
    root.dataset.theme=active[0]
-   const handle=()=>set(read())
+   const handle=()=>set(read(storageKey,partner))
    window.addEventListener('popstate',handle)
    return ()=>{delete root.dataset.theme;window.removeEventListener('popstate',handle)}
- },[active])
+ },[active,storageKey,partner])
  function choose(key){
-   const url=new URL(location.href)
-   url.searchParams.set('theme',key)
-   history.replaceState(null,'',url)
+   if(!partner){
+     const url=new URL(location.href)
+     url.searchParams.set('theme',key)
+     history.replaceState(null,'',url)
+   }
    try{localStorage.setItem(storageKey,key);warn(false)}catch{warn(true)}
    set(themes.find(t=>t[0]===key))
  }

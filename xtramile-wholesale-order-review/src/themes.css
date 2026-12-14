@@ -68,3 +68,25 @@ html[data-theme] .desk nav{top:46px}
 .themebar select{width:115px;height:32px;padding:0 8px;border:1px solid var(--edge);border-radius:8px;background:var(--soft);color:var(--ink2);font:inherit;cursor:pointer}
 .themebar select:focus-visible{outline:2px solid var(--accent2)}
 @media(max-width:590px){.themeinside{padding:0 10px}.themeinside small,.themelabel svg{display:none}.themeinside strong{font-size:10px}.themebar select{width:95px}}
+
+/* Keep the partner tabs below the shared theme picker, including on phones. */
+#root > .themebar ~ .shell .partner nav.shop-menu:not(.in-preview){top:46px}
+html:has(.shop-menu:not(.in-preview)){scroll-padding-top:120px}
+.shell:has(.shop-menu:not(.in-preview)) :is(.live-summary,.checkout-layout .summary){
+ top:124px;
+ max-height:calc(100dvh - 136px)!important;
+ overflow:auto;
+}
+@media(max-width:850px){
+ .shell:has(.shop-menu:not(.in-preview)) :is(.live-summary,.checkout-layout .summary){max-height:none!important}
+}
+html[data-theme]:not([data-theme=original]) .shell:has(.partner){
+ & :is(.product,.panel,.filters input,.filters select,.checkout-layout input,.checkout-layout textarea,.partner input,.partner select,.partner textarea){
+  background:var(--paper);color:var(--ink2);border-color:var(--edge);border-radius:var(--corner,12px);
+ }
+ & :is(.product,.panel,.section-head,.checkout-layout,.filters) :is(.muted,.eyebrow,small,.quantity span){color:var(--quiet)}
+ & :is(.price-row,.mini-line,.summary-total,.itemized th,.itemized td){border-color:var(--edge)}
+ & :is(.quantity,.cart-actions) button{color:var(--ink2);background:var(--soft);border-color:var(--edge)}
+ & .panel button.primary{background:var(--ink2);color:var(--paper)}
+ & .section-head h2{font-family:var(--headfont)}
+}
