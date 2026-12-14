@@ -1,3 +1,4 @@
+import Retailers from './Retailers.jsx'
 import {AddressBook,Split,Manifest,useLocations} from './Locations.jsx'
 import {rebuild,route,isLocal} from './partnerFlow.js'
 import PortalEntry from './PortalEntry.jsx'
@@ -73,7 +74,8 @@ function SettingsForm({profile,email,onSaved,preview=false}){
 export default function App(){
  const [sample,setSample]=useState(()=>retailerProfile({id:'admin-preview',business_name:'Harbor Market',contact_name:'Sample Buyer',email:'buyer@example.invalid',delivery_address:'123 Sample Street',city:'Charleston',state:'SC',zip_code:'29403',approval_status:'approved'}))
  const [query,filterAccounts]=useState('')
- const matches=c=>[c.business_name,c.email,c.city].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+ const [readiness,readyStatus]=useState({})
+
  const [recover,recovering]=useState(false)
  const checkoutLock=useRef(false), requestRef=useRef(null);
  const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[admin,setAdmin]=useState(false),[products,setProducts]=useState([]),[prices,setPrices]=useState([]),[orders,setOrders]=useState([]),[customers,setCustomers]=useState([]);
@@ -94,7 +96,7 @@ export default function App(){
  },[profile?.id,profile?.approval_status,admin])
  const [authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[details,setDetails]=useState({state:'SC'}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[brand,setBrand]=useState('All brands'),[cart,setCart]=useState({}),[tab,setTab]=useState('home'),[date,setDate]=useState(''),[notes,setNotes]=useState('');
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovering(true);if(s)setPassword('');if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){setTimeout(()=>supabase.auth.getSession().then(({data})=>setSession(data.session)),0)}else setSession(s)});return()=>subscription.unsubscribe()},[]);
- useEffect(()=>{setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
+ useEffect(()=>{reportDirectory({});readyStatus({});setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
  useEffect(()=>{
   if(!profile?.id||admin||profile.approval_status!=='approved')return
   const sync=()=>{if(!document.hidden)loadOrders(profile.id)}
@@ -102,6 +104,26 @@ export default function App(){
   window.addEventListener('focus',sync)
   return ()=>{window.clearInterval(timer);window.removeEventListener('focus',sync)}
  },[profile?.id,admin,profile?.approval_status])
+ useEffect(()=>{
+  if(admin||profile?.approval_status!=='pending'||!session?.user?.id)return
+  let live=true,running=false
+  const uid=session.user.id
+  async function watch(){
+   if(!live||running||document.hidden)return
+   running=true
+   try{
+    const {data,error}=await supabase.from('customers').select('approval_status').eq('user_id',uid).maybeSingle()
+    if(live&&activeUser.current===uid&&!error&&data&&data.approval_status!=='pending'){
+     await loadIdentity(uid)
+     if(live&&activeUser.current===uid)setNotice('')
+    }
+   }finally{running=false}
+  }
+  const timer=setInterval(watch,10000)
+  window.addEventListener('focus',watch)
+  document.addEventListener('visibilitychange',watch)
+  return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',watch);document.removeEventListener('visibilitychange',watch)}
+ },[admin,profile?.approval_status,session?.user?.id])
  async function loadIdentity(uid){const [{data:p,error:e},{data:a}]=await Promise.all([supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at').eq('user_id',uid).maybeSingle(),supabase.rpc('is_admin')]);if(e)setError(e.message);setProfile(retailerProfile(p));setAdmin(a===true);if(a===true)await Promise.all([loadAdmin(),loadCatalog()]);else if(p?.approval_status==='approved')await Promise.all([loadCatalog(),loadOrders(p.id)])}
  async function loadCatalog(){const [{data:p,error:e},{data:t,error:te}]=await Promise.all([supabase.from('products').select('id,sku,brand,product_name,flavor,strength_mg,units_per_case,active,image_url,description,created_at,updated_at').eq('active',true).order('brand').order('product_name'),supabase.from('pricing_tiers').select('product_id,tier_number,min_cases,max_cases,price_per_case')]);if(e||te)setError(e?.message||te?.message);setProducts(p||[]);setPrices(t||[]);return e||te?null:p}
  async function loadOrders(account=profile?.id){
@@ -127,10 +149,12 @@ export default function App(){
        if(page.data.length<200)return {data:rows,error:null}
      }
    }
-   const [accounts,detail,archive]=await Promise.all([
+   const [accounts,detail,archive,verification]=await Promise.all([
      supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
-     read(summary+',xm_order_stops(stops),order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'),supabase.rpc('xm_portal_archive',{})
+     read(summary+',xm_order_stops(stops),order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness')
    ])
+   readyStatus(verification?.data||{})
+   if(verification?.error)setError('Unable to verify account emails. Refresh Accounts.')
    let result=detail
    if(result.error)result=await read(summary)
    if(result.error)result=await read(base)
@@ -150,7 +174,7 @@ export default function App(){
    if(!first_name||!last_name)throw Error('First and last name are required.')
    const registration={...details,first_name,last_name,contact_name:first_name+' '+last_name}
    const {data,error:e}=await supabase.auth.signUp({email,password,options:{data:registration}});
-   if(e)throw e;setNotice(data.session?'Account created. Your retailer approval is pending.':'Account created. Check your email to confirm your address, then sign in. Your approval is pending.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
+   if(e)throw e;setNotice(data.session?'Account created. Your retailer approval is pending.':'Account created. Confirm your email so Xtra-Mile can review your application. Once approved, sign in with your existing password.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
  const [directory,reportDirectory]=useState({})
  const [archived,showArchive]=useState(false)
  const active=customers.filter(c=>!c.archive),inactive=customers.filter(c=>c.archive)
@@ -167,11 +191,12 @@ export default function App(){
    }catch{setError('Could not confirm this change. Refresh Accounts and check the current status before retrying.')}
    finally{setBusy(false)}
  }
- async function updateCustomer(c,status){
+ async function updateCustomer(c,status,choice){
    if(busy)return
    const check=status==='check'
    const sync=check||(status==='approved'&&c.is_test!==true)
-   if(sync&&!check&&!window.confirm('Approve '+c.business_name+'? Square will link a matching customer or create a live directory entry using the business, contact and delivery details.'))return
+   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+' with the submitted business name, contact, email, phone and delivery address? Verify this is the same business and location.'))return
+   if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
    setBusy(true);setError('');setNotice('')
    const report=text=>reportDirectory(old=>({...old,[c.id]:text}))
    try{
@@ -181,9 +206,16 @@ export default function App(){
        report('');await loadAdmin();return
      }
      report(check?'Checking Square…':'Connecting to Square…')
-     const {data,error}=await supabase.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:check?'check':'approve'}})
+     const {data,error}=await supabase.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?'link':check?'check':'approve',selected:choice?.id,revision:choice?.revision}})
      if(error||!data?.result)throw Error()
+     if(data.result==='review'&&data.candidates?.length){
+      report({version:c.updated_at,candidates:data.candidates})
+      return
+     }
      const messages={
+       blocked:'This Square record is already linked or unavailable. Review the directory.',
+       too_many:'Too many matches. Review the Square directory before retrying.',
+       unavailable:'Unable to confirm the Square change. Refresh and check the directory before retrying.',
        new:'No matching email, phone or portal reference found. Approval will create a Square customer.',
        match:'Matching Square customer found. Approval will link the existing profile.',
        verified:'Square customer link verified.',
@@ -202,7 +234,10 @@ export default function App(){
      }
      if(!messages[data.result])throw Error()
      if(!check||data.result==='refresh')await loadAdmin()
-     report(messages[data.result])
+     const mail={sent:' Welcome email accepted by Resend.',accepted:' Email accepted. Verify the queue before any follow-up.',reserved:' Email reserved but sending could not be verified. Check Resend before retrying.',held:' Welcome email not sent directly. Check welcome eligibility and queue.'}
+     const result=messages[data.result]+(mail[data.welcome]||'')
+     report(result)
+     if(!check&&['created','linked','existing'].includes(data.result))setNotice(c.business_name+' · '+result)
    }catch{
      if(!check)await loadAdmin()
      report(check?'Could not verify Square. Check your admin session and retry.':'Approval was not verified. Check the refreshed status and Square directory before retrying.')
@@ -336,18 +371,13 @@ export default function App(){
    switchMode={mode=>{setAuthMode(mode);setPassword('');setError('');setNotice('')}}
    reset={<RequestReset email={email} back={()=>setAuthMode('login')}/>}/>
  return <>{(admin||profile?.approval_status==='approved')&&<ThemePicker key={admin?'admin':'partner'} preview={false} partner={!admin}/>}<header><div className="header-inner"><div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div><div className="header-right">{session?.user&&<><span className="muted desktop">{session.user.email}</span><button className="subtle" onClick={()=>supabase.auth.signOut()}>Sign out</button></>}</div></div></header><main className="shell">{error&&<div className="alert error" role="alert">{error}<button className="dismiss" onClick={()=>setError('')}>×</button></div>}{notice&&<div className="alert success" role="status">{notice}<button className="dismiss" onClick={()=>setNotice('')}>×</button></div>}
- { admin?<><Admin archiveControl={{toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}><section className="card"><div className="account-top"><h3>Retailer Accounts</h3><div className="tools"><button disabled={!archived} onClick={()=>showArchive(false)}>Current ({active.length})</button><button disabled={archived} onClick={()=>showArchive(true)}>Archived ({inactive.length})</button></div></div>
- <input type="search" aria-label="Search retailer accounts" placeholder="Search business, city or email" value={query} onChange={e=>filterAccounts(e.target.value)}/>
- {archived&&<p>Ordering is disabled. Square POS and historical reports remain unchanged. Restore returns each account to its previous approval status.</p>}
-  {!(archived?inactive:active).some(matches)&&<p>{query.trim()?'No matching accounts.':archived?'No archived accounts.':'No current accounts.'}</p>}
- <div className="stack">{archived?inactive.filter(matches).map(c=><div className="record" style={{flexWrap:"wrap",overflowWrap:"anywhere"}} key={c.id}><div><strong>{c.business_name}</strong><p>{c.email} · Previously {c.archive.previous} · Archived {new Date(c.archive.at).toLocaleDateString()}</p></div><button disabled={busy} onClick={()=>toggleArchive(c)}>Restore Account</button></div>):active.filter(matches).map(c=><div className="record" style={{flexWrap:"wrap",overflowWrap:"anywhere"}} key={c.id}><div><strong>{c.business_name}</strong><p>{[c.contact_name,c.email].filter(Boolean).join(' · ')}</p><p className="muted">{[c.city,c.state].filter(Boolean).join(', ')} · Approval status · {c.approval_status}</p><ProfileRequest account={c}/><p className="muted">{c.is_test?'Test account · Live Square sync off':['linked','created'].includes(c.square_customer_sync_status)?'Square · Linked':'Square · Not linked'}</p>
- {c.is_test===false&&c.approval_status!=='rejected'&&<button className="outline" type="button" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
- {directory[c.id]&&<p role="status" style={{maxWidth:400}}>{directory[c.id]}</p>}</div>{c.user_id?<RequestReset account={c}/>:<div><small>No Portal Login</small>{c.approval_status==='pending'&&c.is_test===false&&<button type="button" disabled={busy} className="outline" onClick={()=>updateCustomer(c,'approved')}>Retry Square Sync</button>}</div>}<select disabled={busy} aria-label={`Approval status for ${c.business_name}`} value={c.approval_status} onChange={e=>updateCustomer(c,e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>{c.user_id!==session.user.id&&<button className="outline" type="button" disabled={busy} onClick={()=>toggleArchive(c)}>Deactivate &amp; Archive</button>}</div>)}</div></section>
- <section className="card"><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></section>
- <details className="card"><summary>Portal Activation</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
+ { admin?<><Admin archiveControl={{toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
+ <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest}} uid={session.user.id}/>
+ <details className="card"><summary>Add customer manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
+ <details className="card"><summary>Invite a customer without a login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary>Create Customer Order</summary><AssistedOrder key={active.map(c=>c.id).join()} customers={active} products={products} refresh={loadAdmin} money={money}/></details></Admin></>:
  !profile?<section className="panel"><h2>Account Setup In Progress</h2><p>We couldn't find your retailer profile. Contact Xtra-Mile support to finish setup.</p><button onClick={()=>loadIdentity(session.user.id)}>Check again</button></section>:
- profile.approval_status!=='approved'?<section className="panel"><div className="eyebrow">ACCOUNT STATUS</div><h2>{profile.approval_status==='pending'?'Pending Approval':'Account Not Approved'}</h2><p>{profile.approval_status==='pending'?'Your registration has been received. Wholesale pricing and ordering will be available once Xtra-Mile approves your account.':'Please contact Xtra-Mile for more information.'}</p><button className="outline" onClick={()=>loadIdentity(session.user.id)}>Check approval status</button>{profile.approval_status==='pending'&&<SettingsForm key={profile.id} profile={profile} email={session.user.email} onSaved={setProfile}/>}</section>:
+ profile.approval_status!=='approved'?<section className="panel"><div className="eyebrow">ACCOUNT STATUS</div><h2>{profile.approval_status==='pending'?'Pending Approval':'Account Not Approved'}</h2><p>{profile.approval_status==='pending'?'We received your application. Your dashboard will open automatically here when approved. You can also come back and sign in later.':'Please contact Xtra-Mile for more information.'}</p>{profile.approval_status==='pending'&&<SettingsForm key={profile.id} profile={profile} email={session.user.email} onSaved={setProfile}/>}</section>:
  renderPartner()}
  </main><footer>© {new Date().getFullYear()} XTRA-MILE BEVERAGE COMPANY · WHOLESALE PARTNER PORTAL{session?.user&&!admin&&profile?.approval_status==='approved'&&<Preferences key={session.user.id} email={session.user.email}/>}</footer></>;
 }

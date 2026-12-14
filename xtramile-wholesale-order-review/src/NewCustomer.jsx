@@ -27,7 +27,7 @@ export default function NewCustomer({refresh,current,busy,setBusy}){
    const response=await supabase.functions.invoke('xm-approve-retailer',{body:{id:data.id,version:data.updated_at,mode:'approve'}})
    if(response.error)throw response.error
    const result=response.data?.result
-   const status={created:'Created in Square and approved.',linked:'Linked to an existing Square customer and approved.',existing:'Already approved and linked.',review:'Possible Square duplicate. Review the directory before retrying.',reconcile:'Check Square before retrying. A record may already exist.',incomplete:'Customer details need review.'}
+   const status={created:'Created in Square and approved.',linked:'Linked to an existing Square customer and approved.',existing:'Already approved and linked.',review:'Possible Square match. Find the pending account and select Check Square in Details to compare.',reconcile:'Check Square before retrying. A record may already exist.',incomplete:'Customer details need review.'}
    say(details.business_name+' · '+(status[result]||'Saved locally. Square sync unconfirmed. Check Square on the account before retrying.'))
    toggle(false)
   }catch{
