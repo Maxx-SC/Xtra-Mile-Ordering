@@ -79,3 +79,13 @@ body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:
 @media(max-width:760px){
   .partner .heading select[aria-label="Filter target margins by brand"]{width:100%;font-size:16px}
 }
+
+.partner .heading button.partner-shop{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;
+ min-height:56px;padding:14px 24px;border:1px solid #084da7;border-radius:13px;
+ background:#0758c4;color:white;font-size:18px;font-weight:750;
+ box-shadow:0 4px 12px #0758c436;cursor:pointer
+}
+.partner .heading button.partner-shop:hover{background:#06459b}
+.partner .heading button.partner-shop:focus-visible{outline:3px solid var(--ink2);outline-offset:4px}
+@media(max-width:680px){.partner .heading button.partner-shop{width:100%;margin-top:6px}}

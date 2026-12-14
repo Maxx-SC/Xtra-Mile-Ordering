@@ -1,3 +1,4 @@
+import {Stock,useStock} from './Stock.jsx'
 import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
 import React,{useState} from 'react'
@@ -8,6 +9,7 @@ export default function Catalog({accounts}){
  const [deal,showDeal]=useState(null)
  const [list,set]=useState(null),[filter,select]=useState(''),[q,search]=useState(''),[form,edit]=useState(null),[prices,price]=useState([]),[message,say]=useState(''),[busy,lock]=useState(false)
  const [activeList,setActiveList]=useState(true)
+ const stock=useStock(list)
  const activeProducts=(list||[]).filter(p=>p.active)
  const deactivatedProducts=(list||[]).filter(p=>!p.active)
  const products=activeList?activeProducts:deactivatedProducts
@@ -17,6 +19,7 @@ export default function Catalog({accounts}){
    search('')
  }
  const visible=products.filter(p=>(!filter||p.brand===filter)&&[p.sku,p.brand,p.product_name,p.flavor].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const counts=stock?visible.filter(p=>stock.has(p.id)):[]
  async function run(fn){
    if(busy)return
    preview([])
@@ -153,7 +156,7 @@ export default function Catalog({accounts}){
    if(r.error)throw r.error
    await load();say(r.data.length+' of '+changed.length+' products updated. Square catalog unchanged.')
  }
- return <details open className="xmhistory" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
+ return <details open className="xmhistory xm-catalog" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
   <p>Linked products sync SKU changes and the 1–5 case price to Square POS on change. Volume and account pricing stay in the portal.</p>
   <fieldset disabled={busy} className="xmedit">
@@ -169,11 +172,11 @@ export default function Catalog({accounts}){
    {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
    <p role="status">{busy?(progress||'Working…'):message}</p>
    {list&&<>
-    <div className="xmbar" role="group" aria-label="Product availability">
-     <button aria-pressed={activeList} disabled={!!form} onClick={()=>switchList(true)}>Active ({activeProducts.length})</button>
-     <button aria-pressed={!activeList} disabled={!!form} onClick={()=>switchList(false)}>Deactivated ({deactivatedProducts.length})</button>
-    </div>
-    <div className="xmbar">
+    <div className="xmbar xm-filters">
+     <select aria-label="Product status" disabled={!!form} value={activeList?'active':'inactive'} onChange={e=>switchList(e.target.value==='active')}>
+      <option value="active">Active ({activeProducts.length})</option>
+      <option value="inactive">Deactivated ({deactivatedProducts.length})</option>
+     </select>
      <input type="search" placeholder="Product, flavor or SKU" aria-label="Search catalog" value={q} onChange={e=>{preview([]);search(e.target.value)}}/>
      <select aria-label="Catalog brand" value={filter} onChange={e=>{preview([]);select(e.target.value)}}>
       <option value="">All brands</option>
@@ -194,10 +197,12 @@ export default function Catalog({accounts}){
       <div className="xmbar"><button className="plain" onClick={()=>run(()=>reconcile(review,'apply'))}>Apply {review.length} to Square</button>
       <button onClick={()=>{preview([]);say('Canceled. Square unchanged.')}}>Cancel sync</button></div>
     </section>}
-    <p aria-live="polite">{visible.length} of {products.length} {activeList?'active':'deactivated'} products</p>
+    <div className="xm-stock-summary" aria-live="polite"><span>{visible.length} of {products.length} {activeList?'active':'deactivated'} products</span>
+     {stock===false?<strong>Inventory unavailable · Retrying</strong>:counts.length>0&&<span><strong>{counts.reduce((n,p)=>n+Math.max(0,stock.get(p.id)),0)} cases available</strong> · {counts.length} tracked SKUs</span>}
+    </div>
     <style>{`
       .xm-sku-list{container-type:inline-size;max-height:540px;overflow-y:auto;overflow-x:hidden}
-      .xm-sku-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.62fr) 180px 112px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #8899aa44;font-size:14px;overflow-wrap:anywhere}
+      .xm-sku-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr) 108px 180px 112px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #8899aa44;font-size:14px;overflow-wrap:anywhere}
       .xm-sku-line small{display:block;font-size:12px;margin-top:3px;line-height:1.35}
       .xm-sku-name{display:flex;align-items:center;gap:8px;min-width:0}
       .xm-sku-name img{object-fit:contain;flex:none}
@@ -207,8 +212,9 @@ export default function Catalog({accounts}){
       .xm-sku-state[data-state=Synced]{background:#dcfce7;color:#116237}
       .xm-sku-state[data-state=Mismatch]{background:#fee2e2;color:#991b1b}
       .xm-sku-state[data-state=Review]{background:#fff0cb;color:#774509}
-      @container(max-width:710px){
+      @container(max-width:850px){
         .xm-sku-line{grid-template-columns:minmax(0,1fr) 112px;gap:10px}
+        .xm-sku-name{grid-column:1/-1}
         .xm-sku-cost{max-width:220px;flex-wrap:wrap}
         .xm-sku-line select{min-height:44px;font-size:16px}
       }
@@ -223,6 +229,7 @@ export default function Catalog({accounts}){
        <div><strong>{p.product_name} {p.flavor}</strong><small>{p.brand} · {p.sku}</small></div>
       </div>
       <div><b className="xm-sku-state" data-state={r?.state}>{r?.state||(linked(p)?'Linked':'Unlinked')}</b>{r&&<small>{r.state==='Review'?'':'POS · '}{r.detail}</small>}</div>
+      <Stock stock={stock} id={p.id}/>
       <div className="xm-sku-cost">{tiers.map(([lo,hi],i)=>{
         const t=p.pricing_tiers.find(t=>t.tier_number===i+1)
         return <div key={lo}><small>{lo}–{hi}</small>{t?money(Math.round(t.price_per_case*100)):'—'}</div>
