@@ -1,3 +1,4 @@
+import QuickReview from './QuickReview.jsx'
 import Notifications from './Notifications.jsx'
 import {inbox} from './notifications.js'
 import {Bell} from 'lucide-react'
@@ -139,7 +140,7 @@ Xtra-Mile Beverage Company`}})
 export default function Workspace({inboxOrders,openOrder,archiveControl,orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
- const [page,go]=useState(()=>new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(0)
+ const [page,go]=useState(()=>new URLSearchParams(location.search).has('review')?11:new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const accounts=directory.filter(c=>!c.archive)
  const alerts=inbox(accounts,archiveControl.readiness,inboxOrders||[],tickets.rows)
@@ -169,7 +170,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </>
  return <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
@@ -183,6 +184,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
  <div hidden={page!==6||!campaign}><Campaigns/></div>
  {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
+ {page===11&&<QuickReview accounts={directory} control={archiveControl} navigate={navigate} refresh={refresh}/>}
  {page===10&&<Notifications items={alerts} open={openAlert}
   refresh={()=>Promise.all([refresh(),tickets.refresh()])}
   warning={tickets.error||(!archiveControl.inboxOk||!inboxOrders||!tickets.loaded?'Some records are loading or unavailable. Refresh before relying on these counts.':'')}/>}
