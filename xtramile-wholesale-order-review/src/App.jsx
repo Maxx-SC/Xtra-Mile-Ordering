@@ -74,6 +74,7 @@ function SettingsForm({profile,email,onSaved,preview=false}){
 export default function App(){
  const [sample,setSample]=useState(()=>retailerProfile({id:'admin-preview',business_name:'Harbor Market',contact_name:'Sample Buyer',email:'buyer@example.invalid',delivery_address:'123 Sample Street',city:'Charleston',state:'SC',zip_code:'29403',approval_status:'approved'}))
  const [query,filterAccounts]=useState('')
+ const [inboxOk,inboxLoaded]=useState(false)
  const [readiness,readyStatus]=useState({})
 
  const [recover,recovering]=useState(false)
@@ -96,7 +97,7 @@ export default function App(){
  },[profile?.id,profile?.approval_status,admin])
  const [authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[details,setDetails]=useState({state:'SC'}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[brand,setBrand]=useState('All brands'),[cart,setCart]=useState({}),[tab,setTab]=useState('home'),[date,setDate]=useState(''),[notes,setNotes]=useState('');
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovering(true);if(s)setPassword('');if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){setTimeout(()=>supabase.auth.getSession().then(({data})=>setSession(data.session)),0)}else setSession(s)});return()=>subscription.unsubscribe()},[]);
- useEffect(()=>{reportDirectory({});readyStatus({});setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
+ useEffect(()=>{inboxLoaded(false);reportDirectory({});readyStatus({});setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
  useEffect(()=>{
   if(!profile?.id||admin||profile.approval_status!=='approved')return
   const sync=()=>{if(!document.hidden)loadOrders(profile.id)}
@@ -163,6 +164,7 @@ export default function App(){
    else if(detail.error)setError('Limited reporting. Some order details are unavailable. '+detail.error.message)
    if(archive.error){setError('Account archive unavailable. Refresh Accounts before making changes.');setCustomers([])}
    else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id]})))
+   inboxLoaded(!accounts.error&&!archive.error&&!verification.error&&!result.error&&!detail.error&&accounts.data.length<1000)
    setOrders(result.data||[])
  }
  async function submitAuth(e){
@@ -372,7 +374,7 @@ export default function App(){
    switchMode={mode=>{setAuthMode(mode);setPassword('');setError('');setNotice('')}}
    reset={<RequestReset email={email} back={()=>setAuthMode('login')}/>}/>
  return <>{(admin||profile?.approval_status==='approved')&&<ThemePicker key={admin?'admin':'partner'} preview={false} partner={!admin}/>}<header><div className="header-inner"><div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div><div className="header-right">{session?.user&&<><span className="muted desktop">{session.user.email}</span><button className="subtle" onClick={()=>supabase.auth.signOut()}>Sign out</button></>}</div></div></header><main className="shell">{error&&<div className="alert error" role="alert">{error}<button className="dismiss" onClick={()=>setError('')}>×</button></div>}{notice&&<div className="alert success" role="status">{notice}<button className="dismiss" onClick={()=>setNotice('')}>×</button></div>}
- { admin?<><Admin archiveControl={{toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
+ { admin?<><Admin archiveControl={{readiness,inboxOk,openAccount:c=>{showArchive(false);filterAccounts(c.business_name||c.email||"")},toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
  <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest}} uid={session.user.id}/>
  <details className="card"><summary>Add customer manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary>Invite a customer without a login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
