@@ -1,3 +1,4 @@
+import DraftLink from './DraftLink.jsx'
 import './deliveryCalendar.css'
 import LoadList from './LoadList.jsx'
 import React,{useState,useEffect} from 'react'
@@ -77,7 +78,7 @@ export default function Routes({userId}){
  {rows.map((o,i)=><div className="row" key={o.id} style={{padding:'16px 0',borderTop:'1px solid var(--edge)',flexWrap:'wrap'}}><div><label><input style={{width:'auto'}} type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(skip.includes(o.id)?skip.filter(x=>x!==o.id):[...skip,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
  <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')} · {o.cases} cases · Order #{o.id.slice(0,8)}</p>
  {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
- {ready(o)?<a target="_blank" rel="noreferrer" href={'https://app.squareup.com/dashboard/invoices/'+o.invoice}>Square Draft #{o.number} ↗</a>:'Blocked · Check address, quantity and Square draft'}</div>
+ {ready(o)?<DraftLink id={o.invoice} number={o.number}/>:'Blocked · Check address, quantity and Square draft'}</div>
  <div className="tools"><button disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div></div>)}
  <button disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
  <button disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button></fieldset>}</article>

@@ -1,3 +1,4 @@
+import DraftLink from './DraftLink.jsx'
 import {Manifest} from './Locations.jsx'
 import LoadList from './LoadList.jsx'
 import Workspace from './Workspace.jsx'
@@ -80,6 +81,7 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
       <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {o.square_invoice_status||'No invoice status'}</b>
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&<p>Unsent draft. Verify delivery, quantities and customer acceptance before issuing in Square.</p>}
+      {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
       <p>Sync · {o.invoice_sync_status||'Unknown'}</p>
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
