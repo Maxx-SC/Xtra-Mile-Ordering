@@ -1,3 +1,4 @@
+import './deliveryCalendar.css'
 import LoadList from './LoadList.jsx'
 import React,{useState,useEffect} from 'react'
 import {deliveryCsv,deliveryFilename,download} from './visitExport.js'
@@ -31,6 +32,8 @@ export default function Routes({userId}){
   finally{lock(false)}
  }
  useEffect(()=>{load()},[])
+ const days=[...new Set(orders.map(o=>o.day))]
+ const switchDay=d=>{date(d);say('')}
  const rows=orders.filter(o=>o.day===day),selected=rows.filter(o=>!skip.includes(o.id)&&ready(o))
  function move(o,n){
   const list=orders.slice(),i=list.indexOf(o)
@@ -60,7 +63,15 @@ export default function Routes({userId}){
  <p role="status">{busy?'Checking…':msg}</p>
  {!busy&&url&&!rows.length&&<p>No confirmed customer deliveries. Internal tests and quotes are excluded.</p>}
  {!!rows.length&&<fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
- <div className="tools" style={{flexWrap:'wrap'}}>{[...new Set(orders.map(o=>o.day))].map(d=><button key={d} disabled={d===day} onClick={()=>{date(d);say('')}}>{d} · {orders.filter(o=>o.day===d).length}</button>)}</div>
+ <label className="xm-route-select">Delivery day
+ <select value={day} onChange={e=>switchDay(e.target.value)}>
+ {days.map(d=>{
+  const n=orders.filter(o=>o.day===d).length
+  const label=new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+  return <option key={d} value={d}>{label} · {n} {n===1?'stop':'stops'}</option>
+ })}
+ </select></label>
+ <div className="tools xm-route-buttons" style={{flexWrap:'wrap'}}>{days.map(d=><button key={d} disabled={d===day} onClick={()=>switchDay(d)}>{d} · {orders.filter(o=>o.day===d).length}</button>)}</div>
  <p>{selected.length} of {rows.length} selected · {selected.reduce((s,o)=>s+Number(o.cases),0)} cases · {rows.filter(o=>!ready(o)).length} blocked</p>
  {!busy&&<LoadList userId={userId} routeDate={day} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
  {rows.map((o,i)=><div className="row" key={o.id} style={{padding:'16px 0',borderTop:'1px solid var(--edge)',flexWrap:'wrap'}}><div><label><input style={{width:'auto'}} type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(skip.includes(o.id)?skip.filter(x=>x!==o.id):[...skip,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>

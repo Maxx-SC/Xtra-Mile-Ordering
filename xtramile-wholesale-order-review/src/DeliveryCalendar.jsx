@@ -17,18 +17,39 @@ export function deliveryDay(value,today=eastern.format(new Date())){
 export default function DeliveryCalendar({value,onChange,local=false}){
  const today=local?route().wed:eastern.format(new Date())
  const [month,setMonth]=useState(()=>(value||today).slice(0,7))
+ const [weeks,extend]=useState(12)
+ const choices=React.useMemo(()=>{
+  const start=parse(today)
+  const dates=[]
+  for(let i=0;i<weeks*7;i++){
+   const d=new Date(start.getTime()+i*86400000)
+   if([3,4].includes(d.getUTCDay()))dates.push(iso(d))
+  }
+  return dates
+ },[today,weeks])
  const panel=useRef(null)
  const first=parse(month+'-01')
  const day=n=>new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),n))
  const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
  function choose(next){
-  if(next&&!deliveryDay(next))return
+  if(next&&!deliveryDay(next,today))return
   onChange(next)
   panel.current.open=false
   panel.current.querySelector('summary').focus()
  }
  return <div className="deliveryCalendar">
   <strong>Requested delivery date (optional)</strong>
+  <select className="xm-date-select" aria-label="Requested delivery date (optional)" value={value}
+   onChange={e=>{
+    const next=e.target.value
+    if(next==='later'){extend(n=>n+12);return}
+    if(!next||deliveryDay(next,today))onChange(next)
+   }}>
+   <option value="">No date requested</option>
+   {value&&!choices.includes(value)&&<option value={value} disabled={!deliveryDay(value,today)}>{dayName.format(parse(value))}{value<today?' · Closed':''}</option>}
+   {choices.map(d=><option key={d} value={d}>{dayName.format(parse(d))}</option>)}
+   <option value="later">Show 12 more weeks…</option>
+  </select>
   <details ref={panel} onKeyDown={e=>{
    if(e.key==='Escape'){panel.current.open=false;panel.current.querySelector('summary').focus()}
   }} onToggle={e=>{if(e.currentTarget.open)setMonth((value&&value>=today?value:today).slice(0,7))}}>
