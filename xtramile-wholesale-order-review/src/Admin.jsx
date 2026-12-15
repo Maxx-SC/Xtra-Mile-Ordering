@@ -45,7 +45,9 @@ export default function Admin({archiveControl,refresh,customers,orders,money,con
   const archived=rows.filter(o=>archive?.has(o.id))
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
-  return <Workspace archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
+  return <Workspace inboxOrders={archive?all.filter(o=>!archive.has(o.id)):null}
+    openOrder={o=>{search(o.id);choose('All Orders');selectCity('');start('');end('')}}
+    archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
     <EmailOrders {...{customers,orders,money,refresh}}/>
     <section className="orders-board"><div className="xmbar order-filters">
       <label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>

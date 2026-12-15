@@ -1,3 +1,6 @@
+import Notifications from './Notifications.jsx'
+import {inbox} from './notifications.js'
+import {Bell} from 'lucide-react'
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
@@ -11,8 +14,8 @@ import History,{useReport} from './History.jsx'
 import Catalog from './Catalog.jsx'
 import './workspace.css'
 import SquareDirectory from './SquareDirectory.jsx'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck,Store]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck,Store,Bell]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -133,12 +136,19 @@ Xtra-Mile Beverage Company`}})
  </article>}</div>
 }
 
-export default function Workspace({archiveControl,orders,children,refresh,accounts:directory}){
+export default function Workspace({inboxOrders,openOrder,archiveControl,orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
- const [page,go]=useState(()=>supportStart()?7:0),[index,setIndex]=useState(0)
+ const [page,go]=useState(()=>new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(0)
  const report=useReport(),{data,state,load}=report
  const accounts=directory.filter(c=>!c.archive)
+ const alerts=inbox(accounts,archiveControl.readiness,inboxOrders||[],tickets.rows)
+ const actionCount=alerts.filter(i=>i.urgent).length
+ function openAlert(item){
+  if(item.page===3)archiveControl.openAccount(item.record)
+  if(item.page===2)openOrder(item.record)
+  navigate(item.page)
+ }
  const model=usePriorities(data,directory,archiveControl),{groups}=model
  const outreach=groups[1].filter(r=>!r.archived)
  const [version,bump]=useState(0)
@@ -149,7 +159,7 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  function sales(i){setIndex(i);navigate(1)}
  if(page===9)return <>
  <section className="xm desk">
- <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
+ <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
  <div className="card preview-tools">
  <div><strong>Partner preview</strong><p>Live catalog · Sample account and orders. Checkout is disabled. Profile and support changes stay in this tab.</p></div>
  <button onClick={()=>navigate(4)}>Edit live catalog &amp; pricing</button>
@@ -158,8 +168,8 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  {archiveControl.renderPartner()}
  </>
  return <section className="xm desk">
- <SectionMenu page={page} navigate={navigate} pending={tickets.pending}/>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
+ <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook or open a snapshot.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
  {[0,1,5,6].includes(page)&&load&&<div className="tools"><label>Open snapshot<input hidden type="file" accept=".json" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Refresh BI or open a private report snapshot. Orders, accounts and catalog remain available.</p></article>}
@@ -173,6 +183,9 @@ export default function Workspace({archiveControl,orders,children,refresh,accoun
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
  <div hidden={page!==6||!campaign}><Campaigns/></div>
  {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
+ {page===10&&<Notifications items={alerts} open={openAlert}
+  refresh={()=>Promise.all([refresh(),tickets.refresh()])}
+  warning={tickets.error||(!archiveControl.inboxOk||!inboxOrders||!tickets.loaded?'Some records are loading or unavailable. Refresh before relying on these counts.':'')}/>}
  {page===8&&<Routes userId={archiveControl?.uid}/>}
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<SquareDirectory accounts={directory} refresh={refresh}>{children[1]}</SquareDirectory>}
@@ -202,7 +215,7 @@ function PurchaseHistory({r}){
 }
 
 
-function SectionMenu({page,navigate,pending}){
+function SectionMenu({page,navigate,pending,count}){
  const [open,setOpen]=useState(false)
  const nav=React.useRef(null), trigger=React.useRef(null)
 
@@ -258,15 +271,15 @@ function SectionMenu({page,navigate,pending}){
     setOpen(!open)
    }}>
    <Menu size={18} aria-hidden="true"/>Menu
-   {pending>0&&<b aria-label={pending+' pending support requests'}>{pending}</b>}
+   {count>0&&<b aria-label={count+' actions need attention'}>{count}</b>}
    <ChevronDown size={15} aria-hidden="true"/>
   </button>
   <div id="section-options" className={open?'expanded':''}>
-   {[0,1,2,8,6,4,9,7,3,5].map(i=>{
+   {[0,10,1,2,8,6,4,9,7,3,5].map(i=>{
     const Icon=icons[i]
     return <button type="button" key={i} aria-current={i===page?'page':undefined}
      onClick={()=>{if(open)close();navigate(i)}}>
-     <Icon size={17} aria-hidden="true"/>{pages[i]}{i===7&&pending>0?' ('+pending+')':''}
+     <Icon size={17} aria-hidden="true"/>{pages[i]}{i===10&&count>0&&<b className="xm-count">{count}</b>}{i===7&&pending>0?' ('+pending+')':''}
      {i===page&&<Check className="section-check" size={17} aria-hidden="true"/>}
     </button>
    })}

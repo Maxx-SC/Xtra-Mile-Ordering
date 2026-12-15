@@ -1,0 +1,12 @@
+.desk .xm-inbox{display:grid;gap:18px;max-width:970px;margin:auto}
+.desk .xm-device,.desk button.xm-alert{display:flex;gap:16px;align-items:center}
+.desk .xm-device{flex-wrap:wrap;border-left:4px solid var(--accent2)}
+.xm-device div,.xm-alert>span{flex:1;min-width:180px;overflow-wrap:anywhere}
+.xm-device p{margin:5px 0 0}
+.desk button.xm-alert{width:100%;padding:18px 6px;background:transparent;border:0;border-top:1px solid var(--edge);border-radius:0;text-align:left;color:var(--ink2);cursor:pointer;font-weight:400}
+.desk button.xm-alert:hover{background:var(--soft)}
+.xm-alert>span{display:grid;gap:5px;min-width:0}
+.xm-alert strong{font-size:16px}
+.xm-alert small{color:var(--quiet)}
+.xm-inbox svg{color:var(--accent2);flex:none}
+.desk nav.sections .xm-count{background:var(--accent2,#205cc3);color:var(--paper,white);padding:3px 7px;border-radius:20px;font-size:12px}
