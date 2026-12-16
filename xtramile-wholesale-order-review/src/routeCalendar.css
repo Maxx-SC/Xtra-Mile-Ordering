@@ -34,3 +34,20 @@
  }
  .desk .route-calendar-week-scroll:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
 }
+
+/* Use the standard action-button palette with two nearby shades. */
+.desk .tools button.route-calendar-action{
+ --route-action-base:#1d539f;
+ --route-action-foreground:white;
+}
+html[data-theme]:not([data-theme=original]) .desk .tools button.route-calendar-action{
+ --route-action-base:var(--accent2);
+ --route-action-foreground:var(--paper);
+}
+.desk .tools button.route-calendar-action[data-route-action="move"]{--route-action-tint:17%}
+.desk .tools button.route-calendar-action[data-route-action="complete"]{--route-action-tint:8%}
+html .desk .tools button.route-calendar-action[data-route-action],
+html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
+ background:color-mix(in srgb,var(--route-action-base),var(--route-action-foreground) var(--route-action-tint));
+}
+.desk .tools button.route-calendar-action:disabled{opacity:.55;cursor:default}

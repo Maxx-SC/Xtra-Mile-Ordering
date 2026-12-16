@@ -204,7 +204,9 @@ function AccountPreview({r,close,complete,busy}){
     <div className="row" style={{gap:10,flexWrap:'nowrap'}}>
      <h3 id="xm-account-title" style={{fontSize:19,margin:0,minWidth:0}}>{r.name}</h3><button type="button" className="outline" disabled={completing} onClick={close}>Close</button>
     </div>
-    <button type="button" style={{width:'100%',minHeight:44,marginTop:10}} disabled={busy||completing} onClick={finish}>{completing?'Completing…':'Task Complete'}</button>
+    <div className="tools" style={{marginTop:10}}>
+     <button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={busy||completing} onClick={finish}>{completing?'Completing…':'Task Complete'}</button>
+    </div>
     {completionError&&<p role="alert" style={{margin:'8px 0 0'}}>{completionError}</p>}
    </header>
    {error&&<p role="alert">{error}</p>}
@@ -320,7 +322,9 @@ function QuickMoveDate({current,locked,onMove}){
  const [date,setDate]=useState(current)
  return <div className="route-calendar-quick-move">
   <FollowUpDate fieldLabel="Move To Day" value={date} onChange={setDate} disabled={locked}/>
-  <button type="button" className="route-calendar-move-confirm" disabled={locked||date===current||!isFollowUpDate(date)} onClick={()=>onMove(date)}>Move Event</button>
+  <div className="tools">
+   <button type="button" className="route-calendar-move-confirm route-calendar-action" data-route-action="move" disabled={locked||date===current||!isFollowUpDate(date)} onClick={()=>onMove(date)}>Move Event</button>
+  </div>
  </div>
 }
 export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
