@@ -226,7 +226,7 @@ function Sales({model,index,setIndex,accounts}){
   </div>
  </div>}
  <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div>
- <AccountDetails {...{r,catalog,model,accounts}} attentionPanel={attention?activePanel:undefined} panelId={attention?panelId:undefined}/>
+ <AccountDetails {...{r,catalog,model,accounts}} attentionPanel={attention?activePanel:undefined} panelId={attention?panelId:undefined} onDateEdit={attention?()=>{changed.current=revision}:undefined}/>
  </article>}{attention&&list}</div></>
 }
 function ExpectedReorders({rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}){
@@ -252,7 +252,7 @@ function ReorderAccount({r,catalog,model,accounts}){
  </details>
 }
 
-function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,panelId}){
+function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,panelId,onDateEdit}){
  const attention=attentionPanel!==undefined
  const detail=<><p>{[r.city,r.reason].filter(Boolean).join(' · ')}</p>
   <MobileFold title="Purchase timing and balances" heading="h4" className="no-desktop-heading" defaultOpen={reorder}>
@@ -260,7 +260,7 @@ function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,p
   </MobileFold>
   <MobileFold title="Purchase history" heading="h4" className="no-desktop-heading">{catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}</MobileFold>
  </>
- const form=<Action key={JSON.stringify([r.item,r.saved?.changed])} {...{r,model,Outreach,accounts,reorder}} mobilePanel={attentionPanel} panelId={panelId}/>
+ const form=<Action key={JSON.stringify([r.item,r.saved?.changed])} {...{r,model,Outreach,accounts,reorder}} mobilePanel={attentionPanel} panelId={panelId} onDateEdit={onDateEdit}/>
  const suggestion=<aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
  if(attention)return <>
   <div className="attention-account-panel">{form}</div>

@@ -1,3 +1,4 @@
+import FollowUpDate from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
 import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
@@ -68,7 +69,7 @@ const choices={
 // Ranked by saved Needs Attention / Account Review activity. At the cutoff,
 // prefer distinct stock-check and buyer-contact steps over another product-fit step.
 const reviewChoices=['Reorder Check-In','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
-export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId}){
+export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId,onDateEdit}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
  const attention=mobilePanel!==undefined
  const known=Object.values(choices).flat().includes(first)||(attention&&reviewChoices.includes(first))
@@ -98,7 +99,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
     {reviewChoices.map(v=><option key={v}>{v}</option>)}
    </select>
   :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
- <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
+ {attention?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
  {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
