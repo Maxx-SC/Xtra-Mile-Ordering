@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import DraftLink from './DraftLink.jsx'
 import './deliveryCalendar.css'
 import LoadList from './LoadList.jsx'
@@ -176,8 +177,7 @@ export default function Routes({userId}){
    <p role="status">{delivered.length} of {routeTotal} stops completed{needsReview.length?' · '+needsReview.length+' to check':''}</p>
    <progress aria-label="Completed delivery stops" value={delivered.length} max={routeTotal}/>
   </div>}
-  <section className="route-section" aria-label="Ready to deliver">
-   <h4>Ready to deliver · {pending.length}</h4>
+  <MobileFold className="route-section" title={'Ready to deliver · '+pending.length} heading="h4" defaultOpen>
    {pending.length?<><p className="route-subtitle">{selected.length} selected for loading and export</p>
    <ol className="route-stop-list" aria-label="Ready delivery stops">{pending.map((o,i)=><li className="route-stop" key={o.id}>
     <label><input type="checkbox" checked={selected.includes(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
@@ -187,7 +187,7 @@ export default function Routes({userId}){
     <DraftLink id={o.invoice} number={o.number}/>
     <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
    </li>)}</ol></>:<p>{needsReview.length?'No stops are ready yet. Check Needs Review below.':'No stops left to deliver for this date.'}</p>}
-  </section>
+  </MobileFold>
   {!busy&&<LoadList userId={userId} routeDate={day} delivered={delivered} unchecked={unchecked} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
   {selected.length>0&&<div className="route-buttons route-export">
    <button type="button" disabled={selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>

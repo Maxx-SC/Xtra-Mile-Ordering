@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import FollowUps,{ReportTable} from './FollowUps.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
@@ -43,8 +44,8 @@ export default function History({data}){
  const rows=(data?.[view]||data?.Period.filter(r=>r.type===view)||[]).filter(r=>r.name.toLowerCase().includes(query.trim().toLowerCase()))
  return <div className="xmhistory">
    {total&&<>
-     <div className="stats">{[['Lifetime Revenue',money(total.revenue)],['Mapped Gross Profit',money(total.gp)],['Mapped Margin',margin(total)]].map(([k,v])=><div key={k}><strong>{v}</strong><span>{k}</span></div>)}</div>
-     <p>Revenue without costs · {money(total.revenue==null||total.covered==null?null:total.revenue-total.covered)}. Margin uses only revenue with mapped costs.</p>
+     <MobileFold title="Lifetime totals" className="no-desktop-heading"><div className="stats">{[['Lifetime Revenue',money(total.revenue)],['Mapped Gross Profit',money(total.gp)],['Mapped Margin',margin(total)]].map(([k,v])=><div key={k}><strong>{v}</strong><span>{k}</span></div>)}</div>
+     <p>Revenue without costs · {money(total.revenue==null||total.covered==null?null:total.revenue-total.covered)}. Margin uses only revenue with mapped costs.</p></MobileFold>
      <div className="xmbar"><select aria-label="Sales breakdown" value={view} onChange={e=>{change(e.target.value);search('')}}>{['Annual','Quarterly','Monthly','Weekly','Brand','Account','Product'].map(k=><option value={k} key={k}>{k}{data[k]?' · lifetime':''}</option>)}</select>
      <input aria-label="Filter history" placeholder="Filter results" type="search" value={query} onChange={e=>search(e.target.value)}/></div>
      <ReportTable columns={[view,'Revenue','Known costs','Mapped profit','Margin']} rows={rows}

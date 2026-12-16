@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import QuickReview from './QuickReview.jsx'
 import Notifications from './Notifications.jsx'
 import {inbox} from './notifications.js'
@@ -114,13 +115,12 @@ function CalendarFollowUps(){
  const group=events=>{
   const byDate=new Map()
   for(const e of events)byDate.set(e.date,[...(byDate.get(e.date)||[]),e])
-  return <div className="followup-days">{[...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,items])=><section className="followup-day" key={date}>
-   <h4>{date===today?'Today · ':''}{followupDate.format(new Date(date+'T12:00:00Z'))}</h4>
+  return <div className="followup-days">{[...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,items])=><MobileFold className="followup-day" key={date} heading="h4" defaultOpen={date===today} title={(date===today?'Today · ':'')+followupDate.format(new Date(date+'T12:00:00Z'))} summary={items.length+(items.length===1?' follow-up':' follow-ups')}>
    <ul>{items.slice().sort((a,b)=>a.time==='All day'&&b.time!=='All day'?-1:b.time==='All day'&&a.time!=='All day'?1:a.time.localeCompare(b.time)).map(e=><li key={e.id}>
     <div><strong>{e.title}</strong><small>{e.time==='All day'?e.time:followupClock.format(new Date(e.date+'T'+e.time+':00Z'))+' ET'}</small></div>
     {e.url&&<a href={e.url} target="_blank" rel="noreferrer" aria-label={'Open '+e.title+' in Google Calendar'}>Open in Calendar ↗</a>}
    </li>)}</ul>
-  </section>)}</div>
+  </MobileFold>)}</div>
  }
  return <article className="card sales-followups">
   <div className="row" style={{flexWrap:'wrap'}}><h3>Scheduled sales follow-ups</h3><button type="button" disabled={busy} onClick={refresh}>Refresh list</button></div>
@@ -155,9 +155,9 @@ function Sales({model,index,setIndex,accounts}){
  function move(step){if(step)chooseAccount(rows[position+step])}
  function startSwipe(e){touch.current=e.touches.length===1?e.touches[0]:null}
  function endSwipe(e){const start=touch.current;touch.current=null;if(e.touches.length===0)move(attentionSwipe(start,e.changedTouches[0]))}
- return <>{index!==1&&<div className="queuegrid">{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>}
- {index===1&&<h3>Expected reorders from BI</h3>}
- <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Estimated from purchase history in Business Intelligence. These non-alcoholic accounts are due within five days or past their expected date; confirm shelf levels before treating an estimate as an order.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
+ if(index===1)return <ExpectedReorders {...{rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}}/>
+ return <><div className="queuegrid">{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
+ <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  {attention&&<style>{attentionMobileCss}</style>}
  <div className={attention?'salesgrid attention-queue':'salesgrid'}><article className="card">
  {attention&&<button type="button" className="outline attention-toggle" aria-expanded={expanded} aria-controls="attention-account-controls" onClick={()=>setExpanded(!expanded)}><span>{expanded?'Hide account list and filters':'Find or filter accounts'}</span><span>{rows.length}</span></button>}
@@ -167,7 +167,7 @@ function Sales({model,index,setIndex,accounts}){
  <div className="queueitems">{rows.map(a=>a.hidden==='inactive'?<div key={a.item} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'8px 4px',borderBottom:'1px solid var(--line)'}}>
  <button className="accountrow" style={{flex:'1 1 170px'}} aria-pressed={a===r} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city||'Inactive in sales'}</small></span><span/><ChevronRight size={16}/></button>
  <button type="button" disabled={model.busy||model.archiveControl.busy} style={{background:'#126344',color:'#fff',border:'1px solid #126344',borderRadius:9,padding:'12px 16px',fontWeight:700,minHeight:44,cursor:'pointer'}} onClick={()=>model.visibility(a,'inactive',true)}>Reactivate Sales</button>
- </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
+ </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:''}</span><ChevronRight size={16}/></button>)}
  {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
  {!r&&attention&&<p>No matching accounts. Try changing the filters.</p>}</article>
  {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
@@ -181,10 +181,44 @@ function Sales({model,index,setIndex,accounts}){
    <button type="button" className="outline" disabled={position>=rows.length-1||model.busy||model.archiveControl.busy} onClick={()=>move(1)}>Next</button>
   </div>}
  </div>}
- <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div><p>{r.city} · {r.reason}</p>
- <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
- {catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}<aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
+ <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div>
+ <AccountDetails {...{r,catalog,model,accounts}}/>
+ </article>}</div></>
 }
+function ExpectedReorders({rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}){
+ return <article className="card">
+  <h3>Expected reorders from BI</h3>
+  <p>Non-alcoholic accounts due within five days or overdue, based on purchase history. Confirm stock with the buyer before treating an estimate as an order.</p>
+  <div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>search(e.target.value)}/></div>
+  <MobileFold title="Reorder filters" heading="h4" className="no-desktop-heading" summary={stage==='open'&&scope==='All Categories'?null:[scope,stage==='all'?'All active statuses':({open:'Open',planned:'Next Steps',done:'Completed',removed:'Removed',inactive:'Inactive'})[stage]].join(' · ')}>
+   <Filters {...{scope,limit,stage,status,rows:all[1]}}/>
+  </MobileFold>
+  <div className="row listhead"><b>{rows.length} matches</b><button disabled={model.busy} onClick={()=>model.sync()}>Refresh Actions</button></div>
+  <p role="status">{model.busy?'Syncing…':model.message}</p>
+  <div className="reorder-list">{rows.map(r=><ReorderAccount key={r.item} {...{r,catalog,model,accounts}}/>)}</div>
+  {!rows.length&&<p>No matching accounts. Try another search or filter.</p>}
+ </article>
+}
+
+function ReorderAccount({r,catalog,model,accounts}){
+ const [visited,setVisited]=useState(false)
+ return <details className="reorder-account" onToggle={e=>{if(e.currentTarget.open)setVisited(true)}}>
+  <summary><span><b>{r.name}</b><small>{[r.city,r.expected?'Expected '+r.expected:'',r.stage==='open'?'':r.stage].filter(Boolean).join(' · ')}</small></span><span>{r.estimate!=null?'Est. '+money(r.estimate):'No estimate'}</span><ChevronDown size={18} aria-hidden="true"/></summary>
+  {visited&&<div className="reorder-account-body detail"><AccountDetails {...{r,catalog,model,accounts}} reorder/></div>}
+ </details>
+}
+
+function AccountDetails({r,catalog,model,accounts,reorder=false}){
+ return <><p>{[r.city,r.reason].filter(Boolean).join(' · ')}</p>
+  <MobileFold title="Purchase timing and balances" heading="h4" className="no-desktop-heading" defaultOpen={reorder}>
+   <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
+  </MobileFold>
+  <MobileFold title="Purchase history" heading="h4" className="no-desktop-heading">{catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}</MobileFold>
+  <aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
+  <Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts,reorder}}/>
+ </>
+}
+
 function BuyerContact({buyer,account,preview,saved,store}){
  const [open,toggle]=useState(false),[status,notify]=useState('')
  const phone=String(buyer?.phone||'').trim(),name=buyer?.contact_name?.trim()
@@ -291,7 +325,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Select Refresh BI to try again. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
- <div className="graphs"><Trends data={data}/><Mix data={data}/></div>
+ <MobileFold title="Sales charts" className="no-desktop-heading oversight"><div className="graphs"><Trends data={data}/><Mix data={data}/></div></MobileFold>
  <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(-1)}>Open sales <ArrowRight size={16}/></button></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{i===1?'Expected Reorders':label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}

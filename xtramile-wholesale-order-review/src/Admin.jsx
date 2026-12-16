@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import {sectionOf} from './orderInbox.js'
 import {periods,dateBounds,matchesDate} from './orderDates.js'
 import {PhoneCreate,PhoneFilters,OrderRow} from './PhoneOrders.jsx'
@@ -141,7 +142,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {notice&&<p role="status">{notice}</p>}
     <div className="order-list">{shown.map(o=><OrderRow key={o.id} {...{phone,o,money}}>
       <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
-      <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details open={phone}><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
+      <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
       <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>
@@ -165,7 +166,9 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {!shown.length&&<p>No matching {section==='All'?'':section.toLowerCase()} orders in the order desk.</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
     <div hidden={filter!=='All Orders'||section==='Invoiced'}>
-     <EmailOrders {...{customers,orders,money,refresh,section:section==='Invoiced'?'All':section,query,city,bounds,basis,countMail}}/>
+     <MobileFold title="Email Orders" className="no-desktop-heading" summary={emailCounts?.[section]!=null?emailCounts[section]+' in this queue':null}>
+      <EmailOrders {...{customers,orders,money,refresh,section:section==='Invoiced'?'All':section,query,city,bounds,basis,countMail}}/>
+     </MobileFold>
     </div>
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()

@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import React,{useState} from 'react'
 export default function FollowUps({data,money}){
  const [tab,set]=useState('NA History'),[q,search]=useState('')
@@ -5,12 +6,11 @@ export default function FollowUps({data,money}){
  const aging=tab==='Invoice Aging'
  const rows=(aging?data.invoices:data.reorders).filter(r=>(tab!=='NA History'||r.na)&&[r.name,r.brands,r.city,r.number,r.priority].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const columns=aging?['Account','Invoice','Due','Days late','Balance','Aging']:['Account','Priority','Last order','Expected','Top brands','Est. order','Est. profit','Overdue']
- return <section>
-  <h3>Account Follow-Ups</h3>
+ return <MobileFold title="Account Follow-Ups">
   <div className="xmbar">{['NA History','All Accounts','Invoice Aging'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{set(t);search('')}}>{t}</button>)}<input aria-label="Find follow-ups" type="search" placeholder="Account, city, brand or invoice" value={q} onChange={e=>search(e.target.value)}/></div>
   <p>{rows.length} matches · {aging?money(rows.reduce((n,r)=>n+r.balance,0))+' outstanding · '+money(rows.reduce((n,r)=>n+(r.days>0?r.balance:0),0))+' overdue':'Forecasts use historical orders. NA history includes accounts with a non-alcoholic brand among their top brands. Estimates may include other purchases.'}</p>
   <ReportTable columns={columns} rows={rows} values={r=>aging?[r.name,r.number,r.due,r.days==null?'—':Math.max(0,r.days),money(r.balance),r.bucket]:[r.name,r.priority,r.last,r.expected,r.brands,money(r.estimate),money(r.gp),money(r.overdue)]}/>
- </section>
+ </MobileFold>
 }
 
 export function ReportTable({columns,rows,values}){

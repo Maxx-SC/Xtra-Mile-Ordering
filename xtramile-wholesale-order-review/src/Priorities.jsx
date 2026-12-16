@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
@@ -90,12 +91,13 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
  {!calendar&&<><small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
  <section style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
- <h3 style={{marginBottom:12}}>Account Actions</h3>
+ <MobileFold title="Account Actions">
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove From List</button>
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate In Sales</button>
  {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
  </div>
+ </MobileFold>
  </section></>}
  </div>
 }

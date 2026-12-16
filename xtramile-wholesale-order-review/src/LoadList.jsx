@@ -1,3 +1,4 @@
+import MobileFold from './MobileFold.jsx'
 import React from 'react'
 
 const clean=v=>String(v??'').trim().replace(/\s+/g,' ')
@@ -77,8 +78,8 @@ export default function LoadList({orders,routeDate,userId,delivered=[],unchecked
  const total=caseTotals(rows)
  const excluded=list=>new Set(list.filter(o=>routeDate||!date||o.confirmed_delivery_date===date).map(o=>o.id)).size
  const deliveredCount=excluded(delivered),uncheckedCount=excluded(unchecked)
- return <details open={!!routeDate} style={{margin:'16px 0',padding:'12px 14px',border:'1px solid var(--edge)',borderRadius:12}}>
-  <summary style={{cursor:'pointer',padding:'5px 0',fontWeight:650}}>Vehicle Loading List · {total.issues.length?'Check quantities':count(total.cases)}</summary>
+ const title='Vehicle Loading List · '+(total.issues.length?'Check quantities':count(total.cases))
+ const body=<>
   {!routeDate&&<div className="xmbar"><label>Confirmed delivery date <select value={date} onChange={e=>setDate(e.target.value)}>
     <option value="">All dates in current view</option>
     {date&&!dates.includes(date)&&<option value={date}>{date} (no matches)</option>}
@@ -95,5 +96,9 @@ export default function LoadList({orders,routeDate,userId,delivered=[],unchecked
    </div>
    <Checklist key={chosen||'all'} total={total} scope={(userId||'admin')+'.'+(chosen||'all')}/>
   </>}
+ </>
+ if(routeDate)return <MobileFold title={title} heading="h4" className="loading-fold">{body}</MobileFold>
+ return <details style={{margin:'16px 0',padding:'12px 14px',border:'1px solid var(--edge)',borderRadius:12}}>
+  <summary style={{cursor:'pointer',padding:'5px 0',fontWeight:650}}>{title}</summary>{body}
  </details>
 }
