@@ -66,6 +66,10 @@ export function clearDate(r){
  const {category,note,changed}=r.saved
  return {item:r.item,stage:'open',category,note,due:null,version:changed,calendarRemoval:true}
 }
+function completionChange(r){
+ const {category,note,changed}=r.saved
+ return {item:r.item,stage:'done',category,note,due:null,version:changed}
+}
 const steps=[
  ['Payment','#dc4457',/payment|past due|collect|invoice/],
  ['Sample follow-up','#be185d',/follow.*sampl|sampl.*feedback/],
@@ -148,8 +152,22 @@ function assortments(rows,products){
  return {history,missing}
 }
 
-function AccountPreview({r,close}){
- const dialog=React.useRef(null)
+function AccountPreview({r,close,complete,busy}){
+ const dialog=React.useRef(null),submitting=React.useRef(false)
+ const [completing,setCompleting]=useState(false),[completionError,setCompletionError]=useState('')
+ async function finish(){
+  if(busy||submitting.current)return
+  submitting.current=true
+  setCompleting(true)
+  setCompletionError('')
+  try{
+   if(await complete(r)){close();return}
+   setCompletionError('Could not mark this task complete. Refresh the calendar before retrying.')
+  }finally{
+   submitting.current=false
+   setCompleting(false)
+  }
+ }
  const [rows,setRows]=useState(r.caseRows),[products,setProducts]=useState(null)
  const [error,fail]=useState('')
  React.useEffect(()=>{
@@ -178,13 +196,17 @@ function AccountPreview({r,close}){
  const comparable=rows&&(rows.length>0||(!r.brands&&!r.orders))
  const group={borderTop:'1px solid var(--edge)',padding:'10px 0',fontSize:14,lineHeight:1.5}
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
- return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={close}
-  onClick={e=>{if(e.target===e.currentTarget)close()}}
+ return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={e=>{e.preventDefault();if(!submitting.current)close()}}
+  onClick={e=>{if(e.target===e.currentTarget&&!submitting.current)close()}}
   style={{width:'min(520px,92vw)',maxHeight:'84dvh',padding:0,border:'1px solid var(--edge)',background:'var(--paper)',color:'var(--ink)',borderRadius:16,boxShadow:'0 16px 70px #0004',margin:'auto',overflowY:'auto'}}>
   <div style={{padding:'0 20px 16px',overflowWrap:'anywhere'}}>
-   <div className="row" style={{position:'sticky',top:0,background:'var(--paper)',padding:'15px 0',gap:10,flexWrap:'nowrap'}}>
-    <h3 id="xm-account-title" style={{fontSize:19,margin:0}}>{r.name}</h3><button type="button" className="outline" onClick={close}>Close</button>
-   </div>
+   <header style={{position:'sticky',top:0,background:'var(--paper)',padding:'15px 0 10px',zIndex:1}}>
+    <div className="row" style={{gap:10,flexWrap:'nowrap'}}>
+     <h3 id="xm-account-title" style={{fontSize:19,margin:0,minWidth:0}}>{r.name}</h3><button type="button" className="outline" disabled={completing} onClick={close}>Close</button>
+    </div>
+    <button type="button" style={{width:'100%',minHeight:44,marginTop:10}} disabled={busy||completing} onClick={finish}>{completing?'Completing…':'Task Complete'}</button>
+    {completionError&&<p role="alert" style={{margin:'8px 0 0'}}>{completionError}</p>}
+   </header>
    {error&&<p role="alert">{error}</p>}
    <h4 style={{margin:'8px 0'}}>Purchase History</h4>
    {(!rows||!products)&&!error&&<small>Loading purchases…</small>}
@@ -318,10 +340,16 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  React.useEffect(()=>{if(selected)panel.current?.scrollIntoView({block:'center',behavior:'smooth'})},[selected])
  const locked=model.busy||moving||editing
  async function update(change){
-  if(await model.sync(change)){
-   edit(false);pick('')
-   if(change.due)openWeek(change.due)
-  }
+  if(!await model.sync(change))return false
+  edit(false);pick('')
+  if(change.due)openWeek(change.due)
+  return true
+ }
+ async function complete(r){
+  if(locked)return false
+  const current=items.find(item=>item.item===r.item)
+  if(!current||current.saved.changed!==r.saved.changed)return false
+  return update(completionChange(current))
  }
  function remove(r){
   if(window.confirm('Remove '+r.name+' from the calendar for '+full(r.saved.due)+'? The account and saved notes will be kept.'))update(clearDate(r))
@@ -384,7 +412,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  function entry(r){
   return <FollowUpTile key={r.item} {...{r,today,locked,selected,drag,setDrag,reset,pick}} preview={setPreview}/>
  }
- return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)}/>}<article className="card route-calendar">
+ return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)} complete={complete} busy={locked}/>}<article className="card route-calendar">
  <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>days.some(d=>shiftMonth(d)===month)?jump(offset):openWeek(month)}>Week</button>
