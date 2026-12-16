@@ -234,7 +234,7 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,preview})
   else single.current=setTimeout(toggle,350)
  }
  return <button type="button" draggable={!locked} disabled={locked}
-  title={step+' · Double-click or hold for purchase history'} aria-pressed={selected===r.item} aria-keyshortcuts="Shift+Enter"
+  title={step} aria-pressed={selected===r.item} aria-keyshortcuts="Shift+Enter"
   onPointerDown={start} onPointerMove={move} onPointerCancel={cancel} onPointerUp={cancel} onPointerLeave={cancel}
   onContextMenu={e=>{if(origin.current||suppress.current)e.preventDefault()}}
   onDoubleClick={open} onClick={click} onKeyDown={e=>{if(e.shiftKey&&e.key==='Enter'){e.preventDefault();open()}}}
@@ -395,7 +395,6 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {calendar.status&&<p role="status">{calendar.status}</p>}
  {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} open={openWeek}/>:<>
- <small style={{display:'block',marginTop:12}}>Double-click or press and hold a follow-up for purchase history and opportunities.</small>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
@@ -403,11 +402,10 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
 
  {route&&<section style={{border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
  <div className="row" style={{flexWrap:'wrap'}}><h3>Zeo Stops · {full(route.date)}</h3><button onClick={()=>show('')}>Close</button></div>
- <p>Review stops and follow-up notes before importing. Address edits apply only to exports during this calendar session.</p>
  <div style={{maxHeight:340,overflowY:'auto'}}>{[...route.stops].sort((a,b)=>Number(a.ready)-Number(b.ready)).map(x=><details key={x.id} style={{padding:'10px 0',borderTop:'1px solid var(--edge)'}}>
  <summary style={{cursor:'pointer'}}><b>{x.name}</b> · {x.ready?x.address.join(', '):addressIssue(x)}</summary>
  <p>{[...x.notes].join(' · ')}</p>
- {x.calendar?<small>Address from Google Calendar</small>:<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['Address','City','State','ZIP Code'].map((field,i)=><label key={field} style={{flex:i===0?'2 1 200px':'1 1 110px'}}>{field}<input style={{width:'100%'}} value={(fixes[x.id]||x.address)[i]||''} onChange={e=>{const a=[...(fixes[x.id]||x.address)];a[i]=e.target.value;fix({...fixes,[x.id]:a})}}/></label>)}</div>}</details>)}</div>
+ {x.calendar?<small>Address from Google Calendar</small>:<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['Export-only address','City','State','ZIP Code'].map((field,i)=><label key={field} style={{flex:i===0?'2 1 200px':'1 1 110px'}}>{field}<input style={{width:'100%'}} value={(fixes[x.id]||x.address)[i]||''} onChange={e=>{const a=[...(fixes[x.id]||x.address)];a[i]=e.target.value;fix({...fixes,[x.id]:a})}}/></label>)}</div>}</details>)}</div>
  <button disabled={locked||calendar.status.startsWith('Loading')||!route.stops.some(x=>x.ready)} onClick={()=>send([route])}>Download Zeo CSV · {route.stops.filter(x=>x.ready).length} Stops</button>
  </section>}
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
@@ -428,7 +426,6 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {editing&&<Action calendar key={active.item+active.saved.changed} r={activeDetails(active,keys)} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
  </section>}
  <p role="status">{moving?'Saving new date…':model.busy?'Loading follow-ups…':model.message}</p>
- {mobileWeek&&<small className="route-calendar-scroll-hint">Scroll up for earlier dates and down for later dates.</small>}
  <div ref={weekScroller} className={mobileWeek?'route-calendar-week-scroll':undefined} role={mobileWeek?'region':undefined}
   aria-label={mobileWeek?'Swipeable calendar dates':undefined} tabIndex={mobileWeek?0:undefined}
   onTouchStart={mobileWeek?keepScroll:undefined} onWheel={mobileWeek?keepScroll:undefined}

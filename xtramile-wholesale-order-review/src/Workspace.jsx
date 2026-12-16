@@ -169,7 +169,7 @@ function CalendarFollowUps(){
 }
 function SalesPlanner({model,accounts}){
  const catalog=useActiveCatalog(model.all)
- return <><p>Build visit routes and manage saved planning notes here. Use Sales Follow-Ups for the Google Calendar list.</p><SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/></>
+ return <SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/>
 }
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
