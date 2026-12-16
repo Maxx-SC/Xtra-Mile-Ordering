@@ -78,7 +78,7 @@ const attentionMobileCss=`
   .desk[data-attention-view="true"]>.title{margin:7px 0 9px;gap:5px}
   .desk[data-attention-view="true"]>.title h2{font-size:18px;line-height:1.15;margin:0}
   .desk[data-attention-view="true"]>.title .tools button{min-height:35px;padding:5px 7px;font-size:12px}
-  .desk[data-attention-view="true"] .sales-source-tabs{margin-bottom:8px;gap:5px}
+  .desk[data-attention-view="true"] nav.sales-source-tabs{position:static;margin-bottom:8px;gap:5px}
   .desk[data-attention-view="true"] .sales-source-tabs button{min-height:42px;font-size:12px;padding:5px}
   .desk .attention-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 6px}
   .desk .attention-tabs .queue{min-height:44px;padding:5px;font-size:12px;gap:4px;line-height:1.2}
