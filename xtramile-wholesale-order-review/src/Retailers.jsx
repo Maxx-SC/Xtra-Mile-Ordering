@@ -15,11 +15,13 @@ function Compare({c,rows,busy,updateCustomer}){
  {r.blocked?<p>Unavailable for linking. Check the existing account and Square reference.</p>:<button disabled={busy} className="primary" onClick={()=>updateCustomer(c,'approved',r)}>Approve &amp; update Square</button>}
  </article>)}</section>
 }
-const limits={phone:35,delivery_address:250,state:2,zip_code:10}
-const autocomplete={business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}
+const limits={email:254,contact_email:254,phone:35,delivery_address:250,state:2,zip_code:10}
+const autocomplete={email:'email',contact_email:'email',business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}
 const profileValues=(account,fields)=>Object.fromEntries(fields.map(([key])=>[key,key==='business_name'&&account.unnamed?'':account[key]||'']))
-function EditAccount({account,fields,busy,save,onClose}){
+function EditAccount({account,fields:profileFields,busy,save,onClose}){
  const [original,setOriginal]=useState(account)
+ const emailKey=original.user_id?'contact_email':'email'
+ const fields=[...profileFields.slice(0,2),[emailKey,original.user_id?'Contact Email':'Activation Email'],...profileFields.slice(2)]
  const [values,setValues]=useState(()=>profileValues(account,fields))
  const [message,say]=useState(null)
  const saving=useRef(false)
@@ -30,9 +32,13 @@ function EditAccount({account,fields,busy,save,onClose}){
   event.preventDefault()
   if(busy||saving.current||stale||!changed.length)return
   if(!values.business_name.trim()){say({error:true,text:'Enter a business name.'});return}
+  const email=values[emailKey].trim().toLowerCase()
+  if(changed.some(([key])=>key===emailKey)&&((emailKey==='email'||email)&&!/^\S+@[^@\s]+\.[^@\s]+$/.test(email))){
+   say({error:true,text:'Enter a valid email address.'});return
+  }
   const changes=Object.fromEntries(changed.map(([key])=>{
    const value=values[key].trim()
-   return [key,key==='state'?value.toUpperCase()||null:value||null]
+   return [key,(key===emailKey?email:key==='state'?value.toUpperCase():value)||null]
   }))
   saving.current=true;say({text:'Saving…'})
   try{
@@ -43,10 +49,10 @@ function EditAccount({account,fields,busy,save,onClose}){
  }
  return <form className="xm-edit-form" onSubmit={submit}>
  <div className="xm-edit-fields">{fields.map(([key,label])=><label key={key}>{label}
- <input required={key==='business_name'} type={key==='phone'?'tel':'text'} autoComplete={autocomplete[key]} maxLength={limits[key]||140}
+ <input required={key==='business_name'} type={key===emailKey?'email':key==='phone'?'tel':'text'} placeholder={key==='contact_email'?original.email||'':undefined} autoComplete={autocomplete[key]} maxLength={limits[key]||140}
  value={values[key]} disabled={busy} onChange={e=>{setValues({...values,[key]:e.target.value});say(null)}}/>
  </label>)}</div>
- <p>Portal only. Sign-in email and Square stay unchanged.</p>
+ <p>{original.user_id?'Contact email is separate from sign-in and password resets. Leave it blank to use the sign-in email.':'Future activation links use this email. Saving does not send a link.'} Square stays unchanged.</p>
  <div className="xm-tools">
  <button type="submit" className="primary" disabled={busy||!changed.length||stale}>Save Changes</button>
  <button type="button" className="outline" disabled={busy} onClick={onClose}>{changed.length?'Cancel':'Close Editor'}</button>
@@ -61,7 +67,7 @@ export default function Retailers({active,inactive,archived,showArchive,query,fi
  const expand=id=>{open(id);edit('')}
  const groups={All:active,Pending:active.filter(c=>c.approval_status==='pending'),Approved:active.filter(c=>c.approval_status==='approved'),Rejected:active.filter(c=>c.approval_status==='rejected'),Archived:inactive}
  const tab=archived?'Archived':filter
- const rows=groups[tab].filter(c=>clean([c.business_name,c.contact_name,c.email,c.city,c.phone,c.delivery_address].join(' ')).includes(clean(query))).sort((a,b)=>Number(b.approval_status==='pending')-Number(a.approval_status==='pending')||a.business_name.localeCompare(b.business_name))
+ const rows=groups[tab].filter(c=>clean([c.business_name,c.contact_name,c.email,c.contact_email,c.city,c.phone,c.delivery_address].join(' ')).includes(clean(query))).sort((a,b)=>Number(b.approval_status==='pending')-Number(a.approval_status==='pending')||a.business_name.localeCompare(b.business_name))
  return <details className="card xm-retail" ref={section}>
  <summary className="xm-retail-heading"><strong>Retailer Accounts</strong><span className="xm-retail-count">{active.length} active</span></summary>
  <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');expand('')}}>{k} · {v.length}</button>)}</div>
@@ -76,7 +82,7 @@ export default function Retailers({active,inactive,archived,showArchive,query,fi
  <div className="xm-acctrow">
  <button type="button" className="xm-account-toggle" aria-expanded={expandedRow} aria-controls={'xm-account-'+c.id} disabled={busy} onClick={()=>expand(expandedRow?'':c.id)}>
  <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span>
- <span><strong>{c.business_name}</strong><small>{[c.contact_name,c.city].filter(Boolean).join(' · ')||c.email}</small></span></button>
+ <span><strong>{c.business_name}</strong><small>{[c.contact_name,c.city].filter(Boolean).join(' · ')||c.contact_email||c.email}</small></span></button>
  <div><b className={'xm-state '+c.approval_status}>{archived?'Archived':c.approval_status}</b>
  <small>{c.is_test?'Test account':wait?info?'Awaiting email verification':'Refresh to verify email':!c.user_id?'No portal login':c.square_customer_id?'Square linked':pending?'Email verified':'Square unlinked'}</small></div>
  <div className="xm-tools">
@@ -86,7 +92,8 @@ export default function Retailers({active,inactive,archived,showArchive,query,fi
  {typeof status==='string'&&status&&<p role="status">{status}</p>}
  {choices?.length>0&&!wait&&<Compare {...{c,busy,updateCustomer}} rows={choices}/>}
  <div id={'xm-account-'+c.id} hidden={!expandedRow}>{expandedRow&&<div className="xm-more">
- <div>{c.email} · {c.phone||'No phone on file'}</div><p>{address(c)}</p>
+ <div>{c.contact_email||c.email||'No email on file'} · {c.phone||'No phone on file'}</div>
+ {c.user_id&&c.contact_email&&c.contact_email!==c.email&&<small>Sign-in: {c.email}</small>}<p>{address(c)}</p>
  {archived?<p>Previously {c.archive.previous} · Archived {new Date(c.archive.at).toLocaleDateString()}</p>:<>
  {info?.welcome&&<p>Welcome email · {info.welcome}</p>}
  <button type="button" className="xm-edit-toggle" id={'xm-edit-toggle-'+c.id} aria-expanded={editing===c.id} aria-controls={'xm-edit-'+c.id} disabled={busy} onClick={()=>edit(editing===c.id?'':c.id)}>

@@ -26,7 +26,7 @@ function retailerProfile(row){
 function ProfileRequest({account}){
  const [open,toggle]=useState(false)
  if(!account.missing.length)return null
- const to=account.email?.trim()||''
+ const to=(account.contact_email||account.email)?.trim()||''
  const valid=/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to)
  const subject='Your Xtra-Mile wholesale profile'
  const body=['Hi'+(account.contact_name?.trim()?' '+account.contact_name.trim():'')+',','','Could you reply with the following details so I can complete your wholesale profile?','',...account.missing.map(field=>'• '+field),'','Thank you,','Maxx Baldino','Xtra-Mile Beverage Company'].join('\n')
@@ -151,7 +151,7 @@ export default function App(){
    }
    const orderDetails=summary+',xm_order_stops(stops),order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'
    const [accounts,detail,archive,verification]=await Promise.all([
-     supabase.from('customers').select('id,user_id,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
+     supabase.from('customers').select('id,user_id,business_name,contact_name,email,contact_email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
      read(orderDetails+',square_invoice_id').then(result=>result.error?read(orderDetails):result),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness')
    ])
    readyStatus(verification?.data||{})
@@ -199,11 +199,13 @@ export default function App(){
    const user=activeUser.current
    setBusy(true)
    try{
-     const allowed=Object.fromEntries(fields.filter(([key])=>Object.hasOwn(changes,key)).map(([key])=>[key,changes[key]]))
+     const emailKey=account.user_id?'contact_email':'email'
+     const editable=[...fields.map(([key])=>key),emailKey]
+     const allowed=Object.fromEntries(editable.filter(key=>Object.hasOwn(changes,key)).map(key=>[key,changes[key]]))
      if(!Object.keys(allowed).length)throw Error('No profile changes to save.')
-     const {data,error}=await supabase.from('customers').update(allowed)
-       .eq('id',account.id).eq('updated_at',account.updated_at)
-       .select('id,updated_at,'+fields.map(([key])=>key).join(','))
+     let request=supabase.from('customers').update(allowed).eq('id',account.id).eq('updated_at',account.updated_at)
+     if(Object.hasOwn(allowed,'email'))request=request.is('user_id',null)
+     const {data,error}=await request.select('id,updated_at,email,contact_email,'+fields.map(([key])=>key).join(','))
      if(error)throw Error('Could not verify the save. Refresh Accounts before retrying.')
      if(data?.length!==1||!data[0]?.updated_at)throw Error('This account changed or is no longer editable. Refresh Accounts before retrying.')
      if(user!==activeUser.current)throw Error('Your session changed. Refresh Accounts to check the result.')
