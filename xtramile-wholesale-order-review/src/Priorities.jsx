@@ -71,12 +71,12 @@ const choices={
 }
 // Ranked by saved Needs Attention / Account Review activity. At the cutoff,
 // prefer distinct stock-check and buyer-contact steps over another product-fit step.
-const reviewChoices=['Reorder Check-In','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
+const standardNextSteps=['Reorder Check-In','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
 export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId,onDateEdit}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
  const attention=mobilePanel!==undefined
- const quickDate=attention||calendar
- const known=Object.values(choices).flat().includes(first)||(attention&&reviewChoices.includes(first))
+ const sharedControls=attention||calendar
+ const known=Object.values(choices).flat().includes(first)||(sharedControls&&standardNextSteps.includes(first))
  const [choice,choose]=useState(known?first:prior?'Other':'')
  const [show,toggle]=useState(false),[category,pick]=useState(r.category),[note,write]=useState(known?prior.slice(first.length).trim():prior),[due,date]=useState(r.saved?.due||'')
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
@@ -87,7 +87,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const invalid=!choice||!text||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:text,due:stage==='planned'?due:null,version:r.saved?.changed||null})
  const actions=<div className={attention?'tools attention-submit':'tools'} style={{flexWrap:'wrap'}}>
- <button disabled={disabled||invalid||!due||(quickDate&&!isFollowUpDate(due))} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
+ <button disabled={disabled||invalid||!due||(sharedControls&&!isFollowUpDate(due))} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
  const categoryField=<label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
@@ -97,13 +97,13 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {attention&&actions}
  {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
  {!attention&&categoryField}
- <label>Outcome Or Next Step{attention
-  ?<select style={{width:'100%'}} value={reviewChoices.includes(choice)?choice:''} onChange={e=>choose(e.target.value)}>
-    <option value="" disabled>{choice&&choice!=='Other'&&!reviewChoices.includes(choice)?'Saved: '+choice:choice==='Other'?'Saved: custom note':'Select a next step'}</option>
-    {reviewChoices.map(v=><option key={v}>{v}</option>)}
+ <label>Outcome Or Next Step{sharedControls
+  ?<select style={{width:'100%'}} value={standardNextSteps.includes(choice)?choice:''} onChange={e=>choose(e.target.value)}>
+    <option value="" disabled>{choice&&choice!=='Other'&&!standardNextSteps.includes(choice)?'Saved: '+choice:choice==='Other'?'Saved: custom note':'Select a next step'}</option>
+    {standardNextSteps.map(v=><option key={v}>{v}</option>)}
    </select>
   :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
- {quickDate?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
+ {sharedControls?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
  {attention&&r.action&&<p className="attention-guidance">{r.action}</p>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
