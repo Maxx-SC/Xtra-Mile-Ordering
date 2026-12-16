@@ -1,3 +1,4 @@
+import {sectionOf} from './orderInbox.js'
 import {periods,dateBounds,matchesDate} from './orderDates.js'
 import {PhoneCreate,PhoneFilters,OrderRow} from './PhoneOrders.jsx'
 import DraftLink from './DraftLink.jsx'
@@ -19,6 +20,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     media.addEventListener('change',update)
     return ()=>media.removeEventListener('change',update)
   },[])
+  const [section,view]=useState('New')
+  const [emailCounts,countMail]=useState(null)
   const [query,search]=useState('')
   const [filter,choose]=useState('All Orders')
   const [group,groupBy]=useState('Account')
@@ -55,7 +58,11 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
   const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
   const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
-  const visible=rows.filter(o=>!archive?.has(o.id))
+  const active=rows.filter(o=>!archive?.has(o.id)).sort((a,b)=>Number(sectionOf(b)==='New')-Number(sectionOf(a)==='New')||Date.parse(b.created_at)-Date.parse(a.created_at))
+  const visible=active.filter(o=>section==='All'||sectionOf(o)===section)
+  const selectSection=name=>{view(name);choose('All Orders')}
+  const changeFilter=name=>{if(name==='Archived')view('All');choose(name)}
+  const clearAll=()=>{resetDates();search('');selectCity('');selectSection('All')}
   const archived=rows.filter(o=>archive?.has(o.id))
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
@@ -78,22 +85,32 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
        <option value="">All cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
       </select></label>
-      <button className="outline" onClick={()=>{resetDates();search('');selectCity('');choose('All Orders')}}>Reset</button>
+      <button className="outline" onClick={clearAll}>Reset</button>
     </div>
-  const Report=phone?'details':React.Fragment
+  const Report='details'
   return <Workspace inboxOrders={archive?all.filter(o=>!archive.has(o.id)):null}
-    openOrder={o=>{search(o.id);choose('All Orders');selectCity('');resetDates()}}
+    openOrder={o=>{search(o.id);selectSection('All');selectCity('');resetDates()}}
     archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
     <div className="order-home">
     <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
-    <EmailOrders phone={phone} {...{customers,orders,money,refresh}}/>
+    <nav className="order-stages" aria-label="Order queues">
+     {['New','Confirmed','All'].map(name=>{
+       const count=name==='All'?active.length:active.filter(o=>sectionOf(o)===name).length
+       return <button key={name} aria-pressed={section===name} onClick={()=>selectSection(name)}>
+        <span>{name==='All'?'All orders':name}</span><strong>{count+(emailCounts?.[name]||0)}</strong>
+       </button>
+     })}
+    </nav>
     <section className="orders-board">
-    {phone?<PhoneFilters {...{query,search,filter,choose,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
+    {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
-    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label} · {visible.filter(test).length}</button>)}
-      <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>choose('Archived')}>Archived · {archived.length}</button></div>}
+    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
+      <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
+    <div hidden={filter!=='All Orders'}>
+     <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail}}/>
+    </div>
     {failure&&<p role="alert">{failure}</p>}
-    {filter!=='Archived'&&<Report>{phone&&<summary className="po-report">Totals &amp; loading list · {report.cases} cases</summary>}<div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+    {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
     <LoadList userId={archiveControl?.uid} orders={shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&![o.order_status,o.square_invoice_status].some(s=>/^(cancelled|canceled|voided|void|refunded|rejected)$/i.test(s||'')))}/>
@@ -105,10 +122,10 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       </ol>:<p>No qualifying orders in this view.</p>}
     </details>
     </Report>}
-    <h3>{filter==='Archived'?'Archived orders':'Order Desk'} · {shown.length}</h3>
+    <h3>{filter==='Archived'?'Archived orders':section==='All'?'Order Desk':section+' orders'} · {shown.length}</h3>
     {notice&&<p role="status">{notice}</p>}
     <div className="order-list">{shown.map(o=><OrderRow key={o.id} {...{phone,o,money}}>
-      <div><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
+      <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · {o.order_status} · {o.internal?'Internal validation':o.live?'Production':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details open={phone}><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
@@ -128,8 +145,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
       </div></OrderRow>)}</div>
-    {!shown.length&&<p>No matching orders.</p>}
-    {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={()=>{resetDates();search('');selectCity('');choose('All Orders')}}>Clear all filters</button>}
+    {!shown.length&&<p>No matching {section==='All'?'':section.toLowerCase()} orders in the order desk.</p>}
+    {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
     }}/>}

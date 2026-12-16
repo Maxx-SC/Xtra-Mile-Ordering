@@ -1,9 +1,8 @@
 import Retailers from './Retailers.jsx'
 import {AddressBook,Split,Manifest,useLocations} from './Locations.jsx'
-import {rebuild,route,isLocal} from './partnerFlow.js'
+import {rebuild,receiptMessage,deliveryWindow} from './partnerFlow.js'
 import PortalEntry from './PortalEntry.jsx'
 import {rememberLogin} from './loginStorage.js'
-import DeliveryCalendar,{deliveryDay} from './DeliveryCalendar.jsx'
 import CanLabel from './CanLabel.jsx'
 import Activation from './Activation.jsx'
 import NewCustomer,{activationNotice} from './NewCustomer.jsx'
@@ -95,9 +94,9 @@ export default function App(){
   if(admin||profile?.approval_status!=='approved')return
   rates(profile.id).catch(e=>setError(e.message))
  },[profile?.id,profile?.approval_status,admin])
- const [authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[details,setDetails]=useState({state:'SC'}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[brand,setBrand]=useState('All brands'),[cart,setCart]=useState({}),[tab,setTab]=useState('home'),[date,setDate]=useState(''),[notes,setNotes]=useState('');
+ const [authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[details,setDetails]=useState({state:'SC'}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[brand,setBrand]=useState('All brands'),[cart,setCart]=useState({}),[tab,setTab]=useState('home'),[notes,setNotes]=useState('');
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovering(true);if(s)setPassword('');if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){setTimeout(()=>supabase.auth.getSession().then(({data})=>setSession(data.session)),0)}else setSession(s)});return()=>subscription.unsubscribe()},[]);
- useEffect(()=>{inboxLoaded(false);reportDirectory({});readyStatus({});setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setDate('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
+ useEffect(()=>{inboxLoaded(false);reportDirectory({});readyStatus({});setMatrix(null);setSource(null);accept(null);historyStatus("loading");setProfile(null);setAdmin(false);setProducts([]);setPrices([]);setOrders([]);setCustomers([]);setCart({});setNotes('');setTab('home');requestRef.current=null;if(session?.user)loadIdentity(session.user.id)},[session?.user?.id]);
  useEffect(()=>{
   if(!profile?.id||admin||profile.approval_status!=='approved')return
   const sync=()=>{if(!document.hidden)loadOrders(profile.id)}
@@ -165,7 +164,8 @@ export default function App(){
    if(archive.error){setError('Account archive unavailable. Refresh Accounts before making changes.');setCustomers([])}
    else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id]})))
    inboxLoaded(!accounts.error&&!archive.error&&!verification.error&&!result.error&&!detail.error&&accounts.data.length<1000)
-   setOrders(result.data||[])
+   const channels=await supabase.rpc('xm_order_channels')
+   setOrders((result.data||[]).map(o=>({...o,channel:channels.error?'Order':channels.data?.[o.id]||'Portal'})))
  }
  async function submitAuth(e){
   e.preventDefault()
@@ -282,7 +282,7 @@ export default function App(){
  async function reorder(o){
   const buyer=admin?sample:profile
   if(preparing||busy||o.customer_id!==buyer.id)return
-  if((caseCount||date||notes)&&!window.confirm('Replace the current cart, delivery request and notes with a fresh cart from this order?'))return
+  if((caseCount||notes)&&!window.confirm('Replace the current cart and notes with a fresh cart from this order?'))return
   const uid=activeUser.current
   prepare(true);setError('');setNotice('')
   try{
@@ -291,7 +291,7 @@ export default function App(){
    if(!admin)await rates(buyer.id)
    if(uid!==activeUser.current)return
    const {cart:next,flags}=rebuild(o,latest)
-   plan.restore(o.xm_order_stops?.stops,flags);setSource({order:o,flags});accept(null);setCart(next);setDate('');setNotes('');setTab('cart');window.scrollTo(0,0)
+   plan.restore(o.xm_order_stops?.stops,flags);setSource({order:o,flags});accept(null);setCart(next);setNotes('');setTab('cart');window.scrollTo(0,0)
   }catch(e){setError(e.message);window.scrollTo(0,0)}finally{prepare(false)}
  }
  const total=selected.reduce((s,p)=>s+p.quantity*Number(currentPrice(p)||0),0);
@@ -314,13 +314,19 @@ export default function App(){
  }
  const changeKey=JSON.stringify(changes)
  const reviewNeeded=changes.length>0&&accepted!==changeKey
- async function checkout(){if(admin||checkoutLock.current||!selected.length)return;setError('');setNotice('');if(reviewNeeded||plan.invalid||plan.busy)return;if(date&&(!deliveryDay(date)||(plan.local&&date<route().wed))){setError('That delivery window has closed. Choose another Wednesday or Thursday.');window.scrollTo(0,0);return}if(!quote&&!complete){setError('One or more products are missing pricing.');return}checkoutLock.current=true;setBusy(true);try{
+ async function checkout(){if(admin||checkoutLock.current||!selected.length)return;setError('');setNotice('');if(reviewNeeded||plan.invalid||plan.busy)return;if(!quote&&!complete){setError('One or more products are missing pricing.');return}checkoutLock.current=true;setBusy(true);try{
  const fresh=await rates(profile.id)
  if(selected.some(p=>!fresh[p.id]))throw Error('An item is no longer available. Remove it or refresh the catalog.')
  if(!quote&&selected.some(p=>fresh[p.id][brandTotals[p.brand]-1]!==currentPrice(p))){
   accept(null);throw Error('Pricing has changed. Review the updated cart before submitting again.')
  }
- const payload={p_items:selected.map(p=>({product_id:p.id,quantity_cases:p.quantity})).sort((a,b)=>a.product_id.localeCompare(b.product_id)),p_requested_delivery_date:date||null,p_customer_notes:notes||null,...(plan.active?{p_stops:plan.stops}:{})};const fingerprint=JSON.stringify([session.user.id,payload]);const storageKey='xm-checkout:'+session.user.id;let previous=requestRef.current;try{previous=previous||JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}if(previous&&previous.fingerprint!==fingerprint)throw Error('An earlier submission has an uncertain outcome. Check My orders and restore the original cart, date and notes before retrying.');if(!previous){previous={fingerprint,id:crypto.randomUUID()};requestRef.current=previous;try{sessionStorage.setItem(storageKey,JSON.stringify(previous))}catch{}}const {data,error:e}=await supabase.rpc(plan.active?'xm_checkout_stops':'place_wholesale_order',{...payload,p_checkout_request_id:previous.id});if(e)throw e;if(!data?.order_id)throw Error('Order response missing ID. Retry the same order.');requestRef.current=null;try{sessionStorage.removeItem(storageKey)}catch{}plan.reset();setSource(null);accept(null);setCart({});setDate('');setNotes('');setNotice(`Order ${data.order_id} submitted successfully${data.requires_quote?' for a custom quote':` — confirmed subtotal ${money(data.subtotal)}`}.`);await loadOrders();setTab('orders')}catch(e){setError(e.message);window.scrollTo(0,0)}finally{checkoutLock.current=false;setBusy(false)}}
+ const payload={p_items:selected.map(p=>({product_id:p.id,quantity_cases:p.quantity})).sort((a,b)=>a.product_id.localeCompare(b.product_id)),p_requested_delivery_date:null,p_customer_notes:notes||null,...(plan.active?{p_stops:plan.stops}:{})};const fingerprint=JSON.stringify([session.user.id,payload]);const storageKey='xm-checkout:'+session.user.id;let previous=requestRef.current;try{previous=previous||JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}if(previous&&previous.fingerprint!==fingerprint)throw Error('An earlier submission has an uncertain outcome. Check My orders and restore the original cart and notes before retrying.');if(!previous){previous={fingerprint,id:crypto.randomUUID()};requestRef.current=previous;try{sessionStorage.setItem(storageKey,JSON.stringify(previous))}catch{}}const {data,error:e}=await supabase.rpc(plan.active?'xm_checkout_stops':'place_wholesale_order',{...payload,p_checkout_request_id:previous.id});if(e)throw e;if(!data?.order_id)throw Error('Order response missing ID. Retry the same order.');requestRef.current=null;try{sessionStorage.removeItem(storageKey)}catch{}plan.reset();setSource(null);accept(null);setCart({});setNotes('');const receipt=receiptMessage({id:data.order_id,created_at:new Date(),requires_quote:data.requires_quote})
+ setNotice(receipt);setTab('orders');window.scrollTo(0,0)
+ const buyer=session.user.id
+ void supabase.functions.invoke('xm-order-received',{body:{id:data.order_id}}).then(({data:sent,error})=>{
+  if(activeUser.current===buyer&&(error||sent?.result!=='accepted'))setNotice(old=>old===receipt?old+' Email receipt unverified. Your order is saved.':old)
+ }).catch(()=>{})
+ await loadOrders()}catch(e){setError(e.message);window.scrollTo(0,0)}finally{checkoutLock.current=false;setBusy(false)}}
  const setQty=(id,n)=>setCart(old=>({...old,[id]:Math.max(0,Math.min(999,Number(n)||0))}));
  function quantityBreaks(){
   return <div aria-live="polite">{Object.entries(brandTotals).map(([b,n])=>{
@@ -369,7 +375,7 @@ export default function App(){
  {changes.length>0&&<><ul>{changes.map((text,i)=><li key={i}>{text}</li>)}</ul>
  {caseCount>0&&<label><input type="checkbox" checked={!reviewNeeded} onChange={e=>accept(e.target.checked?changeKey:null)}/>I reviewed these changes</label>}</>}
  <button onClick={()=>{setTab('orders');window.scrollTo(0,0)}}>My Orders →</button></div>}
- {selected.length===0?<div className="panel"><p>Your cart is empty.</p><button onClick={()=>setTab('catalog')}>Browse beverages</button></div>:<div className="checkout-layout"><div className="panel"><h3 className="review-heading">Itemized Order</h3><div className="itemized-wrap"><table className="itemized"><thead><tr><th>Product</th><th>Cases</th><th>Price / case</th><th>Line total</th></tr></thead><tbody>{selected.map(p=><tr key={p.id}><td><strong>{orderLabel(p)}</strong><small>{p.brand} · {p.sku}</small><small>{quote?'Custom quote':`Tier ${tierFor(p)}`}</small></td><td><div className="cart-actions"><button aria-label={`Remove case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity-1)}>−</button><strong>{p.quantity}</strong><button aria-label={`Add case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity+1)}>+</button></div></td><td>{linePrice(p)}</td><td><strong>{lineTotal(p)}</strong></td></tr>)}</tbody><tfoot><tr><th colSpan="2">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</th><th>Subtotal</th><th>{estimate}</th></tr></tfoot></table></div><button className="text-link continue-shopping" onClick={()=>setTab('catalog')}>← Continue shopping</button><Split plan={plan} items={selected} busy={busy}/><DeliveryCalendar local={plan.local} value={date} onChange={setDate}/><label>Order notes<textarea rows="3" maxLength="2000" value={notes} onChange={e=>setNotes(e.target.value)}/></label></div><div className="panel summary"><h3>Order Summary</h3>{plan.active&&<Manifest stops={plan.stops} items={selected}/>}{quantityBreaks()}<div className="summary-total"><span>{quote?'Custom quote required':'Estimated account subtotal'}</span><strong>{quote?'Pending quote':complete?money(total):'Pricing unavailable'}</strong></div><p className="muted small">Account pricing is checked again before submission.</p><p className="muted small">Wednesday & Thursday Charleston routes. Order by Tuesday at 6 PM for the upcoming route, subject to confirmation. Other SC metropolitan areas: bi-monthly routes.</p><button className="primary" disabled={admin||busy||!!plan.invalid||plan.busy||reviewNeeded||(!quote&&!complete)} onClick={checkout}>{admin?'Preview only · Checkout disabled':busy?'Submitting…':quote?'Request custom quote':'Submit wholesale order'}</button></div></div>}</>:null}</>
+ {selected.length===0?<div className="panel"><p>Your cart is empty.</p><button onClick={()=>setTab('catalog')}>Browse beverages</button></div>:<div className="checkout-layout"><div className="panel"><h3 className="review-heading">Itemized Order</h3><div className="itemized-wrap"><table className="itemized"><thead><tr><th>Product</th><th>Cases</th><th>Price / case</th><th>Line total</th></tr></thead><tbody>{selected.map(p=><tr key={p.id}><td><strong>{orderLabel(p)}</strong><small>{p.brand} · {p.sku}</small><small>{quote?'Custom quote':`Tier ${tierFor(p)}`}</small></td><td><div className="cart-actions"><button aria-label={`Remove case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity-1)}>−</button><strong>{p.quantity}</strong><button aria-label={`Add case of ${orderLabel(p)}`} onClick={()=>setQty(p.id,p.quantity+1)}>+</button></div></td><td>{linePrice(p)}</td><td><strong>{lineTotal(p)}</strong></td></tr>)}</tbody><tfoot><tr><th colSpan="2">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</th><th>Subtotal</th><th>{estimate}</th></tr></tfoot></table></div><button className="text-link continue-shopping" onClick={()=>setTab('catalog')}>← Continue shopping</button><Split plan={plan} items={selected} busy={busy}/><div className="summary-total"><strong>Delivery</strong><span>{plan.local?deliveryWindow(Date.now()):'Local route'}</span></div><p className="muted small">We’ll confirm the exact day after reviewing your order. Check My Orders for updates.</p><label>Order notes<textarea rows="3" maxLength="2000" value={notes} onChange={e=>setNotes(e.target.value)}/></label></div><div className="panel summary"><h3>Order Summary</h3>{plan.active&&<Manifest stops={plan.stops} items={selected}/>}{quantityBreaks()}<div className="summary-total"><span>{quote?'Custom quote required':'Estimated account subtotal'}</span><strong>{quote?'Pending quote':complete?money(total):'Pricing unavailable'}</strong></div><p className="muted small">Account pricing is checked again before submission.</p><p className="muted small">Charleston cutoff is Tuesday at 6 PM ET. Other areas follow their local route schedule.</p><button className="primary" disabled={admin||busy||!!plan.invalid||plan.busy||reviewNeeded||(!quote&&!complete)} onClick={checkout}>{admin?'Preview only · Checkout disabled':busy?'Submitting…':quote?'Request custom quote':'Submit wholesale order'}</button></div></div>}</>:null}</>
  }
  if(!supabase)return <main className="shell"><h1>XTRA-MILE</h1><div className="panel"><h2>Configuration Required</h2><p>Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your Vercel project environment variables, then redeploy.</p></div></main>;
  if(session&&(recover||session.user.user_metadata?.xm_setup_password===true))return <ChangePassword activation={session.user.user_metadata?.xm_setup_password===true} close={async message=>{await supabase.auth.signOut();recovering(false);setPassword('');setAuthMode('login');setNotice(message)}}/>
@@ -377,7 +383,7 @@ export default function App(){
    switchMode={mode=>{setAuthMode(mode);setPassword('');setError('');setNotice('')}}
    reset={<RequestReset email={email} back={()=>setAuthMode('login')}/>}/>
  return <>{(admin||profile?.approval_status==='approved')&&<ThemePicker key={admin?'admin':'partner'} preview={false} partner={!admin}/>}<header><div className="header-inner"><div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div><div className="header-right">{session?.user&&<><span className="muted desktop">{session.user.email}</span><button className="subtle" onClick={()=>supabase.auth.signOut()}>Sign out</button></>}</div></div></header><main className="shell">{error&&<div className="alert error" role="alert">{error}<button className="dismiss" onClick={()=>setError('')}>×</button></div>}{notice&&<div className="alert success" role="status">{notice}<button className="dismiss" onClick={()=>setNotice('')}>×</button></div>}
- { admin?<><Admin products={products} archiveControl={{updateCustomer,directory,readiness,inboxOk,openAccount:c=>{showArchive(false);filterAccounts(c.business_name||c.email||"")},toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');setDate('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
+ { admin?<><Admin products={products} archiveControl={{updateCustomer,directory,readiness,inboxOk,openAccount:c=>{showArchive(false);filterAccounts(c.business_name||c.email||"")},toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
  <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest}} uid={session.user.id}/>
  <details className="card"><summary>Add customer manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary>Invite a customer without a login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>

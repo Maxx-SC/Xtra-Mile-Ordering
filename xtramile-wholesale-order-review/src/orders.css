@@ -103,3 +103,28 @@
  .desk .order-date-controls input::-webkit-date-and-time-value{text-align:left}
 }
 @media(max-width:380px){.desk .order-date-controls{grid-template-columns:minmax(0,1fr)}}
+
+/* Wholesale order queues */
+.desk .order-home .phone-create-wrap{display:block;margin:0 0 14px}
+.desk .phone-create>summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer;background:var(--accent2);color:var(--paper);border-radius:10px;padding:0 18px;width:fit-content;font-weight:650}
+.desk .order-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.desk .order-stages button{background:var(--paper);color:var(--ink2);border:1px solid var(--edge);display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:12px;min-height:54px;font-weight:600;gap:6px}
+.desk .order-stages button[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2);background:var(--soft);box-shadow:inset 0 -3px var(--accent2)}
+.desk .order-stages strong{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.desk .order-home .order-inbox{margin:16px 0 12px;border-block:1px solid var(--edge);padding:12px 0}
+.desk .order-inbox>.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.desk .order-inbox h3{margin:0;font-size:16px}
+.desk .order-inbox p:empty{display:none}
+.desk .order-inbox .order-card{border-left:3px solid var(--accent2)}
+.desk .order-origin{display:block;width:fit-content;margin-bottom:8px;padding:4px 9px;background:var(--soft);color:var(--accent2);font-weight:650;font-size:12px;border-radius:6px}
+.desk .mail-actions{display:grid;gap:6px;margin-top:10px}
+.desk .orders-board .po-report{cursor:pointer;color:var(--quiet);padding:12px 0;line-height:1.5;font-weight:600}
+.desk .orders-board .order-list{max-height:none;overflow:visible}
+@media(max-width:760px){
+ .desk .phone-create>summary{width:100%}
+ .desk .order-stages button{flex-direction:column-reverse;justify-content:center;padding:10px 2px;font-size:13px;white-space:normal}
+ .desk .order-stages{gap:6px;margin-bottom:12px}
+ .desk .order-inbox .order-card{grid-template-columns:minmax(0,1fr)}
+ .desk .order-inbox .mail-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .desk .mail-actions small{grid-column:1/-1}
+}

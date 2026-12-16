@@ -18,7 +18,7 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
  return <div className="phone-filters">
   <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Retailer, city, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
   <select aria-label="Order status" value={filter} onChange={e=>choose(e.target.value)}>
-   {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name} ({visible.filter(test).length})</option>)}
+   {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name==='All Orders'?'All statuses':name} ({visible.filter(test).length})</option>)}
    <option value="Archived" disabled={!archive}>Archived ({archived.length})</option>
   </select>
   <button className="outline" aria-expanded={expanded} onClick={()=>toggle(!expanded)}><SlidersHorizontal size={16}/> Filters{count?' ('+count+')':''}</button>
@@ -37,7 +37,7 @@ export function OrderRow({phone,o,money,children}){
  return <details className="phone-order">
   <summary>
    <span className="po-line"><strong>{o.account}</strong><b>{o.requires_quote?'Quote':o.subtotal==null?'Unpriced':money(o.subtotal)}</b></span>
-   <span className="po-line po-meta"><span>{o.city} · #{o.id.slice(0,8)}</span>{cases!=null&&<span>{cases} {cases===1?'case':'cases'}</span>}</span>
+   <span className="po-line po-meta"><span>{o.channel} · {o.city} · #{o.id.slice(0,8)}</span>{cases!=null&&<span>{cases} {cases===1?'case':'cases'}</span>}</span>
    <span className="po-date"><CalendarDays size={15}/>{scheduled?'Scheduled '+date(scheduled):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Ordered '+date(o.date)}</span>
    <span className="po-line po-footer"><span><em data-alert={!!(o.review||o.late||o.delivery||o.requires_quote)}>{String(status||'Unknown').replaceAll('_',' ').toLowerCase()}</em> {environment}</span><span>Details <ChevronDown size={16}/></span></span>
   </summary>

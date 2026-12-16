@@ -1,12 +1,5 @@
-const et=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-const add=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+86400000*n).toISOString().slice(0,10)
-export function route(now=new Date()){
- const wall=et.format(now),today=wall.slice(0,10)
- const dow=new Date(today+'T12:00:00Z').getUTCDay()
- let cutoff=add(today,(9-dow)%7)
- if(wall>=cutoff+' 18:00')cutoff=add(cutoff,7)
- return {cutoff,wed:add(cutoff,1),thu:add(cutoff,2)}
-}
+import {route,deliveryWindow} from '../supabase/functions/xm-order-received/window.js'
+export {route,deliveryWindow,receiptMessage} from '../supabase/functions/xm-order-received/window.js'
 export const displayDate=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 export const isLocal=p=>/^sc$/i.test(p.state?.trim())&&/^(charleston|north charleston|mount pleasant|mt\.? pleasant|west ashley|summerville|goose creek|folly beach|james island|johns island|isle of palms|sullivan.?s island|hanahan)$/i.test(p.city?.trim())
 export function canEdit(o,now=new Date()){
@@ -19,7 +12,9 @@ export function deliveryLabel(o){
  if(o.order_status==='cancelled')return 'Cancelled'
  if(['delivered','completed','fulfilled'].includes(o.order_status))return 'Delivered'+(o.confirmed_delivery_date?' · '+displayDate(o.confirmed_delivery_date):'')
  if(o.confirmed_delivery_date)return 'Confirmed · '+displayDate(o.confirmed_delivery_date)
- return 'Requested · '+(o.requested_delivery_date?displayDate(o.requested_delivery_date):'Awaiting date')
+ if(o.requested_delivery_date)return 'Requested · '+displayDate(o.requested_delivery_date)
+ if(!['new','pending'].includes(o.order_status))return o.order_status||'Awaiting confirmation'
+ return 'Order received · Awaiting confirmation'+(o.created_at?' · Charleston route: '+deliveryWindow(o.created_at):'')
 }
 export function lastOrder(orders){
  return orders.find(o=>!o.is_test&&!['cancelled','canceled','rejected','voided'].includes(o.order_status)&&o.order_items?.length)
