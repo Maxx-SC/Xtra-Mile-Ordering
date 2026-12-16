@@ -264,7 +264,7 @@ function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,p
  const suggestion=<aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
  if(attention)return <>
   <div className="attention-account-panel">{form}</div>
-  <MobileFold title="Account details" heading="h4" className="no-desktop-heading" defaultOpen={false}>{detail}</MobileFold>
+  <MobileFold title="Account details" heading="h4" className="no-desktop-heading attention-info" defaultOpen={false}>{detail}</MobileFold>
  </>
  return <>{detail}{suggestion}{form}</>
 }

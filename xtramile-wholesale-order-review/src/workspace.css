@@ -223,3 +223,33 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
 @media(prefers-reduced-motion:reduce){.desk .reorder-account>summary svg,.desk .mobile-fold-toggle svg{transition:none}}
 .desk .loading-fold{margin:16px 0;padding:12px 14px;border:1px solid var(--edge);border-radius:12px}
 @media(max-width:800px){.desk .loading-fold{padding:0;border:0}}
+
+/* Needs Attention: tint controls, leave the information they reveal neutral. */
+.desk .attention-queue{
+ --attention-control-fill:var(--soft,#edf5ff);
+ --attention-control-open:var(--soft,#e1ebfc);
+ --attention-control-border:var(--viz1,#3478ef);
+ --attention-control-fill:color-mix(in srgb,var(--accent2) 13%,var(--paper));
+ --attention-control-open:color-mix(in srgb,var(--accent2) 21%,var(--paper));
+ --attention-control-border:color-mix(in srgb,var(--accent2) 44%,var(--edge));
+}
+:root .desk .attention-queue :is(.mobile-fold-toggle,.attention-toggle,.attention-mobile-actions>button,.follow-up-date-head>button[aria-expanded],.attention-action-form select,.attention-controls select){
+ background-color:var(--attention-control-fill);
+ border-color:var(--attention-control-border);
+ color:var(--ink2);
+}
+:root .desk .attention-queue :is(.mobile-fold-toggle,.attention-toggle,.attention-mobile-actions>button,.follow-up-date-head>button)[aria-expanded="true"]{
+ background-color:var(--attention-control-open);
+ border-color:var(--accent2);
+}
+:root .desk .attention-queue :is(.mobile-fold-toggle,.attention-toggle,.attention-mobile-actions>button,.follow-up-date-head>button,.attention-action-form select,.attention-controls select):focus-visible{
+ outline:2px solid var(--accent2);outline-offset:2px
+}
+@media(max-width:800px){
+ .desk .attention-queue .attention-info>.mobile-fold-body[data-collapsed="false"]{
+  background:var(--paper);border:1px solid var(--edge);border-radius:9px;margin-top:6px;padding:8px 10px
+ }
+ .desk .attention-queue .attention-guidance{
+  color:var(--ink2);background:var(--paper);border-inline-start:3px solid var(--edge);padding-inline-start:8px
+ }
+}
