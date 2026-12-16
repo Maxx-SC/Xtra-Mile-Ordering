@@ -277,7 +277,8 @@ function SectionMenu({page,navigate,pending,count}){
    <ChevronDown size={15} aria-hidden="true"/>
   </button>
   <div id="section-options" className={open?'expanded':''}>
-   {[0,10,1,2,8,6,4,9,7,3,5].map(i=>{
+   {[0,10,1,2,8,'operations',6,4,9,7,3,5].map(i=>{
+    if(i==='operations')return <button type="button" key={i} onClick={()=>{if(open)close();window.open('https://xtra-mile-operations.preciousape.chatgpt.site','_blank','noopener,noreferrer')}}><LayoutDashboard size={17} aria-hidden="true"/>Weekly Operations <ArrowUpRight size={15} aria-hidden="true" style={{marginLeft:'auto'}}/></button>
     const Icon=icons[i]
     return <button type="button" key={i} aria-current={i===page?'page':undefined}
      onClick={()=>{if(open)close();navigate(i)}}>
