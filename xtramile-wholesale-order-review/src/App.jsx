@@ -6,7 +6,7 @@ import {rememberLogin} from './loginStorage.js'
 import DeliveryCalendar,{deliveryDay} from './DeliveryCalendar.jsx'
 import CanLabel from './CanLabel.jsx'
 import Activation from './Activation.jsx'
-import NewCustomer from './NewCustomer.jsx'
+import NewCustomer,{activationNotice} from './NewCustomer.jsx'
 import {AssistedOrder,RequestReset,ChangePassword} from './AccountTools.jsx'
 import {lifetimeOrders} from './partner.js'
 import Partner from './Partner.jsx'
@@ -198,7 +198,10 @@ export default function App(){
    if(busy)return
    const check=status==='check'
    const sync=check||(status==='approved'&&c.is_test!==true)
-   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+' with the submitted business name, contact, email, phone and delivery address? Verify this is the same business and location.'))return
+   const inviteOnApproval=status==='approved'&&c.user_id===null&&c.is_test===false&&c.approval_status==='pending'
+   const warning=inviteOnApproval?' Approval will email a password setup link to '+c.email+' with access to this account and its orders.':''
+   if(inviteOnApproval&&!choice&&!window.confirm('Approve '+c.business_name+' after Square verification?'+warning))return
+   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+' with the submitted business name, contact, email, phone and delivery address? Verify this is the same business and location.'+warning))return
    if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
    setBusy(true);setError('');setNotice('')
    const report=text=>reportDirectory(old=>({...old,[c.id]:text}))
@@ -209,7 +212,7 @@ export default function App(){
        report('');await loadAdmin();return
      }
      report(check?'Checking Square…':'Connecting to Square…')
-     const {data,error}=await supabase.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?'link':check?'check':'approve',selected:choice?.id,revision:choice?.revision}})
+     const {data,error}=await supabase.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?'link':check?'check':'approve',selected:choice?.id,revision:choice?.revision,inviteOnApproval}})
      if(error||!data?.result)throw Error()
      if(data.result==='review'&&data.candidates?.length){
       report({version:c.updated_at,candidates:data.candidates})
@@ -238,7 +241,7 @@ export default function App(){
      if(!messages[data.result])throw Error()
      if(!check||data.result==='refresh')await loadAdmin()
      const mail={sent:' Welcome email accepted by Resend.',accepted:' Email accepted. Verify the queue before any follow-up.',reserved:' Email reserved but sending could not be verified. Check Resend before retrying.',held:' Welcome email not sent directly. Check welcome eligibility and queue.'}
-     const result=messages[data.result]+(mail[data.welcome]||'')
+     const result=messages[data.result]+(mail[data.welcome]||'')+(inviteOnApproval?activationNotice(data):'')
      report(result)
      if(!check&&['created','linked','existing'].includes(data.result))setNotice(c.business_name+' · '+result)
    }catch{
