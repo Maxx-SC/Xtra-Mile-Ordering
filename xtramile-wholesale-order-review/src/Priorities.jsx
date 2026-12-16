@@ -1,4 +1,4 @@
-import FollowUpDate from './FollowUpDate.jsx'
+import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
 import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
@@ -83,14 +83,14 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const invalid=!choice||!text||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:text,due:stage==='planned'?due:null,version:r.saved?.changed||null})
  const actions=<div className={attention?'tools attention-submit':'tools'} style={{flexWrap:'wrap'}}>
- <button disabled={disabled||invalid||!due} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
+ <button disabled={disabled||invalid||!due||(attention&&!isFollowUpDate(due))} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
  const categoryField=<label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  const notes=<label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
  return <>
  <div className="attention-action-form" id={panelId?panelId+'-next':undefined} data-panel={mobilePanel} style={attention?undefined:{display:'grid',gap:12,marginTop:18}}>
- {attention&&<>{actions}{r.action&&<p className="attention-guidance">{r.action}</p>}</>}
+ {attention&&actions}
  {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
  {!attention&&categoryField}
  <label>Outcome Or Next Step{attention
@@ -100,6 +100,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
    </select>
   :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
  {attention?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
+ {attention&&r.action&&<p className="attention-guidance">{r.action}</p>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
  {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}

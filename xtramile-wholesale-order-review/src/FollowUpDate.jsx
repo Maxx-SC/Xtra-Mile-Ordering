@@ -1,16 +1,26 @@
 import React,{useEffect,useId,useRef,useState} from 'react'
-import {day} from './insights.js'
 import './followUpDate.css'
 
+const easternDate=new Intl.DateTimeFormat('en-US',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'America/New_York'})
 const shortDay=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'UTC'})
 const shortDate=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 const fullDate=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})
 const utcDate=iso=>new Date(iso+'T12:00:00Z')
 const isoDate=dt=>dt.toISOString().slice(0,10)
+const businessToday=()=>{
+ const parts=Object.fromEntries(easternDate.formatToParts(Date.now()).map(({type,value})=>[type,value]))
+ return [parts.year,parts.month,parts.day].join('-')
+}
+export function isFollowUpDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false
+ const date=utcDate(value)
+ return Number.isFinite(date.getTime())&&isoDate(date)===value
+}
 
 export default function FollowUpDate({value,onChange}){
  const [calendar,showCalendar]=useState(false)
- const today=day(Date.now()), inputId=useId(), calendarId=useId()
+ const today=businessToday(), inputId=useId(), calendarId=useId()
+ const selectedDate=isFollowUpDate(value)?value:''
  const rail=useRef(null)
  const days=Array.from({length:14},(_,i)=>{
   const dt=utcDate(today)
@@ -28,16 +38,16 @@ export default function FollowUpDate({value,onChange}){
  return <div className="follow-up-date">
   <div className="follow-up-quick">
    <div className="follow-up-date-head"><div><b>Follow-Up Date</b>
-    <small aria-live="polite">{value?'Selected: '+shortDate.format(utcDate(value)):'Swipe for more dates'}</small>
+    <small aria-live="polite">{selectedDate?'Selected: '+shortDate.format(utcDate(selectedDate)):value?'Choose a valid date':'Swipe for more dates'}</small>
    </div><button type="button" className="outline" aria-controls={calendarId} aria-expanded={calendar} onClick={()=>showCalendar(open=>!open)}>{calendar?'Hide calendar':'Calendar'}</button></div>
    <div ref={rail} className="follow-up-date-strip" role="group" aria-label="Quick follow-up dates">
-    {days.map(({dt,iso,label})=><button type="button" className="outline follow-up-date-chip" key={iso} aria-pressed={value===iso} aria-label={(label==='Today'||label==='Tomorrow'?label+', ':'')+fullDate.format(dt)} onClick={()=>onChange(iso)}>
+    {days.map(({dt,iso,label})=><button type="button" className="outline follow-up-date-chip" key={iso} aria-pressed={selectedDate===iso} aria-label={(label==='Today'||label==='Tomorrow'?label+', ':'')+fullDate.format(dt)} onClick={()=>onChange(iso)}>
      <small>{label}</small><b>{dt.getUTCMonth()+1}/{dt.getUTCDate()}</b>
     </button>)}
    </div>
   </div>
   <div className="follow-up-date-native" id={calendarId} data-calendar-open={calendar}>
-   <label htmlFor={inputId}>Follow-Up Date</label><input id={inputId} type="date" value={value} onChange={e=>onChange(e.target.value)}/>
+   <label htmlFor={inputId}>Follow-Up Date</label><input id={inputId} type="date" value={selectedDate} onChange={e=>onChange(e.target.value)}/>
    {value&&<button type="button" className="outline follow-up-date-clear" onClick={()=>onChange('')}>Clear date</button>}
   </div>
  </div>
