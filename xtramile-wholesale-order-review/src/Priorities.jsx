@@ -65,6 +65,9 @@ const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],
  'Outcomes':['Reorder Confirmed','Left Voicemail','No Response','Awaiting Buyer Decision','Samples Delivered','Interested','Stock Sufficient','Follow Up Later','Declined','No Product Fit','Payment Received']
 }
+// Ranked by saved Needs Attention / Account Review activity. At the cutoff,
+// prefer distinct stock-check and buyer-contact steps over another product-fit step.
+const reviewChoices=['Visit Account','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
 export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
  const known=Object.values(choices).flat().includes(first)
@@ -89,7 +92,12 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {attention&&<>{actions}{r.action&&<p className="attention-guidance">{r.action}</p>}</>}
  {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
  {!attention&&categoryField}
- <label>Outcome Or Next Step<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select></label>
+ <label>Outcome Or Next Step{attention
+  ?<select style={{width:'100%'}} value={reviewChoices.includes(choice)?choice:''} onChange={e=>choose(e.target.value)}>
+    <option value="" disabled>{choice&&choice!=='Other'&&!reviewChoices.includes(choice)?'Saved: '+choice:choice==='Other'?'Saved: custom note':'Select a next step'}</option>
+    {reviewChoices.map(v=><option key={v}>{v}</option>)}
+   </select>
+  :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
  <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
