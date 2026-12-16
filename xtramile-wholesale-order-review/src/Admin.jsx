@@ -11,46 +11,10 @@ import './admin.css'
 import OrderEditor,{desk} from './OrderEditor.jsx'
 import './orders.css'
 import EmailOrders from './EmailOrders.jsx'
-import {supabase} from './main.jsx'
+import {InvoiceWatcher,publishedInvoice,invoiceLabels,realInvoice,verifiedStatus,loadInvoiceStage} from './invoiceReview.jsx'
 
-const publishedInvoice=new Set(['UNPAID','PAID','PARTIALLY_PAID','PAYMENT_PENDING','PARTIALLY_REFUNDED'])
-const invoiceLabels={DRAFT:'Invoice draft · not sent',SCHEDULED:'Invoice scheduled',UNPAID:'Invoice published · unpaid',PAID:'Invoice paid',PARTIALLY_PAID:'Invoice partially paid',PAYMENT_PENDING:'Invoice payment pending',PARTIALLY_REFUNDED:'Invoice partially refunded',REFUNDED:'Invoice refunded',CANCELED:'Invoice canceled',FAILED:'Invoice failed',PAYMENT_FAILED:'Invoice payment failed'}
-const statusesAllowed=new Set(Object.keys(invoiceLabels))
-const realInvoice=o=>o.square_environment==='production'&&o.is_test===false&&/^inv:[A-Za-z0-9_-]+$/.test(o.square_invoice_id||'')
 const orderQueue=o=>realInvoice(o)&&!o.internal&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&publishedInvoice.has(o.square_invoice_status)?'Invoiced':sectionOf(o)
 const orderStages=['New','Confirmed','Invoiced','All']
-function InvoiceWatcher({keys,onUpdate}){
- React.useEffect(()=>{
-  if(!keys)return
-  const ids=keys.split(',')
-  let active=true,running=false,last=0
-  async function check(){
-   if(!active||running||document.hidden||Date.now()-last<15000)return
-   running=true;last=Date.now()
-   const entries={},unverified=new Set(ids)
-   try{
-    for(let start=0;start<ids.length;start+=24){
-     const {data,error}=await supabase.functions.invoke('xm-order-invoice-status',{body:{ids:ids.slice(start,start+24)}})
-     if(!active)return
-     if(error||!data?.byOrder)continue
-     for(const id of ids.slice(start,start+24)){
-      const x=data.byOrder[id]
-      if(x&&statusesAllowed.has(x.status)&&typeof x.invoiceId==='string'){entries[id]=x;unverified.delete(id)}
-     }
-    }
-   }finally{
-    if(active)onUpdate(prev=>({byOrder:{...prev.byOrder,...entries},at:Date.now(),unverified:unverified.size}))
-    running=false
-   }
-  }
-  const run=()=>{check().catch(()=>{})}
-  run()
-  const timer=setInterval(run,60000)
-  window.addEventListener('focus',run);document.addEventListener('visibilitychange',run)
-  return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',run);document.removeEventListener('visibilitychange',run)}
- },[keys,onUpdate])
- return null
-}
 
 export default function Admin({products,archiveControl,refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [phone,setPhone]=useState(()=>window.matchMedia('(max-width: 760px)').matches)
@@ -97,9 +61,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const names=new Map(customers.map(c=>[c.id,c.business_name]))
   const invoiceKeys=orders.filter(o=>realInvoice(o)&&!archive?.has(o.id)&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&names.get(o.customer_id)?.trim().toLowerCase()!=='xtra-mile internal validation'&&o.id!=='6b47047d-bcb9-4782-a7fd-92d0ffa34adf').slice(0,120).map(o=>o.id).sort().join(',')
   const all=orders.map(order=>{
-   const invoice=invoiceFeed.byOrder[order.id]
-   const verified=realInvoice(order)&&invoice?.invoiceId===order.square_invoice_id
-   const o=verified?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method}:order
+   const invoice=realInvoice(order)?verifiedStatus(invoiceFeed,order.id,order.square_invoice_id):null
+   const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true}:order
    return {...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}
   })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
@@ -113,6 +76,11 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const archived=rows.filter(o=>archive?.has(o.id))
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
+  const loadCandidates=shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&o.confirmed_delivery_date&&realInvoice(o)&&!/cancel|void|reject|refund/i.test(o.order_status||''))
+  const loadStage=o=>loadInvoiceStage(o.square_invoice_status,o.invoice_verified)
+  const loading=loadCandidates.filter(o=>loadStage(o)==='Load')
+  const delivered=loadCandidates.filter(o=>loadStage(o)==='Delivered')
+  const unchecked=loadCandidates.filter(o=>loadStage(o)==='Check Square')
   const dates=<div className="order-date-controls">
     <select aria-label="Filter by date" value={basis} onChange={e=>setBasis(e.target.value)}>
       <option value="order">Order date</option><option value="delivery">Delivery date</option>
@@ -160,7 +128,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
-    <LoadList userId={archiveControl?.uid} orders={shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&![o.order_status,o.square_invoice_status].some(s=>/^(cancelled|canceled|voided|void|refunded|rejected)$/i.test(s||'')))}/>
+    <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>
     <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>
       <summary style={{cursor:'pointer',padding:'15px 0',fontWeight:650}}>Order Value by {group} ({report.ranking.length})</summary>
       <div className="xmbar"><label>Group by <select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></label></div>
@@ -179,6 +147,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&<p>Unsent draft. Verify delivery, quantities and customer acceptance before issuing in Square.</p>}
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
+      {orderQueue(o)==='Invoiced'&&<p>Delivered · Square draft published</p>}
       {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
       <p>Sync · {o.invoice_sync_status||'Unknown'}</p>
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
