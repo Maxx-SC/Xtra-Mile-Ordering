@@ -47,6 +47,27 @@ function Mix({data}){
  {sum>0&&<div className="mix"><div className="ring" style={{background:'conic-gradient('+bg+')'}}><div><strong>{brand.length}</strong>brands</div></div>
  <div>{list.map((r,i)=><div className="brandrow" key={i} title={money(r.revenue,true)}><i style={{background:palette[i]}}/>{r.name}<b>{(100*r.revenue/sum).toFixed(1)}%</b></div>)}</div></div>}</article>
 }
+function attentionSwipe(start,end){
+ if(!start||!end)return 0
+ const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
+ return Math.abs(dx)>=52&&Math.abs(dx)>1.4*Math.abs(dy)?(dx<0?1:-1):0
+}
+const attentionMobileCss=`
+ .desk .attention-mobile,.desk .attention-toggle{display:none}
+ @media(max-width:800px){
+  .desk .attention-toggle{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:44px;padding:10px 12px}
+  .desk .attention-controls:not([data-expanded="true"]){display:none}
+  .desk .attention-controls[data-expanded="true"]{margin-top:12px}
+  .desk .attention-mobile{display:grid;gap:8px;margin-bottom:12px}
+  .desk .attention-swipe{touch-action:pan-y pinch-zoom;padding:8px 0;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+  .desk .attention-swipe h3{margin:5px 0}
+  .desk .attention-hint{color:var(--quiet);font-size:13px}
+  .desk .attention-review-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .desk .attention-review-buttons button{min-width:0;min-height:44px}
+  .desk .attention-desk-heading{display:none}
+  .desk .attention-queue .detail dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+`
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
  const catalog=useActiveCatalog(all)
@@ -54,19 +75,48 @@ function Sales({model,index,setIndex,accounts}){
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
  const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
+ const attention=index===0,position=r?rows.findIndex(a=>a.item===r.item):-1
+ const [expanded,setExpanded]=useState(false)
+ const touch=React.useRef(null),changed=React.useRef(null)
+ const revision=r?r.item+'|'+(r.saved?.changed||''):''
+ function chooseAccount(a,collapse=false){
+  if(!a||a.item===r?.item){if(collapse)setExpanded(false);return}
+  if(attention&&(model.busy||model.archiveControl.busy))return
+  if(attention&&changed.current===revision&&!window.confirm('Leave this account without saving your changes?'))return
+  changed.current=null;pick(a.item)
+  if(collapse)setExpanded(false)
+ }
+ function move(step){if(step)chooseAccount(rows[position+step])}
+ function startSwipe(e){touch.current=e.touches.length===1?e.touches[0]:null}
+ function endSwipe(e){const start=touch.current;touch.current=null;if(e.touches.length===0)move(attentionSwipe(start,e.changedTouches[0]))}
  const switcher=<div className="tools" style={{marginBottom:16,flexWrap:'wrap'}}><button aria-pressed={!calendar} disabled={!calendar} onClick={()=>view(false)}>Account Lists</button><button aria-pressed={calendar} disabled={calendar} onClick={()=>view(true)}>Sales Calendar</button></div>
  if(calendar)return <>{switcher}<SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/></>
- return <>{switcher}<div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('')}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
+ return <>{switcher}<div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
  <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within five days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
- <div className="salesgrid"><article className="card"><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
+ {attention&&<style>{attentionMobileCss}</style>}
+ <div className={attention?'salesgrid attention-queue':'salesgrid'}><article className="card">
+ {attention&&<button type="button" className="outline attention-toggle" aria-expanded={expanded} aria-controls="attention-account-controls" onClick={()=>setExpanded(!expanded)}><span>{expanded?'Hide account list and filters':'Find or filter accounts'}</span><span>{rows.length}</span></button>}
+ <div id={attention?'attention-account-controls':undefined} className={attention?'attention-controls':undefined} data-expanded={attention?expanded:undefined}><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
  <Filters {...{scope,limit,stage,status,rows:all[index]}}/>
  <div className="row listhead"><b>{rows.length} matches</b><button disabled={model.busy} onClick={()=>model.sync()}>Refresh Actions</button></div><p role="status">{model.busy?'Syncing…':model.message}</p>
- <div className="queueitems">{rows.map((a,i)=>a.hidden==='inactive'?<div key={a.item} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'8px 4px',borderBottom:'1px solid var(--line)'}}>
- <button className="accountrow" style={{flex:'1 1 170px'}} aria-pressed={a===r} onClick={()=>pick(a.item)}><span><b>{a.name}</b><small>{a.city||'Inactive in sales'}</small></span><span/><ChevronRight size={16}/></button>
+ <div className="queueitems">{rows.map(a=>a.hidden==='inactive'?<div key={a.item} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'8px 4px',borderBottom:'1px solid var(--line)'}}>
+ <button className="accountrow" style={{flex:'1 1 170px'}} aria-pressed={a===r} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city||'Inactive in sales'}</small></span><span/><ChevronRight size={16}/></button>
  <button type="button" disabled={model.busy||model.archiveControl.busy} style={{background:'#126344',color:'#fff',border:'1px solid #126344',borderRadius:9,padding:'12px 16px',fontWeight:700,minHeight:44,cursor:'pointer'}} onClick={()=>model.visibility(a,'inactive',true)}>Reactivate Sales</button>
- </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>pick(a.item)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
- {!r&&<p>No matching accounts in this list.</p>}</div></article>
- {r&&<article className="card detail" aria-live="polite"><small>ACCOUNT DETAILS</small><h3>{r.name}</h3><p>{r.city} · {r.reason}</p>
+ </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:index===1?'Est. '+money(a.estimate):''}</span><ChevronRight size={16}/></button>)}
+ {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
+ {!r&&attention&&<p>No matching accounts. Try changing the filters.</p>}</article>
+ {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
+ {attention&&<div className="attention-mobile">
+  <div className="attention-swipe" onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touch.current=null}}>
+   <div role="status" aria-live="polite"><small>Account {position+1} of {rows.length}</small><h3>{r.name}</h3></div>
+   {rows.length>1&&<small className="attention-hint">Swipe this card or use Previous and Next.</small>}
+  </div>
+  {rows.length>1&&<div className="attention-review-buttons" role="group" aria-label="Review accounts">
+   <button type="button" className="outline" disabled={position<=0||model.busy||model.archiveControl.busy} onClick={()=>move(-1)}>Previous</button>
+   <button type="button" className="outline" disabled={position>=rows.length-1||model.busy||model.archiveControl.busy} onClick={()=>move(1)}>Next</button>
+  </div>}
+ </div>}
+ <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div><p>{r.city} · {r.reason}</p>
  <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
  {catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}<aside><b>Next Step</b><p>{r.action}</p>{index===1&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside><Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts}} reorder={index===1}/></article>}</div></>
 }
