@@ -1,3 +1,4 @@
+import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import './routeCalendar.css'
 import {visits,csv,filename,download} from './visitExport.js'
 import React,{useState} from 'react'
@@ -293,6 +294,13 @@ function addressIssue(x){
  const missing=['Street','City','State','ZIP'].filter((_,i)=>!x.address[i])
  return [missing.length?'Missing '+missing.join(', '):'',x.address[3]&&!x.ready&& !/^\d{5}(-\d{4})?$/.test(x.address[3])?'Invalid ZIP':''].filter(Boolean).join(' · ')
 }
+function QuickMoveDate({current,locked,onMove}){
+ const [date,setDate]=useState(current)
+ return <div className="route-calendar-quick-move">
+  <FollowUpDate fieldLabel="Move To Day" value={date} onChange={setDate} disabled={locked}/>
+  <button type="button" className="route-calendar-move-confirm" disabled={locked||date===current||!isFollowUpDate(date)} onClick={()=>onMove(date)}>Move Event</button>
+ </div>
+}
 export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [preview,setPreview]=useState(null)
  const [offset,move]=useState(0),[selected,pick]=useState('')
@@ -311,10 +319,11 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   if(window.confirm('Remove '+r.name+' from the calendar for '+full(r.saved.due)+'? The account and saved notes will be kept.'))update(clearDate(r))
  }
  function reset(){setDrag(null);highlight('')}
- async function drop(r,d){
+ async function drop(r,d,quick=false){
   reset()
-  const change=reschedule(r,d,[today,...days,...week(today,offset+1)])
-  if(locked||!change)return
+  if(locked||!isFollowUpDate(d))return
+  const change=reschedule(r,d,quick?[d]:[today,...days,...week(today,offset+1)])
+  if(!change)return
   saving(true)
   try{await update(change)}finally{saving(false)}
  }
@@ -379,12 +388,14 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
  <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center'}}>
  <div style={{flex:'1 1 190px',overflowWrap:'anywhere'}}><strong>{active.name}</strong><small style={{display:'block',marginTop:5}}>{full(active.saved.due)} · {active.saved.note.split('\n')[0]}</small></div>
- {!editing&&<label style={{display:'grid',gap:6,flex:'1 1 320px',minWidth:0,fontSize:13,fontWeight:600}}>Move To Day
+ {!editing&&<>
+ <QuickMoveDate key={JSON.stringify([active.item,active.saved.due,active.saved.changed])} current={active.saved.due} locked={locked} onMove={d=>drop(active,d,true)}/>
+ <label className="route-calendar-move-select">Move To Day
  <select aria-label="Move follow-up to day" disabled={locked} style={{width:'100%',maxWidth:'none',height:46,padding:'0 14px',borderRadius:9,fontSize:16,border:'1px solid var(--edge)',background:'var(--paper)',color:'inherit'}} value="" onChange={e=>drop(active,e.target.value)}>
  <option value="" disabled>Choose a new date</option>
  <option value={today} disabled={active.saved.due===today}>Today · {full(today)}{active.saved.due===today?' (current)':''}</option>
  {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).filter(d=>d!==today).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (current)':''}</option>)}</optgroup>)}
- </select></label>}
+ </select></label></>}
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button disabled={model.busy} onClick={()=>edit(!editing)}>{editing?'Cancel':'Edit Event'}</button>
  {!editing&&<><button className="outline" disabled={locked} onClick={()=>remove(active)}>Remove Event</button><button className="outline" disabled={locked} onClick={()=>pick('')}>Close</button></>}

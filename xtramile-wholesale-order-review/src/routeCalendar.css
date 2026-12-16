@@ -18,3 +18,11 @@
 }
 .desk .route-calendar .route-calendar-dayhead small{color:var(--ink2);font-size:11px;font-weight:600}
 @media(max-width:760px){.desk .route-calendar .month-day .route-calendar-date{align-self:center}}
+
+.desk .route-calendar .route-calendar-move-select{display:grid;gap:6px;flex:1 1 320px;min-width:0;font-size:13px;font-weight:600}
+.desk .route-calendar .route-calendar-quick-move{display:none}
+@media(max-width:800px){
+ .desk .route-calendar .route-calendar-move-select{display:none}
+ .desk .route-calendar .route-calendar-quick-move{display:grid;gap:7px;flex:1 1 100%;min-width:0}
+ .desk .route-calendar-move-confirm{min-height:44px;width:100%}
+}
