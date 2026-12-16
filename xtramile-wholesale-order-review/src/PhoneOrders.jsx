@@ -12,9 +12,9 @@ export function PhoneCreate({customers,products,money,refresh}){
  </details>
 }
 
-export function PhoneFilters({query,search,filter,choose,visible,archived,archive,filters,city,from,to,children}){
+export function PhoneFilters({query,search,filter,choose,visible,archived,archive,filters,city,dates,children}){
  const [expanded,toggle]=React.useState(false)
- const count=[city,from,to].filter(Boolean).length
+ const count=city?1:0
  return <div className="phone-filters">
   <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Retailer, city, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
   <select aria-label="Order status" value={filter} onChange={e=>choose(e.target.value)}>
@@ -22,6 +22,7 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
    <option value="Archived" disabled={!archive}>Archived ({archived.length})</option>
   </select>
   <button className="outline" aria-expanded={expanded} onClick={()=>toggle(!expanded)}><SlidersHorizontal size={16}/> Filters{count?' ('+count+')':''}</button>
+  {dates}
   {expanded&&children}
  </div>
 }

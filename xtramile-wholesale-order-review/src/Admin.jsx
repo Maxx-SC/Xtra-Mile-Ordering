@@ -1,3 +1,4 @@
+import {periods,dateBounds,matchesDate} from './orderDates.js'
 import {PhoneCreate,PhoneFilters,OrderRow} from './PhoneOrders.jsx'
 import DraftLink from './DraftLink.jsx'
 import {Manifest} from './Locations.jsx'
@@ -23,7 +24,12 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const [group,groupBy]=useState('Account')
   const [from,start]=useState('')
   const [to,end]=useState('')
+  const [basis,setBasis]=useState('order')
+  const [period,setPeriod]=useState('All dates')
   const today=day(Date.now())
+  const bounds=dateBounds(period,today,from,to)
+  const clearDates=()=>{setPeriod('All dates');start('');end('')}
+  const resetDates=()=>{setBasis('order');clearDates()}
   const [city,selectCity]=useState(''),[archive,setArchive]=useState(null)
   const [editing,edit]=useState(null),[working,lock]=useState(false),[notice,say]=useState('')
   const [failure,fail]=useState('')
@@ -47,31 +53,43 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const names=new Map(customers.map(c=>[c.id,c.business_name]))
   const all=orders.map(o=>({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}))
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
-  const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&(!from||o.date>=from)&&(!to||o.date<=to)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
+  const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
   const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
   const visible=rows.filter(o=>!archive?.has(o.id))
   const archived=rows.filter(o=>archive?.has(o.id))
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
   const report=summarize(shown,group)
+  const dates=<div className="order-date-controls">
+    <select aria-label="Filter by date" value={basis} onChange={e=>setBasis(e.target.value)}>
+      <option value="order">Order date</option><option value="delivery">Delivery date</option>
+    </select>
+    <select aria-label="Date range" value={period} onChange={e=>setPeriod(e.target.value)}>
+      {periods.map(name=><option key={name}>{name}</option>)}
+    </select>
+    {period==='Custom range'&&<>
+      <label>From<input type="date" value={from} max={to||undefined} onChange={e=>start(e.target.value)}/></label>
+      <label>Through<input type="date" value={to} min={from||undefined} onChange={e=>end(e.target.value)}/></label>
+    </>}
+    {period!=='All dates'&&<button type="button" className="outline" onClick={clearDates}>Clear dates</button>}
+    {basis==='delivery'&&<small>Uses the confirmed date when available, otherwise the requested date.</small>}
+  </div>
   const fields=<div className="xmbar order-filters">
       {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>}
       <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
        <option value="">All cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
       </select></label>
-      <label>From <input type="date" value={from} onChange={e=>start(e.target.value)}/></label>
-      <label>Through <input type="date" value={to} min={from} onChange={e=>end(e.target.value)}/></label>
-      <button className="outline" onClick={()=>{start('');end('');search('');selectCity('');choose('All Orders')}}>Reset</button>
+      <button className="outline" onClick={()=>{resetDates();search('');selectCity('');choose('All Orders')}}>Reset</button>
     </div>
   const Report=phone?'details':React.Fragment
   return <Workspace inboxOrders={archive?all.filter(o=>!archive.has(o.id)):null}
-    openOrder={o=>{search(o.id);choose('All Orders');selectCity('');start('');end('')}}
+    openOrder={o=>{search(o.id);choose('All Orders');selectCity('');resetDates()}}
     archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
     <div className="order-home">
     <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
     <EmailOrders phone={phone} {...{customers,orders,money,refresh}}/>
     <section className="orders-board">
-    {phone?<PhoneFilters {...{query,search,filter,choose,visible,archived,archive,filters,city,from,to}}>{fields}</PhoneFilters>:fields}
-    {from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
+    {phone?<PhoneFilters {...{query,search,filter,choose,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
+    {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label} · {visible.filter(test).length}</button>)}
       <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>choose('Archived')}>Archived · {archived.length}</button></div>}
     {failure&&<p role="alert">{failure}</p>}
@@ -111,7 +129,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
       </div></OrderRow>)}</div>
     {!shown.length&&<p>No matching orders.</p>}
-    {phone&&(query||city||from||to||filter!=='All Orders')&&<button className="outline" onClick={()=>{start('');end('');search('');selectCity('');choose('All Orders')}}>Clear all filters</button>}
+    {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={()=>{resetDates();search('');selectCity('');choose('All Orders')}}>Clear all filters</button>}
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
     }}/>}
