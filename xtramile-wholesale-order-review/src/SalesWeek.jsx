@@ -303,6 +303,14 @@ function QuickMoveDate({current,locked,onMove}){
 }
 export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [preview,setPreview]=useState(null)
+ const [mobileWeek,setMobileWeek]=useState(()=>window.matchMedia('(max-width:800px)').matches)
+ React.useEffect(()=>{
+  const query=window.matchMedia('(max-width:800px)')
+  const sync=()=>setMobileWeek(query.matches)
+  sync()
+  query.addEventListener('change',sync)
+  return ()=>query.removeEventListener('change',sync)
+ },[])
  const [offset,move]=useState(0),[selected,pick]=useState('')
  const [drag,setDrag]=useState(null),[over,highlight]=useState(''),[moving,saving]=useState(false)
  const [editing,edit]=useState(false)
@@ -322,26 +330,43 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  async function drop(r,d,quick=false){
   reset()
   if(locked||!isFollowUpDate(d))return
-  const change=reschedule(r,d,quick?[d]:[today,...days,...week(today,offset+1)])
+  const change=reschedule(r,d,quick?[d]:[today,...visibleDays,...week(today,offset+1)])
   if(!change)return
   saving(true)
   try{await update(change)}finally{saving(false)}
  }
  const today=day(Date.now()),days=week(today,offset),items=plans(model.all)
- const late=items.filter(r=>r.saved.due<today&&r.saved.due<days[0])
- const current=items.filter(r=>days.includes(r.saved.due))
+ const visibleDays=mobileWeek?[...week(today,offset-1),...days,...week(today,offset+1)]:days
+ const late=items.filter(r=>r.saved.due<today&&r.saved.due<visibleDays[0])
+ const current=items.filter(r=>visibleDays.includes(r.saved.due))
  const [fixes,fix]=useState({}),[review,show]=useState('')
  const calendar=useCalendarEvents()
- const events=calendar.events.filter(e=>days.includes(e.date))
- const routes=appendEvents(visits(days,current,model.addresses,accounts,fixes),events)
+ const events=calendar.events.filter(e=>visibleDays.includes(e.date))
+ const routes=appendEvents(visits(visibleDays,current,model.addresses,accounts,fixes),events)
  const [month,setMonth]=useState('')
  const [focus,setFocus]=useState('')
- const target=React.useRef(null)
- React.useEffect(()=>{if(focus)target.current?.scrollIntoView({block:'center'})},[focus])
+ const [focusRevision,recenter]=React.useReducer(n=>n+1,0)
+ const target=React.useRef(null), weekScroller=React.useRef(null), manualScroll=React.useRef(false)
+ const anchorDate=focus||(!offset?today:days[0])
+ function alignMobileDay(){
+  const frame=weekScroller.current, section=target.current
+  if(!frame||!section)return
+  frame.scrollTop+=section.getBoundingClientRect().top-frame.getBoundingClientRect().top-frame.clientTop
+ }
+ React.useLayoutEffect(()=>{
+  if(month)return
+  manualScroll.current=false
+  if(mobileWeek)alignMobileDay()
+  else if(focus)target.current?.scrollIntoView({block:'center'})
+ },[month,mobileWeek,anchorDate,focus,focusRevision])
+ React.useLayoutEffect(()=>{
+  if(mobileWeek&&!month&&!manualScroll.current)alignMobileDay()
+ },[calendar.events,model.all])
+ const keepScroll=()=>{manualScroll.current=true}
  function openWeek(date){
   const next=Math.floor((Date.parse(date)-Date.parse(week(today,0)[0]))/604800000)
   if(!month&&offset===next&&focus===date){
-   target.current?.scrollIntoView({block:'center'})
+   recenter()
    return
   }
   jump(next)
@@ -403,18 +428,24 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {editing&&<Action calendar key={active.item+active.saved.changed} r={activeDetails(active,keys)} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
  </section>}
  <p role="status">{moving?'Saving new date…':model.busy?'Loading follow-ups…':model.message}</p>
+ {mobileWeek&&<small className="route-calendar-scroll-hint">Scroll up for earlier dates and down for later dates.</small>}
+ <div ref={weekScroller} className={mobileWeek?'route-calendar-week-scroll':undefined} role={mobileWeek?'region':undefined}
+  aria-label={mobileWeek?'Swipeable calendar dates':undefined} tabIndex={mobileWeek?0:undefined}
+  onTouchStart={mobileWeek?keepScroll:undefined} onWheel={mobileWeek?keepScroll:undefined}
+  onKeyDown={mobileWeek?keepScroll:undefined} onPointerDown={mobileWeek?keepScroll:undefined}>
  <div className="week-days" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(136px,100%),1fr))',gap:8}}>
- {days.map((d,i)=><section key={d} ref={focus===d?target:null} aria-label={label(d)}
+ {visibleDays.map((d,i)=><section key={d} ref={anchorDate===d?target:null} data-route-day={d} aria-label={full(d)}
  onDragOver={e=>{if(drag&&!locked&&drag.saved.due!==d){e.preventDefault();e.dataTransfer.dropEffect='move';highlight(d)}}}
  onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))highlight(prev=>prev===d?'':prev)}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
  style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
- <div className="route-calendar-date route-calendar-dayhead" aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small>Today</small>}</div>
+ <div className="route-calendar-date route-calendar-dayhead" aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]} · {label(d)}</b>{d===today&&<small>Today</small>}</div>
  {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
  <small>Google Calendar · {e.time}</small><strong style={{display:'block',margin:'5px 0'}}>{e.name}</strong><small>{e.address.join(', ')}</small></div>)}
  {current.filter(r=>r.saved.due===d).map(entry)}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
+ </div>
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue From Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(entry)}</div></details>}
  </>}

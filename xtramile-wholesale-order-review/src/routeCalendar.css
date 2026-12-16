@@ -26,3 +26,12 @@
  .desk .route-calendar .route-calendar-quick-move{display:grid;gap:7px;flex:1 1 100%;min-width:0}
  .desk .route-calendar-move-confirm{min-height:44px;width:100%}
 }
+
+@media(max-width:800px){
+ .desk .route-calendar-scroll-hint{display:block;margin:8px 0;color:var(--quiet)}
+ .desk .route-calendar-week-scroll{
+  max-height:clamp(245px,57dvh,540px);overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scroll-padding-top:4px;box-sizing:border-box
+ }
+ .desk .route-calendar-week-scroll:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+}
