@@ -9,15 +9,21 @@ const categories=['Product Fit','Nurture','First Order','Past Due','Reorder','Ot
 // A next step due today is both actionable and still on today's schedule.
 export const matchesSalesStage=(r,stage)=>stage==='all'?!r.hidden:stage===r.stage||(stage==='planned'&&r.scheduledToday)
 export function usePriorities(data,directory,archiveControl){
- const [records,set]=useState({}),[busy,lock]=useState(true),[message,say]=useState('')
+ const [records,set]=useState({}),[busy,lock]=useState(true),[message,say]=useState(''),[lastChange,report]=useState(null)
  async function sync(change){
   lock(true)
+  report(change?{item:change.item,stage:change.stage,due:change.due,status:'saving'}:null)
   try{
    const {data,error}=await supabase.rpc('xm_sales_actions',change?{change}:{})
    if(error)throw error
    set(data||{});say(change?.stage==='open'&&change?.category!=='Sales visibility'&&change?.version&&change?.calendarRemoval?'Removed from calendar.':change?.category==='Sales visibility'?(change.stage==='done'?'Removed from active sales.':'Sales visibility restored.'):change?'Saved · '+({done:'Completed',planned:'Next step confirmed',open:'Open'})[change.stage]:'')
+   if(change)report({item:change.item,stage:change.stage,due:change.due,status:'saved'})
    return true
-  }catch{say('Could not sync. Refresh actions and review before retrying.')}
+  }catch{
+   if(change)report({item:change.item,stage:change.stage,due:change.due,status:'error'})
+   say('Could not sync. Refresh actions and review before retrying.')
+   return false
+  }
   finally{lock(false)}
  }
  useEffect(()=>{sync()},[])
@@ -63,7 +69,7 @@ export function usePriorities(data,directory,archiveControl){
   if(window.confirm(prompt+' Square POS stays unchanged.'))sync({item,stage:restore?'open':'done',category:'Sales visibility',note:r.name.slice(0,200),due:null,version:records[item]?.changed||null})
  }
  const addresses=new Map((data?.visitAddresses||[]).filter(row=>Array.isArray(row)&&row[0]&&row.length<=5).map(([id,street="",city="",state="",zip=""])=>[id,[street,city,state,zip]]))
- return {addresses,all,busy,message,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
+ return {addresses,all,busy,message,lastChange,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],
@@ -86,15 +92,20 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
  const invalid=!choice||!text||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:text,due:stage==='planned'?due:null,version:r.saved?.changed||null})
+ const result=model.lastChange?.item===r.item&&model.lastChange.stage==='planned'?model.lastChange:null
+ const scheduleHint=result?.status==='saving'?'Saving next step…':result?.status==='error'?'Next step wasn’t saved. Refresh actions before trying again.':r.scheduledToday?(result?.status==='saved'&&result.due===r.saved.due?'Saved for today in Route Calendar.':'Scheduled for today in Route Calendar.'):''
  const actions=<div className={attention?'tools attention-submit':'tools'} style={{flexWrap:'wrap'}}>
- <button disabled={disabled||invalid||!due||(sharedControls&&!isFollowUpDate(due))} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
+ <button type="button" disabled={disabled||invalid||!due||(sharedControls&&!isFollowUpDate(due))} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
  const categoryField=<label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  const notes=<label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
  return <>
  <div className="attention-action-form" id={panelId?panelId+'-next':undefined} data-panel={mobilePanel} style={attention?undefined:{display:'grid',gap:12,marginTop:18}}>
- {attention&&actions}
+ {attention&&<>
+  {actions}
+  <small role={result?.status==='error'?'alert':'status'} hidden={!scheduleHint}>{scheduleHint}</small>
+ </>}
  {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
  {!attention&&categoryField}
  <label>Outcome Or Next Step{sharedControls
@@ -109,7 +120,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
  {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
  {!attention&&actions}
- {!calendar&&r.scheduledToday&&<small>Scheduled for today in Route Calendar.</small>}
+ {!attention&&!calendar&&r.scheduledToday&&<small>Scheduled for today in Route Calendar.</small>}
  </div>
  {!calendar&&<section className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <MobileFold title="Account Actions">
