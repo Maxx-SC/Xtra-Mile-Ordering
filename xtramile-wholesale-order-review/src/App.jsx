@@ -194,6 +194,25 @@ export default function App(){
    }catch{setError('Could not confirm this change. Refresh Accounts and check the current status before retrying.')}
    finally{setBusy(false)}
  }
+ async function saveCustomerProfile(account,changes){
+   if(!admin||!activeUser.current||account.archive||busy)throw Error('Editing is unavailable. Check the account and try again.')
+   const user=activeUser.current
+   setBusy(true)
+   try{
+     const allowed=Object.fromEntries(fields.filter(([key])=>Object.hasOwn(changes,key)).map(([key])=>[key,changes[key]]))
+     if(!Object.keys(allowed).length)throw Error('No profile changes to save.')
+     const {data,error}=await supabase.from('customers').update(allowed)
+       .eq('id',account.id).eq('updated_at',account.updated_at)
+       .select('id,updated_at,'+fields.map(([key])=>key).join(','))
+     if(error)throw Error('Could not verify the save. Refresh Accounts before retrying.')
+     if(data?.length!==1||!data[0]?.updated_at)throw Error('This account changed or is no longer editable. Refresh Accounts before retrying.')
+     if(user!==activeUser.current)throw Error('Your session changed. Refresh Accounts to check the result.')
+     const row=data[0]
+     setCustomers(old=>old.map(c=>c.id===row.id&&c.updated_at===account.updated_at?retailerProfile({...c,...row}):c))
+     reportDirectory(old=>{const next={...old};delete next[account.id];return next})
+     return retailerProfile({...account,...row})
+   }finally{setBusy(false)}
+ }
  async function updateCustomer(c,status,choice){
    if(busy)return
    const check=status==='check'
@@ -384,7 +403,7 @@ export default function App(){
    reset={<RequestReset email={email} back={()=>setAuthMode('login')}/>}/>
  return <>{(admin||profile?.approval_status==='approved')&&<ThemePicker key={admin?'admin':'partner'} preview={false} partner={!admin}/>}<header><div className="header-inner"><div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div><div className="header-right">{session?.user&&<><span className="muted desktop">{session.user.email}</span><button className="subtle" onClick={()=>supabase.auth.signOut()}>Sign out</button></>}</div></div></header><main className="shell">{error&&<div className="alert error" role="alert">{error}<button className="dismiss" onClick={()=>setError('')}>×</button></div>}{notice&&<div className="alert success" role="status">{notice}<button className="dismiss" onClick={()=>setNotice('')}>×</button></div>}
  { admin?<><Admin products={products} archiveControl={{updateCustomer,directory,readiness,inboxOk,openAccount:c=>{showArchive(false);filterAccounts(c.business_name||c.email||"")},toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
- <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest}} uid={session.user.id}/>
+ <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest,fields,saveCustomerProfile,setBusy}} refresh={loadAdmin} uid={session.user.id}/>
  <details className="card"><summary>Add customer manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary>Invite a customer without a login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary>Create Customer Order</summary><AssistedOrder key={active.map(c=>c.id).join()} customers={active} products={products} refresh={loadAdmin} money={money}/></details></Admin></>:

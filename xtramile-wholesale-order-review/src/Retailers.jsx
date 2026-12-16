@@ -1,4 +1,5 @@
-import React,{useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
+import {RowActivation} from './Activation.jsx'
 import {RequestReset} from './AccountTools.jsx'
 import './retailers.css'
 const address=c=>[c.delivery_address,c.city,c.state,c.zip_code].filter(Boolean).join(', ')
@@ -14,14 +15,56 @@ function Compare({c,rows,busy,updateCustomer}){
  {r.blocked?<p>Unavailable for linking. Check the existing account and Square reference.</p>:<button disabled={busy} className="primary" onClick={()=>updateCustomer(c,'approved',r)}>Approve &amp; update Square</button>}
  </article>)}</section>
 }
-export default function Retailers({active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,uid,ProfileRequest}){
- const [filter,set]=useState('All'),[expanded,open]=useState('')
+const limits={phone:35,delivery_address:250,state:2,zip_code:10}
+const autocomplete={business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}
+const profileValues=(account,fields)=>Object.fromEntries(fields.map(([key])=>[key,key==='business_name'&&account.unnamed?'':account[key]||'']))
+function EditAccount({account,fields,busy,save,onClose}){
+ const [original,setOriginal]=useState(account)
+ const [values,setValues]=useState(()=>profileValues(account,fields))
+ const [message,say]=useState(null)
+ const saving=useRef(false)
+ const baseline=profileValues(original,fields)
+ const changed=fields.filter(([key])=>values[key].trim()!==baseline[key].trim())
+ const stale=account.updated_at!==original.updated_at
+ async function submit(event){
+  event.preventDefault()
+  if(busy||saving.current||stale||!changed.length)return
+  if(!values.business_name.trim()){say({error:true,text:'Enter a business name.'});return}
+  const changes=Object.fromEntries(changed.map(([key])=>{
+   const value=values[key].trim()
+   return [key,key==='state'?value.toUpperCase()||null:value||null]
+  }))
+  saving.current=true;say({text:'Saving…'})
+  try{
+   const saved=await save(original,changes)
+   setOriginal(saved);setValues(profileValues(saved,fields));say({text:'Account saved.'})
+  }catch(error){say({error:true,text:error.message||'Could not save. Refresh Accounts before retrying.'})}
+  finally{saving.current=false}
+ }
+ return <form className="xm-edit-form" onSubmit={submit}>
+ <div className="xm-edit-fields">{fields.map(([key,label])=><label key={key}>{label}
+ <input required={key==='business_name'} type={key==='phone'?'tel':'text'} autoComplete={autocomplete[key]} maxLength={limits[key]||140}
+ value={values[key]} disabled={busy} onChange={e=>{setValues({...values,[key]:e.target.value});say(null)}}/>
+ </label>)}</div>
+ <p>Portal only. Sign-in email and Square stay unchanged.</p>
+ <div className="xm-tools">
+ <button type="submit" className="primary" disabled={busy||!changed.length||stale}>Save Changes</button>
+ <button type="button" className="outline" disabled={busy} onClick={onClose}>{changed.length?'Cancel':'Close Editor'}</button>
+ </div>
+ {stale?<p role="alert">This account changed. Close and reopen the editor to see the latest details.</p>:message&&<p role={message.error?'alert':'status'}>{message.text}</p>}
+ </form>
+}
+export default function Retailers({active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,uid,ProfileRequest,fields,saveCustomerProfile,setBusy,refresh}){
+ const [filter,set]=useState('All'),[expanded,open]=useState(''),[editing,edit]=useState('')
+ const section=useRef(null)
+ useEffect(()=>{if(query&&section.current)section.current.open=true},[query])
+ const expand=id=>{open(id);edit('')}
  const groups={All:active,Pending:active.filter(c=>c.approval_status==='pending'),Approved:active.filter(c=>c.approval_status==='approved'),Rejected:active.filter(c=>c.approval_status==='rejected'),Archived:inactive}
  const tab=archived?'Archived':filter
  const rows=groups[tab].filter(c=>clean([c.business_name,c.contact_name,c.email,c.city,c.phone,c.delivery_address].join(' ')).includes(clean(query))).sort((a,b)=>Number(b.approval_status==='pending')-Number(a.approval_status==='pending')||a.business_name.localeCompare(b.business_name))
- return <section className="card xm-retail">
- <div className="account-top"><h3>Retailer Accounts</h3></div>
- <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');open('')}}>{k} · {v.length}</button>)}</div>
+ return <details className="card xm-retail" ref={section}>
+ <summary className="xm-retail-heading"><strong>Retailer Accounts</strong><span className="xm-retail-count">{active.length} active</span></summary>
+ <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');expand('')}}>{k} · {v.length}</button>)}</div>
  <input type="search" aria-label="Search retailer accounts" placeholder="Search accounts or contacts" value={query} onChange={e=>filterAccounts(e.target.value)}/>
  {!rows.length&&<p>No matching accounts.</p>}
  {rows.map(c=>{
@@ -31,28 +74,34 @@ export default function Retailers({active,inactive,archived,showArchive,query,fi
  const expandedRow=expanded===c.id
  return <article key={c.id} className="xm-retailer">
  <div className="xm-acctrow">
- <div><strong>{c.business_name}</strong><small>{[c.contact_name,c.city].filter(Boolean).join(' · ')||c.email}</small></div>
+ <button type="button" className="xm-account-toggle" aria-expanded={expandedRow} aria-controls={'xm-account-'+c.id} disabled={busy} onClick={()=>expand(expandedRow?'':c.id)}>
+ <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span>
+ <span><strong>{c.business_name}</strong><small>{[c.contact_name,c.city].filter(Boolean).join(' · ')||c.email}</small></span></button>
  <div><b className={'xm-state '+c.approval_status}>{archived?'Archived':c.approval_status}</b>
  <small>{c.is_test?'Test account':wait?info?'Awaiting email verification':'Refresh to verify email':!c.user_id?'No portal login':c.square_customer_id?'Square linked':pending?'Email verified':'Square unlinked'}</small></div>
  <div className="xm-tools">
  {archived?<button className="outline" disabled={busy} onClick={()=>toggleArchive(c)}>Restore</button>:pending&&!wait&&!choices?.length&&<button className="primary" disabled={busy} onClick={()=>updateCustomer(c,'approved')}>Approve</button>}
- <button className="outline" aria-expanded={expandedRow} onClick={()=>open(expandedRow?'':c.id)}>{expandedRow?'Close':'Details'}</button></div>
+ </div>
  </div>
  {typeof status==='string'&&status&&<p role="status">{status}</p>}
  {choices?.length>0&&!wait&&<Compare {...{c,busy,updateCustomer}} rows={choices}/>}
- {expandedRow&&<div className="xm-more">
+ <div id={'xm-account-'+c.id} hidden={!expandedRow}>{expandedRow&&<div className="xm-more">
  <div>{c.email} · {c.phone||'No phone on file'}</div><p>{address(c)}</p>
  {archived?<p>Previously {c.archive.previous} · Archived {new Date(c.archive.at).toLocaleDateString()}</p>:<>
  {info?.welcome&&<p>Welcome email · {info.welcome}</p>}
+ <button type="button" className="xm-edit-toggle" id={'xm-edit-toggle-'+c.id} aria-expanded={editing===c.id} aria-controls={'xm-edit-'+c.id} disabled={busy} onClick={()=>edit(editing===c.id?'':c.id)}>
+ <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span> Edit Account</button>
+ <div id={'xm-edit-'+c.id} hidden={editing!==c.id}>{editing===c.id&&<EditAccount account={c} {...{fields,busy}} save={saveCustomerProfile} onClose={()=>{edit('');document.getElementById('xm-edit-toggle-'+c.id)?.focus()}}/>}</div>
  <ProfileRequest account={c}/>
  <div className="xm-tools">
+ <RowActivation account={c} {...{busy,setBusy,refresh}}/>
  {!c.is_test&&c.approval_status!=='rejected'&&!wait&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
  {c.user_id&&<RequestReset account={c}/>}
  {!pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'pending')}>Move to pending</button>}
  {pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'rejected')}>Reject</button>}
  {c.user_id!==uid&&<button className="outline" disabled={busy} onClick={()=>toggleArchive(c)}>Archive</button>}
  </div></>}
- </div>}</article>
+ </div>}</div></article>
  })}
- </section>
+ </details>
 }

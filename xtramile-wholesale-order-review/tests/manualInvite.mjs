@@ -14,7 +14,7 @@ async function run({mode='approve',finish='created',change={},ticket,fail=false,
  }}},rpc:(name,args)=>{
  if(name==='xm_manual_order_access')return {data:{manual:flag?[id]:[]}}
  if(name==='xm_admin_buyer_finish'){approved=true;return {data:finish}}
- if(name==='xm_prepare_activation'){assert.equal(args.expected,'fresh');return {data:ticket||{email,nonce:'nonce'}}}
+ if(name==='xm_prepare_activation'){assert.equal(args.expected,mode==='invite'?'old':'fresh');return {data:ticket||{email,nonce:'nonce'}}}
  return {data:true}
  },from:()=>({select(fields){this.fields=fields;return this},eq(){return this},in(){return this},neq(){return this},data:[],limit(){return {data:[]}},single(){return {data:this.fields==='user_id'?{user_id:'login'}:approved?{...c,approval_status:'approved',updated_at:'fresh',square_customer_id:'square',...change}:c}}})}
  const square={id:'square',email_address:email,reference_id:id,given_name:'Buyer',family_name:'Person',company_name:'Demo',version:1,address:{address_line_1:'1 Road'}}
@@ -43,3 +43,11 @@ for(const user_id of [null,'invited']){
  assert.deepEqual(await run({...args,flag:false}),[{result:'ineligible'},0])
  assert.deepEqual(await run({...args,initial:{...args.initial,business_name:'Different'}}),[{result:'review'},0])
 }
+
+const eligible={approval_status:'approved',square_customer_id:'square'}
+assert.deepEqual(await run({mode:'invite',initial:eligible}),[{result:'invited'},1])
+assert.deepEqual(await run({mode:'invite',initial:{...eligible,user_id:'existing'}}),[{result:'ineligible'},0])
+assert.deepEqual(await run({mode:'invite',initial:{...eligible,square_customer_id:null}}),[{result:'ineligible'},0])
+assert.deepEqual(await run({mode:'invite',initial:{...eligible,updated_at:'changed'}}),[{result:'refresh'},0])
+assert.deepEqual(await run({mode:'invite',initial:eligible,ticket:{result:'conflict'}}),[{result:'conflict'},0])
+console.log('Direct activation invitation tests passed')
