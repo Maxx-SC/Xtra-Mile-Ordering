@@ -15,7 +15,7 @@ Deno.serve(async req=>{
  const {data:{user:actor}}=await user.auth.getUser(auth.slice(7))
  if(!actor||(await user.rpc('is_admin')).data!==true)return reply('forbidden',403)
  const {id,version,mode,selected,revision,inviteOnApproval}=await req.json()
- if(!['approve','check','invite','link'].includes(mode)||typeof id!=='string'||!id.match(/^[0-9a-f-]{36}$/i))return reply('invalid',400)
+ if(!['approve','check','invite','link','invoice-name'].includes(mode)||typeof id!=='string'||!id.match(/^[0-9a-f-]{36}$/i))return reply('invalid',400)
  const backend=createClient(url,env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false}})
  const {data:c,error}=await backend.from('customers').select('id,user_id,updated_at,is_test,approval_status,business_name,contact_name,email,phone,delivery_address,city,state,zip_code,square_customer_id,square_customer_idempotency_key,square_sandbox_customer_id').eq('id',id).single()
  if(error||!c||c.updated_at!==version)return reply('refresh')
@@ -36,7 +36,7 @@ Deno.serve(async req=>{
   return reply(await invite(c.updated_at))
  }
  if(c.approval_status==='rejected')return reply('rejected')
- if(c.approval_status==='approved'&&mode!=='check')return reply('existing')
+ if(c.approval_status==='approved'&&mode!=='check'&&mode!=='invoice-name')return reply('existing')
  const token=env('SQUARE_PRODUCTION_ACCESS_TOKEN')
  if(!token||token===env('SQUARE_ACCESS_TOKEN')||env('SQUARE_PRODUCTION_ENVIRONMENT')!=='production'||env('SQUARE_PRODUCTION_BASE_URL')!==base)return reply('config')
  const square=async(path:string,body?:any,method?:string)=>{
@@ -46,6 +46,22 @@ Deno.serve(async req=>{
  const email=norm(c.email),tel=phone(c.phone),company=norm(c.business_name)
  if(!company||/^pending business info|^incomplete retailer profile/.test(company)||!norm(c.contact_name)||!email||![c.delivery_address,c.city,c.state,c.zip_code].every(norm))return reply('incomplete')
  if(c.phone&&!/^[2-9]\d{9}$/.test(tel))return reply('phone')
+ const business=c.business_name.trim()
+ if(mode==='invoice-name'){
+  if(c.approval_status!=='approved'||!c.square_customer_id)return reply('ineligible')
+  const access=await user.rpc('xm_manual_order_access')
+  if(access.error||!access.data?.manual?.includes(id))return reply('ineligible')
+  const path='customers/'+encodeURIComponent(c.square_customer_id)
+  const current=(await square(path)).customer
+  const matches=(r:any)=>r?.id===c.square_customer_id&&norm(r.company_name)===company&&norm(r.email_address)===email
+  if(!matches(current))return reply('review')
+  if(current.given_name===business&&!current.family_name)return reply('verified')
+  if(!Number.isSafeInteger(current.version))return reply('review')
+  const fresh=await backend.from('customers').select('updated_at,approval_status').eq('id',id).single()
+  if(fresh.error||fresh.data?.updated_at!==version||fresh.data?.approval_status!=='approved')return reply('refresh')
+  const updated=(await square(path,{version:current.version,given_name:business,family_name:null},'PUT')).customer
+  return reply(matches(updated)&&updated.given_name===business&&!updated.family_name?'verified':'reconcile')
+ }
  const managed=c.user_id===null
  if(managed){
  const allowed=await backend.rpc('xm_admin_buyer_check',{buyer:id})
@@ -88,7 +104,7 @@ Deno.serve(async req=>{
  const current=(await square(path)).customer
  if(!current||current.id!==selected||current.version!==revision||blocked(current))return reply('refresh')
  const names=c.contact_name.trim().split(/\s+/)
- const patch={version:revision,company_name:c.business_name.trim(),given_name:names.shift(),family_name:names.join(' ')||undefined,email_address:email,phone_number:tel?'+1'+tel:undefined,address:{address_line_1:c.delivery_address,address_line_2:current.address?.address_line_2&&sameStreet(current)?current.address.address_line_2:undefined,locality:c.city,administrative_district_level_1:c.state,postal_code:c.zip_code,country:'US'}}
+ const patch={version:revision,company_name:c.business_name.trim(),given_name:managed?business:names.shift(),family_name:managed?null:names.join(' ')||undefined,email_address:email,phone_number:tel?'+1'+tel:undefined,address:{address_line_1:c.delivery_address,address_line_2:current.address?.address_line_2&&sameStreet(current)?current.address.address_line_2:undefined,locality:c.city,administrative_district_level_1:c.state,postal_code:c.zip_code,country:'US'}}
  const fresh=await backend.from('customers').select('updated_at,approval_status').eq('id',id).single()
  if(fresh.error||fresh.data?.updated_at!==version||fresh.data?.approval_status!=='pending')return reply('refresh')
  match=(await square(path,patch,'PUT')).customer
@@ -97,7 +113,7 @@ Deno.serve(async req=>{
  if(mode==='check')return reply('new')
  if(!c.square_customer_idempotency_key)return reply('config')
  const names=c.contact_name.trim().split(/\s+/)
- const payload={idempotency_key:c.square_customer_idempotency_key,reference_id:c.id,company_name:c.business_name.trim(),given_name:names.shift(),family_name:names.join(' ')||undefined,email_address:email,phone_number:tel?'+1'+tel:undefined,address:{address_line_1:c.delivery_address,locality:c.city,administrative_district_level_1:c.state,postal_code:c.zip_code,country:'US'}}
+ const payload={idempotency_key:c.square_customer_idempotency_key,reference_id:c.id,company_name:c.business_name.trim(),given_name:managed?business:names.shift(),family_name:managed?undefined:names.join(' ')||undefined,email_address:email,phone_number:tel?'+1'+tel:undefined,address:{address_line_1:c.delivery_address,locality:c.city,administrative_district_level_1:c.state,postal_code:c.zip_code,country:'US'}}
  match=(await square('customers',payload)).customer
  if(!match?.id||match.reference_id!==c.id||norm(match.email_address)!==email||norm(match.company_name)!==company)return reply('review')
  created=true
@@ -105,6 +121,7 @@ Deno.serve(async req=>{
  const duplicate=await backend.from('customers').select('id').eq('square_customer_id',match.id).neq('id',id).limit(1)
  if(duplicate.error||duplicate.data?.length)return reply('review')
  if(mode==='check')return reply(c.square_customer_id?'verified':'match')
+ if(managed&&(match.given_name!==business||match.family_name))return reply('reconcile')
  const done=await backend.rpc(managed?'xm_admin_buyer_finish':'xm_finish_directory_approval',{buyer:id,actor:actor.id,version_at:c.updated_at,square_ref:match.id,created_new:created})
  if(done.error)return reply('reconcile')
  if(!['created','linked'].includes(done.data))return reply(done.data)

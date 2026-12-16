@@ -201,7 +201,7 @@ export default function App(){
    const inviteOnApproval=status==='approved'&&c.user_id===null&&c.is_test===false&&c.approval_status==='pending'
    const warning=inviteOnApproval?' Approval will email a password setup link to '+c.email+' with access to this account and its orders.':''
    if(inviteOnApproval&&!choice&&!window.confirm('Approve '+c.business_name+' after Square verification?'+warning))return
-   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+' with the submitted business name, contact, email, phone and delivery address? Verify this is the same business and location.'+warning))return
+   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+(c.user_id?' with the submitted business name and contact,':' with the business as first name, no last name,')+' email, phone and delivery address? Verify this is the same business and location.'+warning))return
    if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
    setBusy(true);setError('');setNotice('')
    const report=text=>reportDirectory(old=>({...old,[c.id]:text}))

@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
 import './accountTools.css'
 
@@ -41,15 +41,41 @@ export function ChangePassword({close,activation=false}){
 export function AssistedOrder({customers,products,refresh,money}){
  const [id,pick]=useState(''),[qty,change]=useState({}),[search,find]=useState(''),[date,schedule]=useState(''),[note,write]=useState(''),[review,show]=useState(null),[msg,say]=useState(''),[busy,lock]=useState(false)
  const running=useRef(false)
- const customer=customers.find(c=>c.id===id&&c.approval_status==='approved')
+ const [access,setAccess]=useState(null),[saving,save]=useState(false)
+ const version=customers.map(c=>c.id+c.updated_at).join()
+ useEffect(()=>{
+  let stale=false
+  setAccess(null)
+  supabase.rpc('xm_manual_order_access').then(({data,error})=>{
+   if(!stale){setAccess(data);if(error)say('Could not load ordering access. Refresh accounts.')}
+  })
+  return ()=>{stale=true}
+ },[version])
+ async function toggleAccess(){
+  save(true)
+  try{
+   const {data,error}=await supabase.rpc('xm_manual_order_access',{enabled_arg:!access.enabled})
+   if(error||!data)throw Error()
+   setAccess(data);say('Setting saved.')
+   if(!data.ids.includes(id)){pick('');change({});write('');schedule('');find('')}
+  }catch{setAccess(null);say('Setting unconfirmed. Refresh accounts before continuing.')}
+  finally{save(false)}
+ }
+ const eligible=customers.filter(c=>c.approval_status==='approved'&&access?.ids.includes(c.id))
+ const customer=eligible.find(c=>c.id===id)
+ const manual=access?.manual.includes(id)
  const selected=products.filter(p=>qty[p.id]>0)
  const label=p=>[p.brand,p.product_name,p.flavor,p.sku].filter(Boolean).join(' · ')
  async function submit(e){
   e.preventDefault()
-  if(!customer||!selected.length||running.current)return
+  if(saving||!customer||!selected.length||running.current)return
   running.current=true;lock(true);say('')
   try{
    const args={p_customer:id,p_items:selected.map(p=>({product_id:p.id,quantity_cases:qty[p.id]})),p_date:date||null,p_notes:note.trim()||null}
+   if(review&&manual){
+    const result=await supabase.functions.invoke('xm-approve-retailer',{body:{mode:'invoice-name',id,version:customer.updated_at}})
+    if(result.error||result.data?.result!=='verified')throw Error('Check the linked Square customer and refresh accounts before placing this order.')
+   }
    const {data,error}=await supabase.rpc('xm_admin_checkout',review?{...args,p_request:review.key,p_expected:review.quote}:args)
    if(error)throw error
    if(!review){show({key:crypto.randomUUID(),quote:data});return}
@@ -60,8 +86,11 @@ export function AssistedOrder({customers,products,refresh,money}){
  }
  return <form className="xmassist" onSubmit={submit}>
  <h3>Create Customer Order</h3><p>Orders appear in the retailer’s order history. Creating an order does not approve delivery.</p>
- <fieldset disabled={busy||!!review}>
- <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{customers.filter(c=>c.approval_status==='approved'&&c.user_id).map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
+ <label style={{display:'flex',alignItems:'center'}}><input style={{width:'auto'}} type="checkbox" checked={!!access?.enabled} disabled={!access||saving||busy||!!review} onChange={toggleAccess}/>Allow manual orders before portal activation</label>
+ <p>Applies to all manually created customers once Square is linked. When enabled, password setup can wait until after the order and invoice draft.</p>
+ {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
+ <fieldset disabled={busy||!!review||saving||!access}>
+ <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{eligible.map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
  {customer&&<><label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>
  <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Requested delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>

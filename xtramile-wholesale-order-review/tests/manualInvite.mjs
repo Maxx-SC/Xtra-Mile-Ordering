@@ -12,12 +12,22 @@ async function run({mode='approve',finish='created',change={},ticket,fail=false,
   if(fail)throw Error()
   return {data:{user:{id:'login'}}}
  }}},rpc:(name,args)=>{
+ if(name==='xm_manual_order_access')return {data:{manual:flag?[id]:[]}}
  if(name==='xm_admin_buyer_finish'){approved=true;return {data:finish}}
  if(name==='xm_prepare_activation'){assert.equal(args.expected,'fresh');return {data:ticket||{email,nonce:'nonce'}}}
  return {data:true}
  },from:()=>({select(fields){this.fields=fields;return this},eq(){return this},in(){return this},neq(){return this},data:[],limit(){return {data:[]}},single(){return {data:this.fields==='user_id'?{user_id:'login'}:approved?{...c,approval_status:'approved',updated_at:'fresh',square_customer_id:'square',...change}:c}}})}
- const square={id:'square',email_address:email,reference_id:id,company_name:'Demo',version:1,address:{address_line_1:'1 Road'}}
- vm.runInNewContext(code,{Response,AbortSignal,createClient:()=>db,Deno:{serve:h=>handler=h,env:{get:k=>({SQUARE_PRODUCTION_ACCESS_TOKEN:'fake',SQUARE_PRODUCTION_ENVIRONMENT:'production',SQUARE_PRODUCTION_BASE_URL:'https://connect.squareup.com'})[k]}},fetch:async()=>Response.json({customers:mode==='link'?[square]:[],customer:square})})
+ const square={id:'square',email_address:email,reference_id:id,given_name:'Buyer',family_name:'Person',company_name:'Demo',version:1,address:{address_line_1:'1 Road'}}
+ vm.runInNewContext(code,{Response,AbortSignal,createClient:()=>db,Deno:{serve:h=>handler=h,env:{get:k=>({SQUARE_PRODUCTION_ACCESS_TOKEN:'fake',SQUARE_PRODUCTION_ENVIRONMENT:'production',SQUARE_PRODUCTION_BASE_URL:'https://connect.squareup.com'})[k]}},fetch:async(url,opt)=>{
+  if(opt.method==='PUT'||url.endsWith('/customers')){
+   const payload=JSON.parse(opt.body)
+   assert.equal(payload.given_name,'Demo')
+   assert.equal(payload.family_name,opt.method==='PUT'?null:undefined)
+   if(mode==='invoice-name')assert.deepEqual(payload,{version:1,given_name:'Demo',family_name:null})
+   square.given_name=payload.given_name;square.family_name=payload.family_name
+  }
+  return Response.json({customers:mode==='link'?[square]:[],customer:square})
+ }})
  const response=await handler({method:'POST',headers:new Headers({authorization:'Bearer test'}),json:()=>({id,version:'old',mode,selected:'square',revision:1,inviteOnApproval:flag})})
  return [await response.json(),calls]
 }
@@ -26,3 +36,10 @@ assert.deepEqual(await run({mode:'link',finish:'linked'}),[{result:'linked',acti
 assert.deepEqual(await run({fail:true}),[{result:'created',activation:'unconfirmed'},1])
 for(const args of [{mode:'check'},{finish:'existing'},{flag:false},{ticket:{result:'conflict'}},{change:{email:'changed@example.invalid'}},{change:{user_id:'login'}},{initial:{is_test:true}},{initial:{approval_status:'approved'}}])assert.equal((await run(args))[1],0)
 console.log('Manual invitation tests passed')
+
+for(const user_id of [null,'invited']){
+ const args={mode:'invoice-name',initial:{approval_status:'approved',square_customer_id:'square',user_id}}
+ assert.deepEqual(await run(args),[{result:'verified'},0])
+ assert.deepEqual(await run({...args,flag:false}),[{result:'ineligible'},0])
+ assert.deepEqual(await run({...args,initial:{...args.initial,business_name:'Different'}}),[{result:'review'},0])
+}
