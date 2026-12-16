@@ -1,6 +1,7 @@
 import DraftLink from './DraftLink.jsx'
 import './deliveryCalendar.css'
 import LoadList from './LoadList.jsx'
+import {InvoiceWatcher,verifiedStatus,loadInvoiceStage} from './invoiceReview.jsx'
 import React,{useState,useEffect} from 'react'
 import {deliveryCsv,deliveryFilename,download} from './visitExport.js'
 import {supabase} from './main.jsx'
@@ -52,6 +53,7 @@ export default function Routes({userId}){
  const [items,saveItems]=useState(new Map())
  const [range,setRange]=useState('All dates'),[from,start]=useState(''),[to,end]=useState('')
  const today=easternDay(Date.now())
+ const [invoiceFeed,syncInvoices]=useState({byOrder:{},at:null,unverified:0})
  const [orders,set]=useState([]),[url,link]=useState(''),[preferred,date]=useState(''),[skip,omit]=useState([]),[busy,lock]=useState(true),[msg,say]=useState('')
  async function load(){
   lock(true);say('')
@@ -83,8 +85,17 @@ export default function Routes({userId}){
  const day=chooseRouteDay(days,preferred,today),dayIndex=days.indexOf(day)
  const switchDay=d=>{if(days.includes(d)){date(d);say('')}}
  const reset=()=>{setRange('All dates');start('');end('');date('');say('')}
- const rows=orders.filter(o=>o.day===day),selected=rows.filter(o=>!skip.includes(o.id)&&ready(o))
- const cases=selected.reduce((s,o)=>s+Number(o.cases),0),blocked=rows.filter(o=>!ready(o)).length
+ const rows=orders.filter(o=>o.day===day)
+ const invoiceKeys=[...new Set(rows.filter(o=>/^inv:[A-Za-z0-9_-]+$/.test(o.invoice||'')).map(o=>o.id.split(':')[0]))].slice(0,120).sort().join(',')
+ const stage=o=>{
+  if(!/^inv:[A-Za-z0-9_-]+$/.test(o.invoice||''))return 'Blocked'
+  const invoice=verifiedStatus(invoiceFeed,o.id.split(':')[0],o.invoice)
+  return loadInvoiceStage(invoice?.status||o.status,!!invoice)
+ }
+ const eligible=o=>stage(o)==='Load'&&ready({...o,status:'DRAFT'})
+ const selected=rows.filter(o=>!skip.includes(o.id)&&eligible(o))
+ const delivered=rows.filter(o=>stage(o)==='Delivered'),unchecked=rows.filter(o=>stage(o)==='Check Square')
+ const cases=selected.reduce((s,o)=>s+Number(o.cases),0),blocked=rows.filter(o=>stage(o)!=='Delivered'&&!eligible(o)).length
  const countByDay=new Map();for(const o of orders)countByDay.set(o.day,(countByDay.get(o.day)||0)+1)
  function move(o,n){
   const target=rows[rows.indexOf(o)+n]
@@ -115,6 +126,7 @@ export default function Routes({userId}){
  }
  return <article className="card route-panel">
  <style>{routeCss}</style>
+ <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
  <div className="route-toolbar"><h3>Confirmed Deliveries</h3><button type="button" disabled={busy} onClick={load}>Refresh Routes</button></div>
  <p>Choose a delivery date, arrange its stops, then download or export that day’s route.</p>
  <fieldset disabled={busy}>
@@ -147,14 +159,14 @@ export default function Routes({userId}){
    <div><dt>Cases to load</dt><dd>{cases}</dd></div>
    <div><dt>Blocked stops</dt><dd>{blocked}</dd></div>
   </dl>
-  {!busy&&<LoadList userId={userId} routeDate={day} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
+  {!busy&&<LoadList userId={userId} routeDate={day} delivered={delivered} unchecked={unchecked} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
   <ol className="route-stop-list" aria-label="Delivery stops">{rows.map((o,i)=><li className="route-stop" key={o.id}>
-   <label><input type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
+   <label><input type="checkbox" checked={selected.includes(o)} disabled={!eligible(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
    <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
    <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}</p>
    {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
-   {ready(o)?<DraftLink id={o.invoice} number={o.number}/>:'Blocked · Check address, quantity and Square draft'}
-   <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
+   {eligible(o)?<DraftLink id={o.invoice} number={o.number}/>:stage(o)==='Delivered'?<strong>Delivered · Square draft published</strong>:stage(o)==='Check Square'?<span>{invoiceFeed.at?'Square status unverified · excluded from loading':'Checking Square before loading…'}</span>:stage(o)==='Closed'?<span>Invoice closed or failed · excluded from loading</span>:<span>Blocked · Check address, quantity and Square draft</span>}
+   <div className="route-buttons"><button type="button" disabled={!i||!eligible(o)} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===rows.length-1||!eligible(o)} onClick={()=>move(o,1)}>Move Down</button></div>
   </li>)}</ol>
   <div className="route-buttons route-export">
    <button type="button" disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
