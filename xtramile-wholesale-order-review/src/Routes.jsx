@@ -37,6 +37,13 @@ const routeCss=`
  .desk .route-stop label{display:flex;align-items:center;gap:9px;min-height:44px}
  .desk .route-stop p{margin:5px 0}
  .desk .route-stop .route-buttons{margin-top:6px}
+ .desk .route-section{margin-top:16px}
+ .desk .route-section summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+ .desk .route-section h4{margin:12px 0 4px}
+ .desk .route-progress{margin:8px 0 14px}
+ .desk .route-progress progress{display:block;width:100%;accent-color:#15956e}
+ .desk .route-subtitle{color:var(--quiet);font-size:13px}
+ .desk .route-stop-compact{padding:10px 12px}
  .desk .route-sheet{border-top:1px solid var(--edge);margin-top:14px;padding-top:4px}
  .desk .route-sheet summary{cursor:pointer;display:flex;align-items:center;min-height:44px;font-weight:700}
  .desk .route-sheet summary::before{content:'+';margin-right:8px}
@@ -92,13 +99,19 @@ export default function Routes({userId}){
   const invoice=verifiedStatus(invoiceFeed,o.id.split(':')[0],o.invoice)
   return loadInvoiceStage(invoice?.status||o.status,!!invoice)
  }
- const eligible=o=>stage(o)==='Load'&&ready({...o,status:'DRAFT'})
- const selected=rows.filter(o=>!skip.includes(o.id)&&eligible(o))
- const delivered=rows.filter(o=>stage(o)==='Delivered'),unchecked=rows.filter(o=>stage(o)==='Check Square')
- const cases=selected.reduce((s,o)=>s+Number(o.cases),0),blocked=rows.filter(o=>stage(o)!=='Delivered'&&!eligible(o)).length
+ const stages=new Map(rows.map(o=>[o.id,stage(o)]))
+ const eligible=o=>stages.get(o.id)==='Load'&&ready({...o,status:'DRAFT'})
+ const pending=rows.filter(eligible)
+ const delivered=rows.filter(o=>stages.get(o.id)==='Delivered')
+ const closed=rows.filter(o=>stages.get(o.id)==='Closed')
+ const needsReview=rows.filter(o=>!eligible(o)&&!['Delivered','Closed'].includes(stages.get(o.id)))
+ const unchecked=needsReview.filter(o=>stages.get(o.id)==='Check Square')
+ const selected=pending.filter(o=>!skip.includes(o.id))
+ const cases=selected.reduce((s,o)=>s+Number(o.cases),0)
+ const routeTotal=rows.length-closed.length
  const countByDay=new Map();for(const o of orders)countByDay.set(o.day,(countByDay.get(o.day)||0)+1)
  function move(o,n){
-  const target=rows[rows.indexOf(o)+n]
+  const target=pending[pending.indexOf(o)+n]
   if(!target||target.day!==o.day)return
   const list=orders.slice(),i=list.indexOf(o),j=list.indexOf(target)
   if(i<0||j<0)return
@@ -128,7 +141,7 @@ export default function Routes({userId}){
  <style>{routeCss}</style>
  <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
  <div className="route-toolbar"><h3>Confirmed Deliveries</h3><button type="button" disabled={busy} onClick={load}>Refresh Routes</button></div>
- <p>Choose a delivery date, arrange its stops, then download or export that day’s route.</p>
+ <p>Pick a date to see what’s left. Stops move to Completed when their Square draft is published.</p>
  <fieldset disabled={busy}>
  <div className="route-filters">
   <label>Date range<select value={range} onChange={e=>{setRange(e.target.value);say('')}}>{routeRanges.map(k=><option key={k}>{k}</option>)}</select></label>
@@ -155,23 +168,43 @@ export default function Routes({userId}){
  {!!rows.length&&<fieldset disabled={busy}>
   <h4>{dayLabel(day)}</h4>
   <dl className="route-metrics">
-   <div><dt>Stops selected</dt><dd>{selected.length} of {rows.length}</dd></div>
+   <div><dt>Ready to deliver</dt><dd>{pending.length}</dd></div>
    <div><dt>Cases to load</dt><dd>{cases}</dd></div>
-   <div><dt>Blocked stops</dt><dd>{blocked}</dd></div>
+   <div><dt>Completed</dt><dd>{delivered.length}</dd></div>
   </dl>
+  {routeTotal>0&&<div className="route-progress">
+   <p role="status">{delivered.length} of {routeTotal} stops completed{needsReview.length?' · '+needsReview.length+' to check':''}</p>
+   <progress aria-label="Completed delivery stops" value={delivered.length} max={routeTotal}/>
+  </div>}
+  <section className="route-section" aria-label="Ready to deliver">
+   <h4>Ready to deliver · {pending.length}</h4>
+   {pending.length?<><p className="route-subtitle">{selected.length} selected for loading and export</p>
+   <ol className="route-stop-list" aria-label="Ready delivery stops">{pending.map((o,i)=><li className="route-stop" key={o.id}>
+    <label><input type="checkbox" checked={selected.includes(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
+    <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
+    <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}{skip.includes(o.id)?' · Not selected':''}</p>
+    {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
+    <DraftLink id={o.invoice} number={o.number}/>
+    <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
+   </li>)}</ol></>:<p>{needsReview.length?'No stops are ready yet. Check Needs Review below.':'No stops left to deliver for this date.'}</p>}
+  </section>
   {!busy&&<LoadList userId={userId} routeDate={day} delivered={delivered} unchecked={unchecked} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
-  <ol className="route-stop-list" aria-label="Delivery stops">{rows.map((o,i)=><li className="route-stop" key={o.id}>
-   <label><input type="checkbox" checked={selected.includes(o)} disabled={!eligible(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
-   <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
-   <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}</p>
-   {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
-   {eligible(o)?<DraftLink id={o.invoice} number={o.number}/>:stage(o)==='Delivered'?<strong>Delivered · Square draft published</strong>:stage(o)==='Check Square'?<span>{invoiceFeed.at?'Square status unverified · excluded from loading':'Checking Square before loading…'}</span>:stage(o)==='Closed'?<span>Invoice closed or failed · excluded from loading</span>:<span>Blocked · Check address, quantity and Square draft</span>}
-   <div className="route-buttons"><button type="button" disabled={!i||!eligible(o)} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===rows.length-1||!eligible(o)} onClick={()=>move(o,1)}>Move Down</button></div>
-  </li>)}</ol>
-  <div className="route-buttons route-export">
-   <button type="button" disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
-   <button type="button" disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button>
-  </div>
+  {selected.length>0&&<div className="route-buttons route-export">
+   <button type="button" disabled={selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
+   <button type="button" disabled={selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button>
+  </div>}
+  {!!needsReview.length&&<details className="route-section"><summary>Needs Review · {needsReview.length}</summary>
+   <ul className="route-stop-list" aria-label="Stops that need review">{needsReview.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong>
+    <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')||'Address missing'} · #{o.id.slice(0,8)}</p>
+    <p>{stages.get(o.id)==='Check Square'?(invoiceFeed.at?'Square status unverified · not included in loading':'Checking Square before loading…'):'Check address, case quantity, or Square draft status.'}</p>
+   </li>)}</ul>
+  </details>}
+  {!!delivered.length&&<details className="route-section"><summary>Completed · {delivered.length}</summary>
+   <ul className="route-stop-list" aria-label="Completed stops">{delivered.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{[o.address,o.city].filter(Boolean).join(', ')} · {o.cases} cases · {o.number?'Invoice #'+o.number:'Square draft published'}</p></li>)}</ul>
+  </details>}
+  {!!closed.length&&<details className="route-section"><summary>Closed or failed · {closed.length}</summary>
+   <ul className="route-stop-list" aria-label="Closed or failed stops">{closed.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{o.number?'Invoice #'+o.number:'Order #'+o.id.slice(0,8)} · Not included in loading</p></li>)}</ul>
+  </details>}
  </fieldset>}
  {url&&<details className="route-sheet"><summary>Zeo Sheet tools</summary>
   <p>Export replaces the previous stops in the private sheet. Notes include Square draft links; drivers need Square access.</p>
