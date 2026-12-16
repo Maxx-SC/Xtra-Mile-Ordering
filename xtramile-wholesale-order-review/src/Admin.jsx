@@ -106,9 +106,6 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
       <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
-    <div hidden={filter!=='All Orders'}>
-     <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail}}/>
-    </div>
     {failure&&<p role="alert">{failure}</p>}
     {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
@@ -147,6 +144,9 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       </div></OrderRow>)}</div>
     {!shown.length&&<p>No matching {section==='All'?'':section.toLowerCase()} orders in the order desk.</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
+    <div hidden={filter!=='All Orders'}>
+     <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail}}/>
+    </div>
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
     }}/>}
