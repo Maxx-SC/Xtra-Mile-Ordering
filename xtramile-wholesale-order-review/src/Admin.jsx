@@ -11,6 +11,46 @@ import './admin.css'
 import OrderEditor,{desk} from './OrderEditor.jsx'
 import './orders.css'
 import EmailOrders from './EmailOrders.jsx'
+import {supabase} from './main.jsx'
+
+const publishedInvoice=new Set(['UNPAID','PAID','PARTIALLY_PAID','PAYMENT_PENDING','PARTIALLY_REFUNDED'])
+const invoiceLabels={DRAFT:'Invoice draft · not sent',SCHEDULED:'Invoice scheduled',UNPAID:'Invoice published · unpaid',PAID:'Invoice paid',PARTIALLY_PAID:'Invoice partially paid',PAYMENT_PENDING:'Invoice payment pending',PARTIALLY_REFUNDED:'Invoice partially refunded',REFUNDED:'Invoice refunded',CANCELED:'Invoice canceled',FAILED:'Invoice failed',PAYMENT_FAILED:'Invoice payment failed'}
+const statusesAllowed=new Set(Object.keys(invoiceLabels))
+const realInvoice=o=>o.square_environment==='production'&&o.is_test===false&&/^inv:[A-Za-z0-9_-]+$/.test(o.square_invoice_id||'')
+const orderQueue=o=>realInvoice(o)&&!o.internal&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&publishedInvoice.has(o.square_invoice_status)?'Invoiced':sectionOf(o)
+const orderStages=['New','Confirmed','Invoiced','All']
+function InvoiceWatcher({keys,onUpdate}){
+ React.useEffect(()=>{
+  if(!keys)return
+  const ids=keys.split(',')
+  let active=true,running=false,last=0
+  async function check(){
+   if(!active||running||document.hidden||Date.now()-last<15000)return
+   running=true;last=Date.now()
+   const entries={},unverified=new Set(ids)
+   try{
+    for(let start=0;start<ids.length;start+=24){
+     const {data,error}=await supabase.functions.invoke('xm-order-invoice-status',{body:{ids:ids.slice(start,start+24)}})
+     if(!active)return
+     if(error||!data?.byOrder)continue
+     for(const id of ids.slice(start,start+24)){
+      const x=data.byOrder[id]
+      if(x&&statusesAllowed.has(x.status)&&typeof x.invoiceId==='string'){entries[id]=x;unverified.delete(id)}
+     }
+    }
+   }finally{
+    if(active)onUpdate(prev=>({byOrder:{...prev.byOrder,...entries},at:Date.now(),unverified:unverified.size}))
+    running=false
+   }
+  }
+  const run=()=>{check().catch(()=>{})}
+  run()
+  const timer=setInterval(run,60000)
+  window.addEventListener('focus',run);document.addEventListener('visibilitychange',run)
+  return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',run);document.removeEventListener('visibilitychange',run)}
+ },[keys,onUpdate])
+ return null
+}
 
 export default function Admin({products,archiveControl,refresh,customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates,children}){
   const [phone,setPhone]=useState(()=>window.matchMedia('(max-width: 760px)').matches)
@@ -22,6 +62,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   },[])
   const [section,view]=useState('New')
   const [emailCounts,countMail]=useState(null)
+  const [invoiceFeed,syncInvoices]=useState({byOrder:{},at:null,unverified:0})
   const [query,search]=useState('')
   const [filter,choose]=useState('All Orders')
   const [group,groupBy]=useState('Account')
@@ -54,12 +95,18 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   }
   const cities=new Map(customers.map(c=>[c.id,c.city?.trim()||'Unknown city']))
   const names=new Map(customers.map(c=>[c.id,c.business_name]))
-  const all=orders.map(o=>({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}))
+  const invoiceKeys=orders.filter(o=>realInvoice(o)&&!archive?.has(o.id)&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&names.get(o.customer_id)?.trim().toLowerCase()!=='xtra-mile internal validation'&&o.id!=='6b47047d-bcb9-4782-a7fd-92d0ffa34adf').slice(0,120).map(o=>o.id).sort().join(',')
+  const all=orders.map(order=>{
+   const invoice=invoiceFeed.byOrder[order.id]
+   const verified=realInvoice(order)&&invoice?.invoiceId===order.square_invoice_id
+   const o=verified?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method}:order
+   return {...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}
+  })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
   const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
   const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
-  const active=rows.filter(o=>!archive?.has(o.id)).sort((a,b)=>Number(sectionOf(b)==='New')-Number(sectionOf(a)==='New')||Date.parse(b.created_at)-Date.parse(a.created_at))
-  const visible=active.filter(o=>section==='All'||sectionOf(o)===section)
+  const active=rows.filter(o=>!archive?.has(o.id)).sort((a,b)=>Number(orderQueue(b)==='New')-Number(orderQueue(a)==='New')||Date.parse(b.created_at)-Date.parse(a.created_at))
+  const visible=active.filter(o=>section==='All'||orderQueue(o)===section)
   const selectSection=name=>{view(name);choose('All Orders')}
   const changeFilter=name=>{if(name==='Archived')view('All');choose(name)}
   const clearAll=()=>{resetDates();search('');selectCity('');selectSection('All')}
@@ -92,16 +139,19 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     openOrder={o=>{search(o.id);selectSection('All');selectCity('');resetDates()}}
     archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
     <div className="order-home">
+    <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
     <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
-    <nav className="order-stages" aria-label="Order queues">
-     {['New','Confirmed','All'].map(name=>{
-       const count=name==='All'?active.length:active.filter(o=>sectionOf(o)===name).length
+    <style>{`.desk .order-stages.order-status-stages{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:540px){.desk .order-stages.order-status-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}`}</style>
+    <nav className="order-stages order-status-stages" aria-label="Order queues">
+     {orderStages.map(name=>{
+       const count=name==='All'?active.length:active.filter(o=>orderQueue(o)===name).length
        return <button key={name} aria-pressed={section===name} onClick={()=>selectSection(name)}>
         <span>{name==='All'?'All orders':name}</span><strong>{count+(emailCounts?.[name]||0)}</strong>
        </button>
      })}
     </nav>
     <section className="orders-board">
+    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':'Square invoice status updates automatically while Orders is open.'} {section==='Invoiced'?'Published does not confirm the customer read or received an email.':''}</p>}
     {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
@@ -126,9 +176,10 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details open={phone}><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
-      <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {o.square_invoice_status||'No invoice status'}</b>
+      <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&<p>Unsent draft. Verify delivery, quantities and customer acceptance before issuing in Square.</p>}
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
+      {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
       <p>Sync · {o.invoice_sync_status||'Unknown'}</p>
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
@@ -144,8 +195,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       </div></OrderRow>)}</div>
     {!shown.length&&<p>No matching {section==='All'?'':section.toLowerCase()} orders in the order desk.</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
-    <div hidden={filter!=='All Orders'}>
-     <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail}}/>
+    <div hidden={filter!=='All Orders'||section==='Invoiced'}>
+     <EmailOrders {...{customers,orders,money,refresh,section:section==='Invoiced'?'All':section,query,city,bounds,basis,countMail}}/>
     </div>
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
