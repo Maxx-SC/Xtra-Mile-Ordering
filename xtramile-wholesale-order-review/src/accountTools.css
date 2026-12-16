@@ -6,3 +6,11 @@
 .xmitems label{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;padding:6px}
 .xmitems label:nth-child(odd){background:rgba(128,128,128,.09)}
 .xmreset p,.xmassist p{overflow-wrap:anywhere;max-width:64ch}
+.xm-partner-setup{display:grid;place-items:start center;padding-block:clamp(18px,5vw,44px)}
+.xm-partner-setup .auth{width:min(100%,540px);margin:0;border-radius:16px;padding:clamp(18px,5vw,32px);border-top:4px solid var(--accent,#3478ef)}
+.xm-setup-heading{position:static;background:none;border:0;padding:0;margin:0 0 20px;box-shadow:none}
+.xm-setup-heading .logo{margin:0 0 18px}
+.xm-setup-heading h1{font-size:clamp(1.45rem,5.1vw,1.9rem);line-height:1.17;margin:0 0 9px;color:var(--ink)}
+.xm-setup-heading p{margin:0;color:var(--muted);font-size:.94rem;line-height:1.5}
+.xm-partner-setup .auth input{width:100%;font-size:16px;min-height:44px}
+.xm-partner-setup .auth button{min-height:44px}
