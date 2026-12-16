@@ -67,16 +67,16 @@ const choices={
 }
 // Ranked by saved Needs Attention / Account Review activity. At the cutoff,
 // prefer distinct stock-check and buyer-contact steps over another product-fit step.
-const reviewChoices=['Visit Account','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
+const reviewChoices=['Reorder Check-In','Drop Off Samples','Follow Up On Samples','Follow Up On Payment','Review Product Fit','Check Shelf Stock','Send Email']
 export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
- const known=Object.values(choices).flat().includes(first)
+ const attention=mobilePanel!==undefined
+ const known=Object.values(choices).flat().includes(first)||(attention&&reviewChoices.includes(first))
  const [choice,choose]=useState(known?first:prior?'Other':'')
  const [show,toggle]=useState(false),[category,pick]=useState(r.category),[note,write]=useState(known?prior.slice(first.length).trim():prior),[due,date]=useState(r.saved?.due||'')
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
- const attention=mobilePanel!==undefined
  if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'} Saved notes and Square history are preserved.</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
  const invalid=!choice||!text||text.length>1200
