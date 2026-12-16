@@ -6,7 +6,7 @@ import {Bell} from 'lucide-react'
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
-import {usePriorities,Filters,Action} from './Priorities.jsx'
+import {usePriorities,Filters,Action,matchesSalesStage} from './Priorities.jsx'
 import Routes from './Routes.jsx'
 import {Menu,Store,Truck,ChevronDown,Check} from 'lucide-react'
 import Support,{useTickets,supportStart} from './Support.jsx'
@@ -175,7 +175,7 @@ function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
  const catalog=useActiveCatalog(all)
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
- const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>matchesSalesStage(r,stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
  const attention=index===0,position=r?rows.findIndex(a=>a.item===r.item):-1
  const [expanded,setExpanded]=useState(false)

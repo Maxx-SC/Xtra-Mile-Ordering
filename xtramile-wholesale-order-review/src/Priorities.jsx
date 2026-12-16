@@ -6,6 +6,8 @@ import {day} from './insights.js'
 import {opportunities} from './opportunities.js'
 
 const categories=['Product Fit','Nurture','First Order','Past Due','Reorder','Other']
+// A next step due today is both actionable and still on today's schedule.
+export const matchesSalesStage=(r,stage)=>stage==='all'?!r.hidden:stage===r.stage||(stage==='planned'&&r.scheduledToday)
 export function usePriorities(data,directory,archiveControl){
  const [records,set]=useState({}),[busy,lock]=useState(true),[message,say]=useState('')
  async function sync(change){
@@ -50,7 +52,8 @@ export function usePriorities(data,directory,archiveControl){
     const inactive=JSON.stringify(['inactive',identity])
     const removed=JSON.stringify(['removed',i,identity])
     const hidden=records[inactive]?.stage==='done'?'inactive':records[removed]?.stage==='done'?'removed':null
-    return {...r,accountKey,inactive,removed,hidden,stage:hidden||r.stage}
+    const scheduledToday=!hidden&&r.saved?.stage==='planned'&&r.saved.due===today
+    return {...r,accountKey,inactive,removed,hidden,scheduledToday,stage:hidden||r.stage}
    }).filter(r=>!i?(!seen.has(r.item)&&seen.add(r.item)):true).sort((a,b)=>rank(a)-rank(b)||(a.saved?.due||'').localeCompare(b.saved?.due||''))
   })
  },[records,data,today,directory])
@@ -105,7 +108,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
  {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
  {!attention&&actions}
- {!calendar&&<small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>}
+ {!calendar&&<small>{r.scheduledToday?'Scheduled for today in Route Calendar. It also stays in Open until completed.':'Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.'}</small>}
  </div>
  {!calendar&&<section className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <MobileFold title="Account Actions">
@@ -120,6 +123,6 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
 }
 export function Filters({scope,limit,stage,status,rows}){
  return <div className="tools" style={{flexWrap:'wrap'}}>
- <select aria-label="Status" value={stage} onChange={e=>status(e.target.value)}>{Object.entries({open:'Open',planned:'Next Steps',done:'Completed',all:'All Active Statuses',removed:'Removed',inactive:'Inactive'}).map(([v,t])=><option key={v} value={v}>{t} ({rows.filter(r=>v==='all'?!r.hidden:r.stage===v).length})</option>)}</select>
+ <select aria-label="Status" value={stage} onChange={e=>status(e.target.value)}>{Object.entries({open:'Open',planned:'Next Steps',done:'Completed',all:'All Active Statuses',removed:'Removed',inactive:'Inactive'}).map(([v,t])=><option key={v} value={v}>{t} ({rows.filter(r=>matchesSalesStage(r,v)).length})</option>)}</select>
  <select aria-label="Category" value={scope} onChange={e=>limit(e.target.value)}><option>All Categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></div>
 }

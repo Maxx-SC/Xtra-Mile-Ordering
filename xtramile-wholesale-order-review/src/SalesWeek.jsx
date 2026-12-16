@@ -304,7 +304,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  async function update(change){
   if(await model.sync(change)){
    edit(false);pick('')
-   if(change.due)move(Math.floor((Date.parse(change.due)-Date.parse(week(day(Date.now()),0)[0]))/604800000))
+   if(change.due)openWeek(change.due)
   }
  }
  function remove(r){
@@ -313,7 +313,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  function reset(){setDrag(null);highlight('')}
  async function drop(r,d){
   reset()
-  const change=reschedule(r,d,[...days,...week(today,offset+1)])
+  const change=reschedule(r,d,[today,...days,...week(today,offset+1)])
   if(locked||!change)return
   saving(true)
   try{await update(change)}finally{saving(false)}
@@ -330,7 +330,12 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const target=React.useRef(null)
  React.useEffect(()=>{if(focus)target.current?.scrollIntoView({block:'center'})},[focus])
  function openWeek(date){
-  jump(Math.floor((Date.parse(date)-Date.parse(week(today,0)[0]))/604800000))
+  const next=Math.floor((Date.parse(date)-Date.parse(week(today,0)[0]))/604800000)
+  if(!month&&offset===next&&focus===date){
+   target.current?.scrollIntoView({block:'center'})
+   return
+  }
+  jump(next)
   setFocus(date)
  }
  function openMonth(date){jump(offset);setMonth(shiftMonth(date))}
@@ -351,7 +356,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>days.some(d=>shiftMonth(d)===month)?jump(offset):openWeek(month)}>Week</button>
  <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button>
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1)):jump(offset-1)}>← Previous</button>
- <button disabled={locked} onClick={()=>month?openMonth(today):jump(0)}>{month?'This Month':'This Week'}</button>
+ <button disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
  <button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {calendar.status&&<p role="status">{calendar.status}</p>}
@@ -377,7 +382,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {!editing&&<label style={{display:'grid',gap:6,flex:'1 1 320px',minWidth:0,fontSize:13,fontWeight:600}}>Move To Day
  <select aria-label="Move follow-up to day" disabled={locked} style={{width:'100%',maxWidth:'none',height:46,padding:'0 14px',borderRadius:9,fontSize:16,border:'1px solid var(--edge)',background:'var(--paper)',color:'inherit'}} value="" onChange={e=>drop(active,e.target.value)}>
  <option value="" disabled>Choose a new date</option>
- {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (current)':''}</option>)}</optgroup>)}
+ <option value={today} disabled={active.saved.due===today}>Today · {full(today)}{active.saved.due===today?' (current)':''}</option>
+ {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).filter(d=>d!==today).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (current)':''}</option>)}</optgroup>)}
  </select></label>}
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button disabled={model.busy} onClick={()=>edit(!editing)}>{editing?'Cancel':'Edit Event'}</button>
