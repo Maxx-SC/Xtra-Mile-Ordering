@@ -72,6 +72,6 @@ export default function DeliveryCalendar({value,onChange,local=false}){
    </div>
    {value&&<button type="button" onClick={()=>choose('')}>Clear date</button>}
   </details>
-  <small>Choose a Wednesday or Thursday. Xtra-Mile will confirm your delivery date.</small>
+  <small>Wednesday or Thursday · Pending confirmation</small>
  </div>
 }

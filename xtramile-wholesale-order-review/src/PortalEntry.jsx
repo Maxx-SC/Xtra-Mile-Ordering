@@ -1,5 +1,5 @@
 import React, {useState} from 'react'
-import {ArrowRight, ChartNoAxesCombined, Eye, EyeOff, PackageOpen, ShoppingBasket} from 'lucide-react'
+import {ArrowRight, Eye, EyeOff} from 'lucide-react'
 import './portalEntry.css'
 
 function Introduction(){
@@ -7,11 +7,6 @@ function Introduction(){
     <div className="xm-wordmark">XTRA<span>—</span>MILE<small>BEVERAGE COMPANY</small></div>
     <div className="xm-story">
       <h1>Better beverages.<br/><em>Better business.</em></h1>
-      <ul>
-        <li><ShoppingBasket/>Browse wholesale pricing and order by the case.</li>
-        <li><ChartNoAxesCombined/>Track brand performance and margins.</li>
-        <li><PackageOpen/>Request samples for your next menu or shelf.</li>
-      </ul>
     </div>
     <div className="xm-harbor" aria-hidden="true"/>
   </section>
@@ -35,7 +30,7 @@ export default function PortalEntry({authMode,email,setEmail,password,setPasswor
         <div className="xm-kicker">Wholesale partner portal</div>
         {authMode==='reset'?reset:<>
           <h2>{login?'Welcome back':'Apply for access'}</h2>
-          <p>{login?'Sign in to your Xtra-Mile account.':'Verify your email after applying. We’ll review your business before enabling wholesale pricing.'}</p>
+          {!login&&<p>Email verification and account approval required.</p>}
           <form key={authMode} method="post" autoComplete="on" onSubmit={submitAuth}>
             <label>Email address<input id="account-email" name="email" type="email" required placeholder="you@company.com"
               value={email} onChange={e=>setEmail(e.target.value)} autoComplete={login?'username':'email'}/></label>

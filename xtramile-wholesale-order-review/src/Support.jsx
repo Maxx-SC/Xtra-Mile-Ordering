@@ -126,12 +126,12 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  <div className="supportFields"><label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t}>{t}</option>)}</select></label>
  <label>Related order (optional)<select name="order"><option value="">No specific order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></div></>}
  <label>{sample?'Preferred delivery or notes (optional)':'How can we help?'}<textarea rows={4} name="details" maxLength={1500} required={!sample} placeholder={sample?'Tell us when you would like to receive samples.':'Include relevant details. Leave out payment information.'}/></label>
- {sample&&<p>Samples are subject to availability. This request won’t place an order.</p>}
+ {sample&&<p>Subject to availability · Not an order</p>}
  <button className="ticketAction" disabled={busy||(sample&&!brands.length)}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
  </fieldset></form>}
  {(admin||sample)&&<article className="ticketPanel">
  <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Sample Requests'}</h3><button onClick={refresh}>Refresh</button></div>
- <p>Receipt confirms an admin has seen the request. Resolution and sample approval are separate.</p>
+ <p>Receipt is not sample approval or resolution.</p>
  {admin&&<button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button>}
  {admin&&<div role="status">{message}</div>}{error&&<p role="alert">{error}</p>}
  {!error&&!visible.length&&<p>{!loaded?'Loading requests…':waiting?'All requests acknowledged.':'No requests yet.'}</p>}

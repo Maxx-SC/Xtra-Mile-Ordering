@@ -38,7 +38,7 @@ export default function FollowUpDate({value,onChange,fieldLabel='Follow-Up Date'
  return <div className="follow-up-date">
   <div className="follow-up-quick">
    <div className="follow-up-date-head"><div><b>{fieldLabel}</b>
-    <small aria-live="polite">{selectedDate?'Selected: '+shortDate.format(utcDate(selectedDate)):value?'Choose a valid date':'Swipe for more dates'}</small>
+    <small aria-live="polite">{selectedDate?'Selected: '+shortDate.format(utcDate(selectedDate)):value?'Choose a valid date':''}</small>
    </div><button type="button" className="outline" disabled={disabled} aria-controls={calendarId} aria-expanded={calendar} onClick={()=>showCalendar(open=>!open)}>{calendar?'Hide calendar':'Calendar'}</button></div>
    <div ref={rail} className="follow-up-date-strip" role="group" aria-label="Quick follow-up dates">
     {days.map(({dt,iso,label})=><button type="button" className="outline follow-up-date-chip" key={iso} disabled={disabled} aria-pressed={selectedDate===iso} aria-label={(label==='Today'||label==='Tomorrow'?label+', ':'')+fullDate.format(dt)} onClick={()=>onChange(iso)}>

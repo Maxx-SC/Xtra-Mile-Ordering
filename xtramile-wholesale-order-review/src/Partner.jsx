@@ -17,7 +17,7 @@ function OrderResults({orders,rows}){
  const fields={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,125px),1fr))',gap:12,marginTop:10}
  return <article className="pc" style={{margin:'18px 0'}}>
   <div className="pr"><h3>Revenue &amp; Profit by Order</h3><span className="tag">{eligible.length} orders</span></div>
-  <p className="note">Estimated retail sales if every unit sells at today’s suggested shelf price. Gross profit subtracts the order’s wholesale product cost. Expand an order to see each product.</p>
+  <p className="note">Estimated retail sales · Full sell-through</p>
   {!eligible.length&&<p>Completed purchases will appear here.</p>}
   {(all?eligible:eligible.slice(0,5)).map(o=>{
    const lines=(o.order_items||[]).map(l=>{
@@ -77,12 +77,12 @@ function PurchaseCharts({rows}){
  <div className="monthScroll"><div className="monthly" style={{minWidth:history.length*66}}>
  {history.map(r=><button key={r.key} aria-pressed={current.key===r.key} aria-label={(r.range||r.name)+' revenue '+usd(r.revenue)+' gross profit '+usd(r.profit)} onClick={()=>select(r.key)}>
  <span className="pair">{[r.revenue,r.profit].map((v,i)=><i key={i} style={{height:Math.abs(v)*100/max+'%',background:v<0?'var(--bad,#bd4438)':undefined}}/>)}</span><small>{r.name}</small></button>)}
- </div></div><p className="note">{period===1?'Select a month for exact values.':'Each bar shows the '+period+' months ending in the selected bar’s month. Periods overlap.'} Only purchase months are shown. Losses appear in red.</p>
+ </div></div>{period!==1&&<p className="note">Rolling {period}-month periods</p>}
  </article>
  <article className="pc"><div className="pr"><h3>{detail==='brand'?'Lifetime Brand Revenue/Profit':'Lifetime Category Revenue/Profit'}</h3><select aria-label="Group purchases by" value={detail} onChange={e=>group(e.target.value)}><option value="brand">Brand</option><option value="product_name">Category</option></select></div>
  <div className="mixList">{groups.map(g=><div key={g.name} className="salesMix"><div className="pr"><strong>{g.name}</strong><small>{g.units} units · {pct(g.profit/g.revenue)} margin</small></div>
  {[g.revenue,g.profit].map((v,i)=><div key={i} className="mixLine"><span><i style={{width:100*v/groups[0].revenue+'%'}}/></span><small>{usd(v)} {i?'profit':'revenue'}</small></div>)}</div>)}</div></article>
- </div><p className="note">Lifetime estimates use each product’s average purchase cost and your current margin to calculate a shelf price, rounded up to the cent. Gross profit subtracts wholesale costs. Estimates assume every unit sells.</p></>
+ </div><p className="note">Lifetime estimates · Historical costs · Full sell-through</p></>
 }
 export default function Partner({plan,reorder,loading,failed,settings,profile,products,priceFor,orders,tab,setTab,caseCount,loadOrders,cart,setQty,demo=false}){
  const tickets=useTickets(demo)
@@ -136,16 +136,16 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {tab==='home'&&<QuickStart {...{profile,own,go,reorder,now,tickets,demo,loading,failed}}/>}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
- <p className="note">Assumes all purchased units sell at suggested prices. {tracked.length<rows.length?'Set missing margins to see totals.':''} · All portal orders · Delivered or completed purchases only{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
+ <p className="note">Estimated full sell-through · Delivered or completed purchases only{tracked.length<rows.length?' · Missing margins':''}{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><OrderResults orders={own} rows={rows}/><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
  <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
- <p>Set a margin from 0% to under 100%. Shelf prices round up to the nearest cent. The charts use historical purchases. Target Margins uses current catalog pricing. A product target overrides its brand, and a brand target overrides the default. Clear a field to inherit its parent setting.</p>
- <p>Margin changes do not affect wholesale prices.</p></details></article>
+ <p>Margins: 0–99.99% · Product overrides brand, then default.</p>
+ <p>Wholesale prices unchanged.</p></details></article>
  {targetGroups.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand Margins · {targetGroups.length} brands</summary>
- <p className="note">Leave blank to use the default. Product targets take priority. Changes are saved on this browser.</p>
+ <p className="note">Blank fields use the default.</p>
  <div className="pr">{targetGroups.map(({name,items})=>{
  const key=brandKey(items[0].brand)
  return <label key={key}>{name} (%)<input aria-label={name+' saved brand margin'} type="number" min="0" max="99.99" step="0.01" placeholder={prefs.margin||'Default'} value={prefs.brandMargins?.[key]??''} onChange={e=>update({...prefs,brandMargins:{...prefs.brandMargins,[key]:e.target.value}})}/></label>
@@ -154,7 +154,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  <PurchaseCharts rows={rows}/>
  <div className="pr heading"><h3>Target Margins</h3>
  <select aria-label="Filter target margins by brand" value={filterBrand} onChange={e=>setFilterBrand(e.target.value)}><option value="">All Brands</option>{targetGroups.map(({name})=><option key={name}>{name}</option>)}</select></div>
- <p className="note">One case at the current standard single-case price, assuming all units sell. Volume and account discounts are excluded.</p>
+ <p className="note">Standard single-case pricing · Full sell-through · Discounts excluded</p>
  <div className="pgrid">{targetGroups.filter(g=>!filterBrand||g.name===filterBrand).flatMap(g=>g.items).map(p=>{
  const c=caseTarget(p,priceFor(p,1),prefs)
  return <article key={p.id} className="pc caseTarget">
@@ -164,9 +164,9 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  <div className="caseFigures" aria-live="polite">{[['Shelf Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>}
  </article>})}</div>{!targetGroups.length&&<p>No active products available.</p>}</>}
  {['home','picks'].includes(tab)&&<><div className="pgrid">{picks.map(({a,match:p,kind})=><article key={p.id} className="pc"><small>{kind} · {p.brand}</small><h3>{label(p)}</h3>
- <p>{a.repeats} orders of {label(a)}. {kind==='New flavor'?'Try another flavor from the same brand.':'Test a different brand with one case.'}</p>
+ <p>{a.repeats} orders of {label(a)}</p>
  <button className="action" disabled={!!cart[p.id]} onClick={()=>{setQty(p.id,1);mention(label(p)+' added to cart.')}}>{cart[p.id]?'In cart':'Add one case'}</button></article>)}</div>
- <p role="status">{added}</p><p className="note">Based on repeat purchases. Suggestions exclude products already ordered in this history. {picks.length?'':'No qualifying suggestions yet.'}</p></>}
+ <p role="status">{added}</p>{!picks.length&&<p className="note">No qualifying suggestions yet.</p>}</>}
  </>}</section>
 }
 

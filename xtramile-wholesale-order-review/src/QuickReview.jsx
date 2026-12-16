@@ -27,7 +27,7 @@ export default function QuickReview({accounts,control,navigate,refresh}){
  <h3>{c.business_name}</h3>
  <p>{c.contact_name} · {c.email}</p>
  <p>{[c.delivery_address,c.city,c.state,c.zip_code].filter(Boolean).join(', ')}</p>
- <p>Approval opens wholesale ordering and can create or link a Square customer and send a welcome email.</p>
+ <p>Approval enables ordering and may link Square or send a welcome email.</p>
  {typeof status==='string'&&<p role="status">{status}</p>}
  <div className="tools" style={{flexWrap:'wrap'}}>
  {status?.candidates?.length?<button disabled={busy} onClick={()=>{control.openAccount(c);leave(3)}}>Review Square matches</button>:<>

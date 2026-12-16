@@ -56,7 +56,7 @@ export function QuickStart({profile,own,go,reorder,now,tickets,demo,loading,fail
  {failed&&<p>Order history unavailable. Refresh My Orders.</p>}
   <article className="pc xm-next"><h3><Truck size={20}/> Next Delivery</h3>
  {upcoming.slice(0,2).map(o=><div className="xm-scheduled" key={o.id}><strong>{deliveryLabel(o)}</strong> · #{o.id.slice(0,8)}<OrderHelp {...{o,tickets,demo,now}} editOnly/></div>)}
- {isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Next route for new orders · Subject to confirmation</small></>:<p>Ask Customer Support for the next route to your location.</p>}
+ {isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Pending confirmation</small></>:<p>No route date available.</p>}
  <p>Order by <b>{displayDate(r.cutoff)} · 6 PM ET</b></p>
  <button onClick={()=>go('orders')}>View My Orders →</button>
  </article></div>

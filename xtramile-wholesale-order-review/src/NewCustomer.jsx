@@ -46,7 +46,7 @@ export default function NewCustomer({refresh,current,busy,setBusy}){
  return <section style={{paddingBottom:18,borderBottom:'1px solid var(--edge)',marginBottom:18}}>
  <div className="row" style={{flexWrap:'wrap'}}><h3>New Customer</h3><button type="button" className="primary" aria-expanded={open} disabled={busy} onClick={()=>{toggle(!open);say('')}}>{open?'Close':'Create Customer'}</button></div>
  {open&&<form onSubmit={submit}>
- <p style={{margin:'12px 0'}}>Square will use the business name as the first name, with no last name. The contact stays in the portal. To order before password setup, enable manual orders under Create Customer Order. After approval, the customer automatically receives an email link to create a password. Verify the email before saving.</p>
+ <p style={{margin:'12px 0'}}>Square uses the business name. Approved customers receive a password setup email.</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(235px,100%),1fr))',gap:14}}>
  {fields.map(([key,label,max])=><label key={key}>{label}<input style={{width:'100%',marginTop:5}} disabled={busy} autoComplete="off" type={key==='email'?'email':key==='phone'?'tel':'text'} value={values[key]||''} maxLength={max} required={key!=='phone'} onChange={e=>set({...values,[key]:e.target.value})}/></label>)}
  </div><button style={{marginTop:16}} type="submit" disabled={busy} className="primary">{saving.current?'Saving…':'Create & Sync To Square'}</button>

@@ -45,7 +45,7 @@ function Editor({row,linked,close,saved}){
   <form onSubmit={submit}>
    <div className="sq-head"><div><small>Square customer</small><h3 id="sq-title">{name(row)}</h3></div><button className="outline" type="button" disabled={busy} onClick={cancel}>Close</button></div>
    <div className="sq-body">
-    <p>{linked?'Linked to '+linked.business_name+'. ':''}Edits update Square only. Portal sign-in, delivery settings and existing orders stay unchanged.</p>
+    <p>{linked?'Linked to '+linked.business_name+'. ':''}Edits apply to Square only.</p>
     <small>Square ID · {row.id}</small>
     <fieldset disabled={busy}>{fields.map(([k,label,type])=><label key={k}>{label}
      <input value={draft[k]} type={type||'text'} autoComplete="off" maxLength={k==='country'?2:500}

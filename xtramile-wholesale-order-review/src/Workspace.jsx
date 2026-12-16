@@ -74,7 +74,7 @@ const attentionMobileCss=`
   .desk .attention-mobile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .desk .attention-mobile-actions button{font-size:13px;padding:7px 4px;min-height:44px;white-space:normal}
   .desk .attention-mobile-actions button[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--accent2,#3478ef)}
-  .desk .attention-instructions,.desk[data-attention-view="true"]>.title p{display:none}
+  .desk[data-attention-view="true"]>.title p{display:none}
   .desk[data-attention-view="true"]>.title{margin:7px 0 9px;gap:5px}
   .desk[data-attention-view="true"]>.title h2{font-size:18px;line-height:1.15;margin:0}
   .desk[data-attention-view="true"]>.title .tools button{min-height:35px;padding:5px 7px;font-size:12px}
@@ -160,7 +160,7 @@ function CalendarFollowUps(){
  }
  return <article className="card sales-followups">
   <div className="row" style={{flexWrap:'wrap'}}><h3>Scheduled sales follow-ups</h3><button type="button" disabled={busy} onClick={refresh}>Refresh list</button></div>
-  <p>From Google Calendar, including follow-ups without a location. Update the event in Google Calendar to reschedule it. Expected orders aren’t included.</p>
+
   <p role="status">{busy?'Loading calendar follow-ups…':error?(feed?error+' Showing the last loaded list.':error):feed?'Synced '+followupSync.format(new Date(feed.syncedAt))+' · refreshes hourly.':''}</p>
   {feed&&<><h4>Upcoming · {upcoming.length}</h4>{upcoming.length?group(upcoming):<p>No scheduled sales follow-ups in the next 30 days.</p>}
    {!!earlier.length&&<details><summary>Earlier calendar entries · {earlier.length}</summary>{group(earlier)}</details>}
@@ -207,7 +207,7 @@ function Sales({model,index,setIndex,accounts}){
  {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
  {!r&&attention&&<p>No matching accounts. Try changing the filters.</p>}</article>
  return <><div className={attention?"queuegrid attention-tabs":"queuegrid"}>{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
- <p className={attention?'attention-instructions':undefined}>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
+
  {attention&&<style>{attentionMobileCss}</style>}
  <div className={attention?'salesgrid attention-queue':'salesgrid'}>{!attention&&list} {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
  {attention&&<div className="attention-mobile"><div className="attention-header">
@@ -232,7 +232,7 @@ function Sales({model,index,setIndex,accounts}){
 function ExpectedReorders({rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}){
  return <article className="card">
   <h3>Expected reorders from BI</h3>
-  <p>Non-alcoholic accounts due within five days or overdue, based on purchase history. Confirm stock with the buyer before treating an estimate as an order.</p>
+  <p className="muted">Forecasts · Not confirmed orders</p>
   <div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>search(e.target.value)}/></div>
   <MobileFold title="Reorder filters" heading="h4" className="no-desktop-heading" summary={stage==='open'&&scope==='All Categories'?null:[scope,stage==='all'?'All active statuses':({open:'Open',planned:'Next Steps',done:'Completed',removed:'Removed',inactive:'Inactive'})[stage]].join(' · ')}>
    <Filters {...{scope,limit,stage,status,rows:all[1]}}/>
@@ -279,13 +279,13 @@ function BuyerContact({buyer,account,preview,saved,store}){
  <h3>Buyer Contact</h3>
  <p>Contact name<br/><strong>{name||'Not available'}</strong></p>
  <p>Phone number<br/><strong>{phone||'Not available'}</strong></p>
- {!buyer?<p>No unique approved match. Check Accounts before contacting this buyer.</p>:<p>{preview?'Sample contact · Messaging disabled.':mobile?'Confirm this number accepts texts before opening Messages.':'Check the phone number in Accounts before texting.'}</p>}
+ {!buyer?<p>No verified buyer match.</p>:preview?<p>Sample contact · Messaging disabled.</p>:!mobile?<p>No text-capable number on file.</p>:null}
  <button className="plain" aria-expanded={open} onClick={()=>toggle(!open)}><MessageSquare size={16}/>{open?'Hide text reminder':'Create text reminder'}</button>
  {open&&<><label style={{display:'block',marginTop:12}}>Text reminder<textarea rows={6} style={{width:'100%',display:'block',margin:'8px 0',padding:10,background:'var(--paper)',border:'1px solid var(--edge)',color:'var(--ink2)',font:'inherit',lineHeight:1.5}} value={message} onChange={e=>{store(e.target.value);notify('')}}/></label>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button disabled={!message.trim()} onClick={async()=>{try{await navigator.clipboard.writeText(message);notify('Text copied.')}catch{notify('Select the text to copy it manually.')}}}>Copy text</button>
  <button disabled={preview||!mobile||!message.trim()} onClick={()=>{if(!preview&&mobile)window.location.href='sms:'+mobile+'?body='+encodeURIComponent(message)}}>Open Messages</button></div>
- <p role="status">{status||'Review before sending. Nothing is sent automatically.'}</p></>}
+ <p role="status">{status}</p></>}
  </section>
 }
 
@@ -316,7 +316,7 @@ Xtra-Mile Beverage Company`}})
  const style={display:'block',width:'100%',margin:'6px 0 14px',padding:10,border:'1px solid var(--edge)',borderRadius:8,background:'var(--paper)',color:'var(--ink2)',font:'inherit',lineHeight:1.45}
  return <div className={compact?"":"salesgrid"}>
  <article hidden={compact} className="card"><h3>Likely Reorders · {rows.length}</h3>
- <p>From Sales · Past expected dates first. Check for recent orders before reaching out.</p>
+
  <div className="searchline"><Search size={17}/><input type="search" aria-label="Search outreach" placeholder="Search account, city or brand" value={query} onChange={e=>{search(e.target.value);say('')}}/></div>
  <div className="queueitems">{visible.map(({r:a,i})=><button key={i} className="accountrow" aria-pressed={i===id} onClick={()=>{pick(i);say('')}}><span><b>{a.name}</b><small>{a.city} · {a.reason}</small></span><span>{drafts[i]?'Draft started':a.expected||'Review'}</span><ChevronRight size={16}/></button>)}</div>
  {!visible.length&&<p>{rows.length?'No matches. Try another search.':'No likely reorders in this report.'}</p>}</article>
@@ -325,14 +325,14 @@ Xtra-Mile Beverage Company`}})
  {r.brands&&<p>{r.brands}</p>}
  <BuyerContact key={id} saved={texts[id]} store={v=>storeTexts({...texts,[id]:v})} account={r.name} buyer={a} preview={false}/>
  {!draft?<button className="plain" onClick={start}><Mail size={16}/>Create reminder email</button>:<>
- <p>Review the recipient and message. Drafts clear on report refresh or reload.</p>
+ <p>Unsaved draft</p>
  <label>To<input type="email" placeholder="Enter buyer email" style={style} value={draft.to} onChange={e=>change('to',e.target.value)}/></label>
  <label>Subject<input style={style} value={draft.subject} onChange={e=>change('subject',e.target.value)}/></label>
  <label>Message<textarea rows={11} style={style} value={draft.body} onChange={e=>change('body',e.target.value)}/></label>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button disabled={!ready||false} onClick={()=>{if(ready)window.location.href='mailto:'+encodeURIComponent(draft.to.trim()).replace('%40','@')+'?subject='+encodeURIComponent(draft.subject)+'&body='+encodeURIComponent(draft.body)}}>Open email app</button>
  <button onClick={async()=>{try{await navigator.clipboard.writeText(draft.subject+'\n\n'+draft.body);say('Subject and message copied.')}catch{say('Select the text above to copy manually.')}}}>Copy reminder</button>
- </div><p role="status">{notice||'Confirm the address. You choose whether to send in your email app.'}</p></>}
+ </div><p role="status">{notice}</p></>}
  </article>}</div>
 }
 
@@ -361,7 +361,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
  <div className="card preview-tools">
- <div><strong>Partner preview</strong><p>Live catalog · Sample account and orders. Checkout is disabled. Profile and support changes stay in this tab.</p></div>
+ <div><strong>Partner preview</strong><p>Sample account · Checkout disabled · Changes aren’t saved</p></div>
  <button onClick={()=>navigate(4)}>Edit live catalog &amp; pricing</button>
  <button className="plain" onClick={()=>navigate(0)}>Back to admin</button>
  </div></section>
@@ -372,7 +372,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page])}</p></div>
  {[0,1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
- {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Select Refresh BI to try again. Orders, accounts and catalog remain available.</p></article>}
+ {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <MobileFold title="Sales charts" className="no-desktop-heading oversight"><div className="graphs"><Trends data={data}/><Mix data={data}/></div></MobileFold>

@@ -195,7 +195,7 @@ function AccountPreview({r,close}){
     </div>)}
    </div>)}
    <h4 style={{margin:'18px 0 4px'}}>New Opportunities</h4>
-   <small style={{display:'block',marginBottom:10}}>Active flavors absent from purchase history and open orders.</small>
+
    {!products&&!error&&<p>Loading catalog…</p>}
    {products&&!comparable&&<p>Itemized history unavailable to compare.</p>}
    {products&&comparable&&!missing.size&&<p>{products.length?'All active flavors are accounted for.':'No active products.'}</p>}

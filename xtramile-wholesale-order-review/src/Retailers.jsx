@@ -6,7 +6,7 @@ const clean=v=>String(v||'').toLowerCase().trim()
 function Compare({c,rows,busy,updateCustomer}){
  return <section className="xm-compare">
  <h4>Review existing Square customers</h4>
- <p>Choose the same business and location. Approval updates the selected Square profile with the application and keeps its customer ID and sales history. Other matches stay separate.</p>
+ <p>Approval updates the selected Square profile. Its customer ID and sales history stay intact.</p>
  {rows.map(r=><article key={r.id}>
  <strong>Square · {r.company||r.contact||r.email} · {r.id.slice(-6)}</strong>
  <div className="xm-diff"><b>Application</b><b>Square now</b>

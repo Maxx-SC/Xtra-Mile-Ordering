@@ -158,7 +158,7 @@ export default function Catalog({accounts}){
  }
  return <details open className="xmhistory xm-catalog" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
-  <p>Linked products sync SKU changes and the 1–5 case price to Square POS on change. Volume and account pricing stay in the portal.</p>
+  <p>SKU and 1–5 case price changes sync to Square.</p>
   <fieldset disabled={busy} className="xmedit">
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>{preview([]);showDeal('')}}>Account Pricing</button>{deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
@@ -191,7 +191,7 @@ export default function Catalog({accounts}){
     </div>}
     {review.length>0&&!busy&&<section className="xmpanel" aria-label="Review Square changes">
       <strong>Review Square changes ({review.length})</strong>
-      <p>Only the listed Square variations will change. Check each SKU and 1–5 case price before applying.</p>
+
       <ul style={{maxHeight:260,overflow:'auto',paddingLeft:20,overflowWrap:'anywhere'}}>{review.map(({product:p,data:d})=>
        <li key={p.id}><strong>{labelFor(p)}</strong> · {d.sku||'No SKU'} · {money(d.amount)} → <b>{p.sku} · {money(base(p))}</b></li>)}</ul>
       <div className="xmbar"><button className="plain" onClick={()=>run(()=>reconcile(review,'apply'))}>Apply {review.length} to Square</button>

@@ -42,7 +42,7 @@ export default function Deals({accounts,products,initial}){
    }catch(e){say(e.message+' Verify the rule list before retrying.');fail(true)}finally{lock(false)}
  }
  return <section className="deal">
- <h3>Account Pricing</h3><p>Choose a retailer, then preview a fixed price or a discount off each standard tier. Quantities combine flavors in the same brand. Over 15 cases requires a quote.</p>
+ <h3>Account Pricing</h3><p>16+ cases require a quote · Quantities combine by brand</p>
  <fieldset disabled={loading} className="xmedit"><div className="xmfields">
  <label>Retailer<select value={customer} onChange={e=>{pick(e.target.value);if(!failed)say('')}}><option value="">Select an account</option>{approved.map(c=><option key={c.id} value={c.id}>{c.business_name}</option>)}</select></label>
  <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One product</option><option value="brand">Entire brand</option></select></label>

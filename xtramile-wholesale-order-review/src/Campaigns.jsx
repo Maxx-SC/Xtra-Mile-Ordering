@@ -28,7 +28,7 @@ export function Preferences({email}){
  }catch{say('Unable to save. Check your verified account email.')}finally{lock(false)}
  }
  return <details style={{maxWidth:560,margin:'8px auto 0',letterSpacing:'normal',fontSize:14,lineHeight:1.55,color:'var(--quiet,#555)'}} onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:'nearest'})}}><summary style={{cursor:'pointer',display:'inline-block',fontSize:12,fontWeight:500,textDecoration:'underline',textUnderlineOffset:3,padding:'6px 10px'}}>Email preferences</summary>
- <p>Choose which marketing emails Xtra-Mile may send to {demo?'your sample inbox':email}. Optional. Uncheck all and save to unsubscribe. Order emails are separate.</p>
+ <p>Optional marketing for {demo?'your sample inbox':email} · Uncheck all to unsubscribe. Order emails are separate.</p>
  <fieldset disabled={busy} style={{border:0,padding:0}}>{topics.map(t=><label key={t} style={{display:'inline-flex',gap:7,margin:'0 18px 14px 0',alignItems:'center'}}><input type="checkbox" style={{width:18}} checked={chosen.includes(t)} onChange={()=>{say('');set(chosen.includes(t)?chosen.filter(x=>x!==t):[...chosen,t])}}/>{t}</label>)}<button style={{background:'var(--ink2,#111)',color:'var(--paper,white)',padding:'10px 16px',borderRadius:8}} onClick={()=>save()}>Save preferences</button><button className="plain" onClick={()=>save([])}>Unsubscribe from all</button></fieldset><p role="status">{status}</p></details>
 }
 const examples=[
@@ -56,18 +56,18 @@ export default function Campaigns(){
  }
  const valid=subject.trim()&&body.trim()&&!/[\[\]]/.test(subject+body)
  return <>{!demo&&<Onboarding/>}<div className="salesgrid"><article className="card">
- <h3>Email Campaigns</h3><p>Only retailers subscribed to the selected topic are included. Reorder contacts are separate.</p>
+ <h3>Email Campaigns</h3><p>Audience: subscribers to the selected topic.</p>
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
  <label>Campaign type<select style={field} value={topic} onChange={e=>{set(Number(e.target.value));reset()}}>{topics.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
  <button className="plain" disabled={!!(subject||body)} onClick={()=>{title(examples[topic][0]);write(examples[topic][1]);reset()}}>Use starter template</button>
  <label style={{display:'block',marginTop:14}}>Subject<input style={field} maxLength={140} value={subject} onChange={e=>{title(e.target.value);reset()}}/></label>
  <label>Message<textarea style={field} rows={8} maxLength={4000} value={body} onChange={e=>{write(e.target.value);reset()}}/></label>
- {/[\[\]]/.test(subject+body)&&<p>Replace the bracketed details before review.</p>}
+ {/[\[\]]/.test(subject+body)&&<p role="status">Placeholder text remains.</p>}
  <button className="plain" disabled={!valid} onClick={()=>run(false)}>Review audience</button>
  </fieldset><p role="status">{status}</p></article>
  <article className="card"><h3>{review?review.count+' Opted-In Recipients':'Email Preview'}</h3><p>{topics[topic]} · {demo?'Sample audience':'Individual delivery'}</p>
  <div style={{background:'var(--soft)',borderRadius:12,padding:18,overflowWrap:'anywhere'}}><strong>{subject||'Your subject line'}</strong><p style={{whiteSpace:'pre-wrap'}}>{body||'Your message will appear here.'}</p><hr/><small>Xtra-Mile Beverage Company · Promotional email<br/>{review?.address||'Business mailing address'}<br/>Unsubscribe from marketing emails</small></div>
- <p>{demo?'Preview only. Sending is disabled. Try Email updates in the retailer view to change the sample audience.':'Review the message and recipient count before sending. Audience changes require another review.'}</p>
+ <p>{demo?'Preview only · Sending disabled':'Audience changes require another review.'}</p>
  <button className="plain" disabled={busy||demo||!review?.count||!review?.enabled} onClick={()=>run(true)}>Send campaign{review?' to '+review.count:''}</button>
  {review&&!demo&&!review.enabled&&<p>Delivery is not configured.</p>}</article></div></>
 }
@@ -133,7 +133,7 @@ function Onboarding(){
  <fieldset disabled={busy} style={{padding:0,border:0,minWidth:0}}>
  {cfg&&<>
  <label style={{display:'flex',alignItems:'center',gap:10}}><input style={{width:18}} type="checkbox" checked={cfg.enabled} onChange={e=>change({enabled:e.target.checked})}/>Automatically enroll new customers</label>
- <p>New accounts receive new releases, specials and discounts unless they opt out. Welcome emails are for approved, verified customers only. Turning this off pauses the welcome queue. Saved preferences stay in place.</p>
+ <p>Welcome emails: approved, verified accounts only. Off pauses the queue. New accounts receive marketing unless opted out.</p>
  <details><summary>Welcome letter &amp; ordering tutorial</summary>
  <label>Welcome subject<input style={field} maxLength={140} value={cfg.subject} onChange={e=>change({subject:e.target.value})}/></label>
  <label>Welcome message<textarea style={field} rows={16} maxLength={4000} value={cfg.message} onChange={e=>change({message:e.target.value})}/></label>

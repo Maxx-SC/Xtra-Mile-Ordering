@@ -85,9 +85,9 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
   }catch(err){say(err.message||'Check Orders before retrying.')}finally{running.current=false;lock(false)}
  }
  return <form className="xmassist" onSubmit={submit}>
- {compact?<small>{access?.enabled?'Square-linked manual customers can order before password setup.':'Portal activation required when manual access is off.'} Confirm delivery separately in Orders.</small>:<> <h3>Create Customer Order</h3><p>Orders appear in the retailer’s order history. Creating an order does not approve delivery.</p>
+ {compact?<small>{access?.enabled?'Square-linked manual customers can order before password setup.':'Portal activation required when manual access is off.'}</small>:<> <h3>Create Customer Order</h3><p>Customer can see this order. Delivery approval is separate.</p>
  <label style={{display:'flex',alignItems:'center'}}><input style={{width:'auto'}} type="checkbox" checked={!!access?.enabled} disabled={!access||saving||busy||!!review} onChange={toggleAccess}/>Allow manual orders before portal activation</label>
- <p>Applies to all manually created customers once Square is linked. When enabled, password setup can wait until after the order and invoice draft.</p>
+ <p>Applies to all Square-linked manual customers.</p>
  </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  <fieldset disabled={busy||!!review||saving||!access}>
@@ -97,7 +97,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  <label>Requested delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
  <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
  </fieldset>
- {review&&<p><strong>{customer?.business_name} · {review.quote.requires_quote?'Manual quote required':money(review.quote.subtotal)}</strong> · Review all items above before placing the order.</p>}
+ {review&&<p><strong>{customer?.business_name} · {review.quote.requires_quote?'Manual quote required':money(review.quote.subtotal)}</strong></p>}
  {customer&&<div className="xmbar"><button className="primary" disabled={busy||!selected.length}>{busy?'Please wait…':review?'Place Customer Order':'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);say('')}}>Edit Order</button>}</div>}
  {msg&&<p role="status">{msg}</p>}</form>
 }

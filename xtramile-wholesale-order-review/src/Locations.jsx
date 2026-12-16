@@ -83,7 +83,7 @@ export function AddressBook({plan}){
  }
  return <article className="pc xm-book"><div className="pr"><h2>Delivery Locations</h2>
  {!edit&&<button className="action" disabled={!plan.loaded} onClick={()=>{open({});say('')}}>+ Add location</button>}</div>
- <p>Choose one or more locations in your cart. Changes apply to future orders.</p>
+ <p>Location changes apply to future orders.</p>
  {plan.all.map(s=><div key={s.id} className="xm-address"><div><b>{s.name}</b><br/>{line(s)}</div>
  {s.id==='primary'?<small>Primary</small>:<div><button disabled={plan.busy} onClick={()=>{open(s);say('')}}>Edit</button>
  <button disabled={plan.busy} onClick={async()=>{if(window.confirm('Remove '+s.name+' from saved locations?')&&await plan.save(s.id,null)){open(null);say('Location removed.')}}}>Remove</button></div>}</div>)}
@@ -101,7 +101,7 @@ export function Split({plan,items,busy}){
  const {stops,left,assign,qty}=plan
  return <section className="xm-split">
  {stops.length>1&&<><div className="xm-address"><h3>Split your order</h3><button disabled={busy} onClick={plan.divide}>Split evenly</button></div>
- <p>One invoice and one delivery date. Assign whole cases by flavor.</p>
+ <p>One invoice · One delivery date · Whole cases</p>
  {items.map(p=><div key={p.id} className="xm-product"><strong>{orderLabel(p)} · {countLabel(p.quantity,'case')}</strong>
  {stops.map(s=><label key={s.id}><span>{s.name}<small>{s.address}</small></span><input aria-label={orderLabel(p)+' cases for '+s.name} disabled={busy} type="number" inputMode="numeric" min="0" max={p.quantity} step="1" placeholder="0" value={qty[s.id]?.[p.id]??''} onChange={e=>{
  const v=e.target.value

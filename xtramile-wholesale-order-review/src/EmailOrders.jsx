@@ -129,7 +129,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  return <Box className="order-inbox">
  <div className="row"><h3>{section==='New'?'Incoming email':section==='Confirmed'?'Handled email':'Email requests'} · {busy||error?'…':shown.length}</h3>
  <button className="outline" disabled={busy} onClick={sync}>Refresh inbox</button></div>
- <p role="status">{error||(busy?'Checking email orders…':notice||(!shown.length?'':section==='Confirmed'?'These emails were handled separately. They are excluded from order totals.':'Review before creating an order. Already handled it? Record the outcome below.'))}</p>
+ <p role="status">{error||(busy?'Checking email orders…':notice||(!shown.length?'':section==='Confirmed'?'Handled emails · Excluded from order totals.':''))}</p>
  {shown.map((source,i)=>{
  const o=matchOrder(source.row,source.rows,customers,source.products)
  const quote=review?.key===source.key?review.quote:null
@@ -140,8 +140,8 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  <div>{o.lines.map((l,j)=><p key={j}>{String(l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>)}
  <small>{o.date?'Requested '+o.date:'No requested date'}</small><p>{o.note}</p></div>
  <div>{source.handled?<button className="outline" disabled={busy} onClick={()=>followup(source,null)}>Reopen email</button>:<>{o.issues.map(m=><p key={m}>{m}</p>)}
- {o.issues.length>0&&<small>Resolve the match in Accounts or correct the private intake record, then refresh. No invoice has been queued.</small>}
- {quote&&<><strong>{money(quote.subtotal)}</strong>{o.items.map(l=><p key={l.product_id}>{l.label} × {l.quantity_cases}</p>)}<small>Delivery approval is separate.</small></>}
+ {o.issues.length>0&&<small>No invoice queued.</small>}
+ {quote&&<><strong>{money(quote.subtotal)}</strong>{o.items.map(l=><p key={l.product_id}>{l.label} × {l.quantity_cases}</p>)}</>}
  {!o.issues.length&&<button disabled={busy} onClick={()=>act(source,o)}>{quote?'Create pending order':'Review pricing'}</button>}
  {quote&&<button disabled={busy} onClick={()=>show(null)}>Cancel</button>}
  <div className="mail-actions"><small>Record follow-up only</small>

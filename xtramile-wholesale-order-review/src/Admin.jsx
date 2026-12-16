@@ -94,7 +94,6 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <label>Through<input type="date" value={to} min={from||undefined} onChange={e=>end(e.target.value)}/></label>
     </>}
     {period!=='All dates'&&<button type="button" className="outline" onClick={clearDates}>Clear dates</button>}
-    {basis==='delivery'&&<small>Uses the confirmed date when available, otherwise the requested date.</small>}
   </div>
   const fields=<div className="xmbar order-filters">
       {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>}
@@ -120,14 +119,14 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
      })}
     </nav>
     <section className="orders-board">
-    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':'Square invoice status updates automatically while Orders is open.'} {section==='Invoiced'?'Published does not confirm the customer read or received an email.':''}</p>}
+    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':''} {section==='Invoiced'?'Published does not confirm the customer read or received an email.':''}</p>}
     {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
       <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
     {failure&&<p role="alert">{failure}</p>}
     {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
-    <p>Production order subtotals before payments and refunds. Quotes, canceled orders, test orders, internal validation and unverified environments excluded.</p>
+    <p>Production orders · Before payments and refunds</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
     <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>
     <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>

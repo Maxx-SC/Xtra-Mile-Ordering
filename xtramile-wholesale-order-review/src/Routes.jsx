@@ -142,7 +142,7 @@ export default function Routes({userId}){
  <style>{routeCss}</style>
  <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
  <div className="route-toolbar"><h3>Confirmed Deliveries</h3><button type="button" disabled={busy} onClick={load}>Refresh Routes</button></div>
- <p>Pick a date to see what’s left. Stops move to Completed when their Square draft is published.</p>
+
  <fieldset disabled={busy}>
  <div className="route-filters">
   <label>Date range<select value={range} onChange={e=>{setRange(e.target.value);say('')}}>{routeRanges.map(k=><option key={k}>{k}</option>)}</select></label>
@@ -165,7 +165,7 @@ export default function Routes({userId}){
  </fieldset>
  <p role="status">{busy?'Loading routes…':msg}</p>
  {invalid&&<p role="alert">Choose an end date on or after the start date.</p>}
- {!busy&&url&&!rows.length&&!invalid&&<p>{orders.length?'No confirmed deliveries in this date range.':'No confirmed customer deliveries. Internal tests and quotes are excluded.'}</p>}
+ {!busy&&url&&!rows.length&&!invalid&&<p>{orders.length?'No confirmed deliveries in this date range.':'No confirmed customer deliveries.'}</p>}
  {!!rows.length&&<fieldset disabled={busy}>
   <h4>{dayLabel(day)}</h4>
   <dl className="route-metrics">
@@ -186,7 +186,7 @@ export default function Routes({userId}){
     {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
     <DraftLink id={o.invoice} number={o.number}/>
     <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
-   </li>)}</ol></>:<p>{needsReview.length?'No stops are ready yet. Check Needs Review below.':'No stops left to deliver for this date.'}</p>}
+   </li>)}</ol></>:<p>{needsReview.length?'No stops ready.':'No stops left to deliver for this date.'}</p>}
   </MobileFold>
   {!busy&&<LoadList userId={userId} routeDate={day} delivered={delivered} unchecked={unchecked} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
   {selected.length>0&&<div className="route-buttons route-export">
@@ -207,7 +207,7 @@ export default function Routes({userId}){
   </details>}
  </fieldset>}
  {url&&<details className="route-sheet"><summary>Zeo Sheet tools</summary>
-  <p>Export replaces the previous stops in the private sheet. Notes include Square draft links; drivers need Square access.</p>
+  <p>Export replaces existing stops. Square access required for draft links.</p>
   <div className="route-sheet-actions"><a href={url} target="_blank" rel="noreferrer">Open Zeo Sheet ↗</a><button type="button" onClick={()=>navigator.clipboard.writeText(url).then(()=>say('Import URL copied'),()=>say('Open the sheet to copy its URL.'))}>Copy Import URL</button><button type="button" disabled={busy} onClick={()=>run('check')}>Check Sheet</button></div>
  </details>}
  </article>

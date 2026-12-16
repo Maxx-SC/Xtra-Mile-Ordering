@@ -40,7 +40,7 @@ export default function ThemePicker({preview=true,partner=false}){
  }
  return <div className="themebar"><div className="themeinside">
  {preview&&<strong>Sample data · Read only</strong>}
- <small aria-live="polite">{temporary?'This tab only':active[2]}</small>
+ {temporary&&<small role="status">This tab only</small>}
  <label className="themelabel"><Palette size={16} aria-hidden="true"/>Theme
  <select value={active[0]} onChange={e=>choose(e.target.value)}>
  {['Color','Light monochrome','Dark monochrome'].map((name,i)=><optgroup key={name} label={name}>

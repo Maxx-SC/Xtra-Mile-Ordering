@@ -54,7 +54,7 @@ function Checklist({total,scope}){
  return <>
  <div role="status" style={{fontWeight:650,paddingBlock:8}}>{loaded} of {total.cases} cases loaded · {total.cases-loaded} remaining</div>
  <progress aria-label="Cases loaded" value={loaded} max={total.cases||1} style={{width:'100%',accentColor:'#15956e'}}/>
- <small style={{display:'block',marginBottom:12}}>{saved?'Check each line when all its cases are loaded. Saved on this device for this list.':'Storage unavailable. Checkmarks last only until this view closes.'}</small>
+ <small style={{display:'block',marginBottom:12}}>{saved?'Checklist saved on this device.':'Storage unavailable. Checkmarks last only until this view closes.'}</small>
    <div style={{maxHeight:'55dvh',overflowY:'auto',overscrollBehavior:'contain'}} tabIndex={0} role="region" aria-label="Cases by brand and flavor">
    {total.brands.map(b=><section key={b.name}>
     <div style={{display:'flex',justifyContent:'space-between',gap:12,padding:'10px 8px',background:'var(--paper)',position:'sticky',top:0,borderBlock:'1px solid var(--edge)'}}>
@@ -85,8 +85,8 @@ export default function LoadList({orders,routeDate,userId,delivered=[],unchecked
     {date&&!dates.includes(date)&&<option value={date}>{date} (no matches)</option>}
     {dates.map(d=><option key={d}>{d}</option>)}
   </select></label></div>}
-  <p>{routeDate?'Selected stops for '+chosen:date?'Confirmed deliveries for '+date:'Confirmed deliveries in this view.'} Only verified, unpublished Square drafts count toward the load.</p>
-  {!!deliveredCount&&<p>{deliveredCount} delivered {routeDate?(deliveredCount===1?'stop':'stops'):(deliveredCount===1?'order':'orders')} excluded because the Square invoice was published.</p>}
+  <p>{routeDate?'Selected stops for '+chosen:date?'Confirmed deliveries for '+date:'Confirmed deliveries in this view.'} · Verified Square drafts only</p>
+  {!!deliveredCount&&<p>{deliveredCount} delivered {routeDate?(deliveredCount===1?'stop':'stops'):(deliveredCount===1?'order':'orders')} excluded · Square invoice published</p>}
   {!!uncheckedCount&&<p role="status">{uncheckedCount} {routeDate?(uncheckedCount===1?'stop needs':'stops need'):(uncheckedCount===1?'order needs':'orders need')} a Square status check before loading.</p>}
   {!!total.issues.length&&<p role="alert">Incomplete loading list. Check items or quantities on {total.issues.map(id=>'#'+id).join(', ')} before loading. Counts below are provisional.</p>}
   {!rows.length?<p>No matching orders to load.</p>:<>

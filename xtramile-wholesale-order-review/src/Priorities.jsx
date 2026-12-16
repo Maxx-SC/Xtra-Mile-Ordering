@@ -82,7 +82,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
- if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'} Saved notes and Square history are preserved.</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
+ if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'}</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
  const invalid=!choice||!text||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:text,due:stage==='planned'?due:null,version:r.saved?.changed||null})
@@ -109,7 +109,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
  {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
  {!attention&&actions}
- {!calendar&&<small>{r.scheduledToday?'Scheduled for today in Route Calendar. It also stays in Open until completed.':'Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.'}</small>}
+ {!calendar&&r.scheduledToday&&<small>Scheduled for today in Route Calendar.</small>}
  </div>
  {!calendar&&<section className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <MobileFold title="Account Actions">
