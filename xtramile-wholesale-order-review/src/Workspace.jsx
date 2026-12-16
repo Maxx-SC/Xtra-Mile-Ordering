@@ -3,6 +3,7 @@ import Notifications from './Notifications.jsx'
 import {inbox} from './notifications.js'
 import {Bell} from 'lucide-react'
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
+import {supabase} from './main.jsx'
 import {usePriorities,Filters,Action} from './Priorities.jsx'
 import Routes from './Routes.jsx'
 import {Menu,Store,Truck,ChevronDown,Check} from 'lucide-react'
@@ -68,10 +69,74 @@ const attentionMobileCss=`
   .desk .attention-queue .detail dl{grid-template-columns:repeat(2,minmax(0,1fr))}
  }
 `
+const followupDate=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
+const followupClock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})
+const followupSync=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'})
+const salesTabs=[[-1,'Sales Follow-Ups'],[1,'Expected Reorders'],[0,'Account Review'],[3,'Route Planner']]
+const salesSplitCss=`
+ .desk .sales-source-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+ .desk .sales-source-tabs button{min-height:44px;white-space:normal;padding:9px 8px}
+ .desk .sales-source-tabs button[aria-pressed="true"]{border-color:var(--accent2);color:var(--accent2);font-weight:700;background:var(--soft)}
+ .desk .sales-followups{min-width:0;overflow-wrap:anywhere}
+ .desk .sales-followups :is(a,button,summary){min-height:44px}
+ .desk .sales-followups a,.desk .sales-followups summary{display:inline-flex;align-items:center;cursor:pointer}
+ .desk .sales-followups .followup-days{margin:14px 0}
+ .desk .sales-followups .followup-day{padding:12px 0;border-top:1px solid var(--edge)}
+ .desk .sales-followups .followup-day h4{margin:0 0 8px}
+ .desk .followup-day ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ .desk .followup-day li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--edge);border-radius:8px;padding:6px 12px}
+ .desk .followup-day li small{display:block;color:var(--quiet)}
+ @media(max-width:660px){.desk .sales-source-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`
+function CalendarFollowUps(){
+ const [feed,setFeed]=useState(null),[busy,setBusy]=useState(true),[error,fail]=useState(''),[reload,refresh]=React.useReducer(n=>n+1,0)
+ React.useEffect(()=>{
+  const controller=new AbortController()
+  async function read(){
+   setBusy(true);fail('')
+   try{
+    const {data:{session}}=await supabase.auth.getSession()
+    if(!session)throw Error()
+    const result=await fetch('/api/calendar?view=sales-followups',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store',redirect:'error',signal:controller.signal})
+    if(!result.ok)throw Error()
+    const data=await result.json()
+    if(!Array.isArray(data.events)||!Number.isFinite(Date.parse(data.syncedAt)))throw Error()
+    if(!controller.signal.aborted)setFeed(data)
+   }catch{if(!controller.signal.aborted)fail('Google Calendar follow-ups couldn’t refresh.')}
+   finally{if(!controller.signal.aborted)setBusy(false)}
+  }
+  read()
+  return ()=>controller.abort()
+ },[reload])
+ const today=day(Date.now()),upcoming=[],earlier=[]
+ for(const e of feed?.events||[])(e.date<today?earlier:upcoming).push(e)
+ const group=events=>{
+  const byDate=new Map()
+  for(const e of events)byDate.set(e.date,[...(byDate.get(e.date)||[]),e])
+  return <div className="followup-days">{[...byDate].sort(([a],[b])=>a.localeCompare(b)).map(([date,items])=><section className="followup-day" key={date}>
+   <h4>{date===today?'Today · ':''}{followupDate.format(new Date(date+'T12:00:00Z'))}</h4>
+   <ul>{items.slice().sort((a,b)=>a.time==='All day'&&b.time!=='All day'?-1:b.time==='All day'&&a.time!=='All day'?1:a.time.localeCompare(b.time)).map(e=><li key={e.id}>
+    <div><strong>{e.title}</strong><small>{e.time==='All day'?e.time:followupClock.format(new Date(e.date+'T'+e.time+':00Z'))+' ET'}</small></div>
+    {e.url&&<a href={e.url} target="_blank" rel="noreferrer" aria-label={'Open '+e.title+' in Google Calendar'}>Open in Calendar ↗</a>}
+   </li>)}</ul>
+  </section>)}</div>
+ }
+ return <article className="card sales-followups">
+  <div className="row" style={{flexWrap:'wrap'}}><h3>Scheduled sales follow-ups</h3><button type="button" disabled={busy} onClick={refresh}>Refresh list</button></div>
+  <p>From Google Calendar, including follow-ups without a location. Update the event in Google Calendar to reschedule it. Expected orders aren’t included.</p>
+  <p role="status">{busy?'Loading calendar follow-ups…':error?(feed?error+' Showing the last loaded list.':error):feed?'Synced '+followupSync.format(new Date(feed.syncedAt))+' · refreshes hourly.':''}</p>
+  {feed&&<><h4>Upcoming · {upcoming.length}</h4>{upcoming.length?group(upcoming):<p>No scheduled sales follow-ups in the next 30 days.</p>}
+   {!!earlier.length&&<details><summary>Earlier calendar entries · {earlier.length}</summary>{group(earlier)}</details>}
+  </>}
+ </article>
+}
+function SalesPlanner({model,accounts}){
+ const catalog=useActiveCatalog(model.all)
+ return <><p>Build visit routes and manage saved planning notes here. Use Sales Follow-Ups for the Google Calendar list.</p><SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/></>
+}
 function Sales({model,index,setIndex,accounts}){
  const {groups,all}=model
  const catalog=useActiveCatalog(all)
- const [calendar,view]=useState(false)
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
  const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>(stage==='all'?!r.hidden:stage===r.stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
@@ -89,10 +154,9 @@ function Sales({model,index,setIndex,accounts}){
  function move(step){if(step)chooseAccount(rows[position+step])}
  function startSwipe(e){touch.current=e.touches.length===1?e.touches[0]:null}
  function endSwipe(e){const start=touch.current;touch.current=null;if(e.touches.length===0)move(attentionSwipe(start,e.changedTouches[0]))}
- const switcher=<div className="tools" style={{marginBottom:16,flexWrap:'wrap'}}><button aria-pressed={!calendar} disabled={!calendar} onClick={()=>view(false)}>Account Lists</button><button aria-pressed={calendar} disabled={calendar} onClick={()=>view(true)}>Sales Calendar</button></div>
- if(calendar)return <>{switcher}<SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/></>
- return <>{switcher}<div className="queuegrid">{queues.map((title,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
- <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Non-alcoholic accounts due within five days or past their expected date. Confirm shelf levels first.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
+ return <>{index!==1&&<div className="queuegrid">{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>}
+ {index===1&&<h3>Expected reorders from BI</h3>}
+ <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','Estimated from purchase history in Business Intelligence. These non-alcoholic accounts are due within five days or past their expected date; confirm shelf levels before treating an estimate as an order.','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
  {attention&&<style>{attentionMobileCss}</style>}
  <div className={attention?'salesgrid attention-queue':'salesgrid'}><article className="card">
  {attention&&<button type="button" className="outline attention-toggle" aria-expanded={expanded} aria-controls="attention-account-controls" onClick={()=>setExpanded(!expanded)}><span>{expanded?'Hide account list and filters':'Find or filter accounts'}</span><span>{rows.length}</span></button>}
@@ -190,7 +254,7 @@ Xtra-Mile Beverage Company`}})
 export default function Workspace({inboxOrders,openOrder,archiveControl,orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
- const [page,go]=useState(()=>new URLSearchParams(location.search).has('review')?11:new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(0)
+ const [page,go]=useState(()=>new URLSearchParams(location.search).has('review')?11:new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(-1)
  const report=useReport(),{data,state,load}=report
  const accounts=directory.filter(c=>!c.archive)
  const alerts=inbox(accounts,archiveControl.readiness,inboxOrders||[],tickets.rows)
@@ -220,17 +284,21 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </>
  return <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{[0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page]}</p></div>
- {[0,1,5,6].includes(page)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page])}</p></div>
+ {[0,1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
- {!data&&!(page===6&&campaign)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Select Refresh BI to try again. Orders, accounts and catalog remain available.</p></article>}
+ {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3><p>Select Refresh BI to try again. Orders, accounts and catalog remain available.</p></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <div className="graphs"><Trends data={data}/><Mix data={data}/></div>
- <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(0)}>Open sales <ArrowRight size={16}/></button></div>
- <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
+ <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(-1)}>Open sales <ArrowRight size={16}/></button></div>
+ <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{i===1?'Expected Reorders':label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
- {page===1&&data&&<Sales model={model} accounts={accounts} index={index} setIndex={setIndex}/>}
+ {page===1&&<>
+  <style>{salesSplitCss}</style>
+  <nav className="sales-source-tabs" aria-label="Sales sections">{salesTabs.map(([value,title])=><button type="button" key={value} aria-pressed={value===index||(value===0&&index===2)} onClick={()=>setIndex(value)}>{title}</button>)}</nav>
+  {index===-1?<CalendarFollowUps/>:data&&(index===3?<SalesPlanner {...{model,accounts}}/>:<Sales key={index===1?'reorders':'review'} {...{model,accounts,index,setIndex}}/>)}
+ </>}
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
  <div hidden={page!==6||!campaign}><Campaigns/></div>
  {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
