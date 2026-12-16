@@ -69,12 +69,14 @@ function Checklist({total,scope}){
 
  </>
 }
-export default function LoadList({orders,routeDate,userId}){
+export default function LoadList({orders,routeDate,userId,delivered=[],unchecked=[]}){
  const [date,setDate]=React.useState('')
- const dates=[...new Set(orders.map(o=>o.confirmed_delivery_date).filter(Boolean))].sort()
+ const dates=[...new Set([...orders,...delivered,...unchecked].map(o=>o.confirmed_delivery_date).filter(Boolean))].sort()
  const chosen=routeDate||date
  const rows=routeDate||!date?orders:orders.filter(o=>o.confirmed_delivery_date===date)
  const total=caseTotals(rows)
+ const excluded=list=>new Set(list.filter(o=>routeDate||!date||o.confirmed_delivery_date===date).map(o=>o.id)).size
+ const deliveredCount=excluded(delivered),uncheckedCount=excluded(unchecked)
  return <details open={!!routeDate} style={{margin:'16px 0',padding:'12px 14px',border:'1px solid var(--edge)',borderRadius:12}}>
   <summary style={{cursor:'pointer',padding:'5px 0',fontWeight:650}}>Vehicle Loading List · {total.issues.length?'Check quantities':count(total.cases)}</summary>
   {!routeDate&&<div className="xmbar"><label>Confirmed delivery date <select value={date} onChange={e=>setDate(e.target.value)}>
@@ -82,7 +84,9 @@ export default function LoadList({orders,routeDate,userId}){
     {date&&!dates.includes(date)&&<option value={date}>{date} (no matches)</option>}
     {dates.map(d=><option key={d}>{d}</option>)}
   </select></label></div>}
-  <p>{routeDate?'Selected deliveries for '+chosen:date?'Filtered orders confirmed for '+date:'All qualifying orders in this view, including past and unscheduled orders.'}</p>
+  <p>{routeDate?'Selected stops for '+chosen:date?'Confirmed deliveries for '+date:'Confirmed deliveries in this view.'} Only verified, unpublished Square drafts count toward the load.</p>
+  {!!deliveredCount&&<p>{deliveredCount} delivered {routeDate?(deliveredCount===1?'stop':'stops'):(deliveredCount===1?'order':'orders')} excluded because the Square invoice was published.</p>}
+  {!!uncheckedCount&&<p role="status">{uncheckedCount} {routeDate?(uncheckedCount===1?'stop needs':'stops need'):(uncheckedCount===1?'order needs':'orders need')} a Square status check before loading.</p>}
   {!!total.issues.length&&<p role="alert">Incomplete loading list. Check items or quantities on {total.issues.map(id=>'#'+id).join(', ')} before loading. Counts below are provisional.</p>}
   {!rows.length?<p>No matching orders to load.</p>:<>
    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',paddingBlock:10}}>
