@@ -1,3 +1,4 @@
+import './routeCalendar.css'
 import {visits,csv,filename,download} from './visitExport.js'
 import React,{useState} from 'react'
 import {day} from './insights.js'
@@ -280,7 +281,7 @@ function MonthGrid({month,today,items,events,open,locked}){
    style={{gridColumnStart:i?undefined:1+(first.getUTCDay()+6)%7}}
    aria-current={today===d?'date':undefined} aria-label={full(d)+' · '+rows.length+' scheduled. Open week'}
    title={rows.map(r=>r.name).join('\n')} onClick={()=>open(d)}>
-   <b>{i+1}</b>
+   <b className="route-calendar-date">{i+1}</b>
    {!!rows.length&&<span className="compact">{rows.length}</span>}
    {rows.slice(0,2).map((r,j)=><span key={j} className="appointment" style={{borderLeft:'3px solid '+r.color}}>{r.name}</span>)}
    {rows.length>2&&<small className="more">+{rows.length-2} more</small>}
@@ -344,8 +345,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  function entry(r){
   return <FollowUpTile key={r.item} {...{r,today,locked,selected,drag,setDrag,reset,pick}} preview={setPreview}/>
  }
- return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)}/>}<article className="card">
- <div className="row" style={{flexWrap:'wrap'}}><h3>{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</h3>
+ return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)}/>}<article className="card route-calendar">
+ <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>days.some(d=>shiftMonth(d)===month)?jump(offset):openWeek(month)}>Week</button>
  <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button>
@@ -391,7 +392,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))highlight(prev=>prev===d?'':prev)}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
  style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
- <b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small style={{display:'block'}}>Today</small>}
+ <div className="route-calendar-date route-calendar-dayhead" aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]} · {label(d)}</b>{d===today&&<small>Today</small>}</div>
  {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>

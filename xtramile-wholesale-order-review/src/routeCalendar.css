@@ -1,0 +1,20 @@
+.desk .route-calendar{
+ --route-date-tint:var(--soft,#edf5ff);
+ --route-date-current:var(--soft,#e1ebfc);
+ --route-date-tint:color-mix(in srgb,var(--accent2) 13%,var(--paper));
+ --route-date-current:color-mix(in srgb,var(--accent2) 23%,var(--paper));
+}
+.desk .route-calendar-period{margin:3px 0 0;color:var(--quiet);font-weight:650}
+.desk .route-calendar .route-calendar-date{
+ display:inline-flex;align-items:center;justify-content:center;min-width:26px;min-height:24px;
+ padding:2px 5px;border-radius:6px;background:var(--route-date-tint);color:var(--ink2)
+}
+.desk .route-calendar .month-day .route-calendar-date{align-self:flex-start}
+.desk .route-calendar .route-calendar-dayhead{
+ display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:6px 8px
+}
+.desk .route-calendar :is(.route-calendar-dayhead[aria-current="date"],.month-day[aria-current="date"] .route-calendar-date){
+ background:var(--route-date-current);box-shadow:inset 0 0 0 1px var(--accent2)
+}
+.desk .route-calendar .route-calendar-dayhead small{color:var(--ink2);font-size:11px;font-weight:600}
+@media(max-width:760px){.desk .route-calendar .month-day .route-calendar-date{align-self:center}}

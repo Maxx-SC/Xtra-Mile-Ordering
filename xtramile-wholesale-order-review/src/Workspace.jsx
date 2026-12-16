@@ -110,7 +110,7 @@ const attentionMobileCss=`
 const followupDate=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 const followupClock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})
 const followupSync=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'})
-const salesTabs=[[-1,'Sales Follow-Ups'],[1,'Expected Reorders'],[0,'Account Review'],[3,'Route Planner']]
+const salesTabs=[[-1,'Sales Follow-Ups'],[1,'Expected Reorders'],[0,'Account Review'],[3,'Route Calendar']]
 const salesSplitCss=`
  .desk .sales-source-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
  .desk .sales-source-tabs button{min-height:44px;white-space:normal;padding:9px 8px}
