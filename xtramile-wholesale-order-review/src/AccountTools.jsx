@@ -38,7 +38,7 @@ export function ChangePassword({close,activation=false}){
  {msg&&<p role="alert">{msg}</p>}<button className="primary" disabled={busy}>{activation?'Activate Account':'Save Password'}</button>
  <button className="text-link" type="button" disabled={busy} onClick={()=>close('')}>Cancel and sign out</button></form></main>
 }
-export function AssistedOrder({customers,products,refresh,money}){
+export function AssistedOrder({compact,customers,products,refresh,money}){
  const [id,pick]=useState(''),[qty,change]=useState({}),[search,find]=useState(''),[date,schedule]=useState(''),[note,write]=useState(''),[review,show]=useState(null),[msg,say]=useState(''),[busy,lock]=useState(false)
  const running=useRef(false)
  const [access,setAccess]=useState(null),[saving,save]=useState(false)
@@ -85,14 +85,15 @@ export function AssistedOrder({customers,products,refresh,money}){
   }catch(err){say(err.message||'Check Orders before retrying.')}finally{running.current=false;lock(false)}
  }
  return <form className="xmassist" onSubmit={submit}>
- <h3>Create Customer Order</h3><p>Orders appear in the retailer’s order history. Creating an order does not approve delivery.</p>
+ {compact?<small>{access?.enabled?'Square-linked manual customers can order before password setup.':'Portal activation required when manual access is off.'} Confirm delivery separately in Orders.</small>:<> <h3>Create Customer Order</h3><p>Orders appear in the retailer’s order history. Creating an order does not approve delivery.</p>
  <label style={{display:'flex',alignItems:'center'}}><input style={{width:'auto'}} type="checkbox" checked={!!access?.enabled} disabled={!access||saving||busy||!!review} onChange={toggleAccess}/>Allow manual orders before portal activation</label>
  <p>Applies to all manually created customers once Square is linked. When enabled, password setup can wait until after the order and invoice draft.</p>
+ </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  <fieldset disabled={busy||!!review||saving||!access}>
- <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{eligible.map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
- {customer&&<><label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>
- <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
+ <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{[...eligible].sort((a,b)=>String(a.business_name).localeCompare(String(b.business_name))).map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
+ {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>}
+ <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Requested delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
  <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
  </fieldset>

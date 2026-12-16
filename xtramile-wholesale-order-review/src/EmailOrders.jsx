@@ -56,7 +56,7 @@ async function load(){
  }
  return sources.filter(s=>!seen.has(s.marker)).map(s=>({...s,rows,products:catalog.data}))
 }
-export default function EmailOrders({customers,orders,money,refresh}){
+export default function EmailOrders({phone,customers,orders,money,refresh}){
  const [queue,set]=useState([]),[error,fail]=useState(''),[busy,wait]=useState(true),[review,show]=useState(null),[notice,say]=useState('')
  const lock=useRef(false),version=useRef(0)
  async function sync(){
@@ -91,8 +91,10 @@ export default function EmailOrders({customers,orders,money,refresh}){
   }catch{show(null);set([]);fail('Order status uncertain. Check Order Desk and refresh before retrying.')}
   finally{lock.current=false;wait(false)}
  }
- return <section style={{marginBottom:24}}>
- <div className="row" style={{flexWrap:'wrap'}}><h3>Pending Email Orders{!error&&!busy?' · '+queue.length:''}</h3>
+ const Box=phone?'details':'section'
+ return <Box className="order-inbox" style={{marginBottom:phone?12:24}}>
+ {phone&&<summary>Pending Email Orders · {error?'Check inbox':busy?'…':queue.length}</summary>}
+ <div className="row" style={{flexWrap:'wrap'}}>{!phone&&<h3>Pending Email Orders{!error&&!busy?' · '+queue.length:''}</h3>}
  <button className="outline" disabled={busy} onClick={sync}>Refresh inbox</button></div>
  <p role="status">{error||(busy?'Checking email orders…':notice||(!queue.length?'No pending email orders.':'Check the customer, items and existing orders before approval.'))}</p>
  {queue.map((source,i)=>{
@@ -111,5 +113,5 @@ export default function EmailOrders({customers,orders,money,refresh}){
  {quote&&<button disabled={busy} onClick={()=>show(null)}>Cancel</button>}</div>
  </article>
  })}
- </section>
+ </Box>
 }
