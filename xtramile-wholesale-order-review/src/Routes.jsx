@@ -4,10 +4,55 @@ import LoadList from './LoadList.jsx'
 import React,{useState,useEffect} from 'react'
 import {deliveryCsv,deliveryFilename,download} from './visitExport.js'
 import {supabase} from './main.jsx'
+import {dateBounds} from './orderDates.js'
+import {day as easternDay} from './insights.js'
+
+const routeRanges=['All dates','Today','Tomorrow','This week','Next week','Last week','Custom range']
+const formatDay=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
+const dayLabel=d=>formatDay.format(new Date(d+'T12:00:00Z'))
+function routeDays(orders,[from,to]){
+ if(from&&to&&from>to)return []
+ return [...new Set(orders.map(o=>o.day).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!from||d>=from)&&(!to||d<=to)))].sort()
+}
+function chooseRouteDay(days,preferred,today){
+ return days.includes(preferred)?preferred:days.find(d=>d>=today)||days.at(-1)||''
+}
+const routeCss=`
+ .desk .route-panel{min-width:0}
+ .desk .route-panel .route-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .desk .route-panel .route-toolbar h3,.desk .route-stop h4{margin:0;overflow-wrap:anywhere}
+ .desk .route-panel :is(button,select,input[type="date"]){min-height:44px;min-width:0;max-width:100%;box-sizing:border-box}
+ .desk .route-panel input[type="checkbox"]{width:20px;height:20px;flex:none}
+ .desk .route-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+ .desk .route-filters label{display:grid;gap:5px;min-width:0}
+ .desk .route-filters :is(select,input){width:100%}
+ .desk .route-buttons,.desk .route-sheet-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .desk .route-panel fieldset{border:0;padding:0;min-width:0;margin:0}
+ .desk .route-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+ .desk .route-metrics div{padding:10px;background:var(--soft);border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere}
+ .desk .route-metrics dd{font-size:18px;font-weight:700;margin:2px 0 0}
+ .desk .route-stop-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+ .desk .route-stop{border:1px solid var(--edge);border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}
+ .desk .route-stop label{display:flex;align-items:center;gap:9px;min-height:44px}
+ .desk .route-stop p{margin:5px 0}
+ .desk .route-stop .route-buttons{margin-top:6px}
+ .desk .route-sheet{border-top:1px solid var(--edge);margin-top:14px;padding-top:4px}
+ .desk .route-sheet summary{cursor:pointer;display:flex;align-items:center;min-height:44px;font-weight:700}
+ .desk .route-sheet summary::before{content:'+';margin-right:8px}
+ .desk .route-sheet[open] summary::before{content:'−'}
+ @media(max-width:600px){
+  .desk .route-filters{grid-template-columns:minmax(0,1fr)}
+  .desk .route-filters :is(input,select){font-size:16px}
+  .desk .route-export button{flex:1 1 100%}
+  .desk .route-metrics div{padding:8px}
+ }
+`
 const ready=o=>o.name&&o.address&&o.city&&o.state&&/^\d{5}(-\d{4})?$/.test(o.zip)&&o.number&&o.cases>0&&o.status==='DRAFT'&&/^inv:[A-Za-z0-9_-]+$/.test(o.invoice)
 export default function Routes({userId}){
  const [items,saveItems]=useState(new Map())
- const [orders,set]=useState([]),[url,link]=useState(''),[day,date]=useState(''),[skip,omit]=useState([]),[busy,lock]=useState(true),[msg,say]=useState('')
+ const [range,setRange]=useState('All dates'),[from,start]=useState(''),[to,end]=useState('')
+ const today=easternDay(Date.now())
+ const [orders,set]=useState([]),[url,link]=useState(''),[preferred,date]=useState(''),[skip,omit]=useState([]),[busy,lock]=useState(true),[msg,say]=useState('')
  async function load(){
   lock(true);say('')
   try{
@@ -28,19 +73,28 @@ export default function Routes({userId}){
     }
    }
    saveItems(details)
-   set(list);date(list.some(o=>o.day===day)?day:list[0]?.day||'');omit([]);link('https://docs.google.com/spreadsheets/d/'+data.sheet+'/edit')
+   set(list);const ids=new Set(list.map(o=>o.id));omit(current=>current.filter(id=>ids.has(id)));link('https://docs.google.com/spreadsheets/d/'+data.sheet+'/edit')
   }catch{set([]);link('');say('Unable to load confirmed deliveries. Refresh to retry.')}
   finally{lock(false)}
  }
  useEffect(()=>{load()},[])
- const days=[...new Set(orders.map(o=>o.day))]
- const switchDay=d=>{date(d);say('')}
+ const invalid=range==='Custom range'&&from&&to&&from>to
+ const days=routeDays(orders,dateBounds(range,today,from,to))
+ const day=chooseRouteDay(days,preferred,today),dayIndex=days.indexOf(day)
+ const switchDay=d=>{if(days.includes(d)){date(d);say('')}}
+ const reset=()=>{setRange('All dates');start('');end('');date('');say('')}
  const rows=orders.filter(o=>o.day===day),selected=rows.filter(o=>!skip.includes(o.id)&&ready(o))
+ const cases=selected.reduce((s,o)=>s+Number(o.cases),0),blocked=rows.filter(o=>!ready(o)).length
+ const countByDay=new Map();for(const o of orders)countByDay.set(o.day,(countByDay.get(o.day)||0)+1)
  function move(o,n){
-  const list=orders.slice(),i=list.indexOf(o)
-  list.splice(i,1);list.splice(i+n,0,o);set(list);say('')
+  const target=rows[rows.indexOf(o)+n]
+  if(!target||target.day!==o.day)return
+  const list=orders.slice(),i=list.indexOf(o),j=list.indexOf(target)
+  if(i<0||j<0)return
+  ;[list[i],list[j]]=[list[j],list[i]];set(list);say('')
  }
  function saveDelivery(){
+  if(!day||!selected.length||selected.length>999)return
   try{
    const file=deliveryCsv(day,selected)
    download(new Blob([file],{type:'text/csv;charset=utf-8'}),deliveryFilename(day))
@@ -48,6 +102,7 @@ export default function Routes({userId}){
   }catch(err){say(err.message)}
  }
  async function run(mode){
+  if(mode==='export'&&(!day||!selected.length||selected.length>999))return
   if(mode==='export'&&!window.confirm('Replace all previous Zeo Stops with '+selected.length+' of '+rows.length+' orders for '+day+'? Only selected stops will be included.'))return
   lock(true);say('')
   try{
@@ -58,28 +113,57 @@ export default function Routes({userId}){
   }catch{say('Unable to verify. Check the sheet before retrying.')}
   finally{lock(false)}
  }
- return <article className="card"><div className="row"><h3>Confirmed Deliveries</h3><button disabled={busy} onClick={load}>Refresh Routes</button></div>
- <p>Choose a date and arrange stops before replacing the private Zeo Stops tab. Notes include the Square draft link. Drivers need Square access.</p>
- {url&&<div className="tools" style={{flexWrap:'wrap'}}><a href={url} target="_blank" rel="noreferrer">Open Zeo Sheet ↗</a><button onClick={()=>navigator.clipboard.writeText(url).then(()=>say('Import URL copied'),()=>say('Open the sheet to copy its URL.'))}>Copy Import URL</button><button disabled={busy} onClick={()=>run('check')}>Check Sheet</button></div>}
- <p role="status">{busy?'Checking…':msg}</p>
- {!busy&&url&&!rows.length&&<p>No confirmed customer deliveries. Internal tests and quotes are excluded.</p>}
- {!!rows.length&&<fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
- <label className="xm-route-select">Delivery day
- <select value={day} onChange={e=>switchDay(e.target.value)}>
- {days.map(d=>{
-  const n=orders.filter(o=>o.day===d).length
-  const label=new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-  return <option key={d} value={d}>{label} · {n} {n===1?'stop':'stops'}</option>
- })}
- </select></label>
- <div className="tools xm-route-buttons" style={{flexWrap:'wrap'}}>{days.map(d=><button key={d} disabled={d===day} onClick={()=>switchDay(d)}>{d} · {orders.filter(o=>o.day===d).length}</button>)}</div>
- <p>{selected.length} of {rows.length} selected · {selected.reduce((s,o)=>s+Number(o.cases),0)} cases · {rows.filter(o=>!ready(o)).length} blocked</p>
- {!busy&&<LoadList userId={userId} routeDate={day} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
- {rows.map((o,i)=><div className="row" key={o.id} style={{padding:'16px 0',borderTop:'1px solid var(--edge)',flexWrap:'wrap'}}><div><label><input style={{width:'auto'}} type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(skip.includes(o.id)?skip.filter(x=>x!==o.id):[...skip,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
- <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')} · {o.cases} cases · Order #{o.id.slice(0,8)}</p>
- {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
- {ready(o)?<DraftLink id={o.invoice} number={o.number}/>:'Blocked · Check address, quantity and Square draft'}</div>
- <div className="tools"><button disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div></div>)}
- <button disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
- <button disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button></fieldset>}</article>
+ return <article className="card route-panel">
+ <style>{routeCss}</style>
+ <div className="route-toolbar"><h3>Confirmed Deliveries</h3><button type="button" disabled={busy} onClick={load}>Refresh Routes</button></div>
+ <p>Choose a delivery date, arrange its stops, then download or export that day’s route.</p>
+ <fieldset disabled={busy}>
+ <div className="route-filters">
+  <label>Date range<select value={range} onChange={e=>{setRange(e.target.value);say('')}}>{routeRanges.map(k=><option key={k}>{k}</option>)}</select></label>
+  <label>Delivery date<select value={day} disabled={!days.length} onChange={e=>switchDay(e.target.value)}>
+   {!days.length&&<option value="">No dates in this range</option>}
+   {days.map(d=>{const n=countByDay.get(d);return <option key={d} value={d}>{dayLabel(d)} · {n} {n===1?'stop':'stops'}</option>})}
+  </select></label>
+  {range==='Custom range'&&<>
+   <label>From<input type="date" value={from} onChange={e=>{start(e.target.value);say('')}}/></label>
+   <label>Through<input type="date" value={to} onChange={e=>{end(e.target.value);say('')}}/></label>
+  </>}
+ </div>
+ <div className="route-buttons">
+  {days.length>1&&<>
+   <button type="button" className="outline" disabled={dayIndex<=0} onClick={()=>switchDay(days[dayIndex-1])}>Previous date</button>
+   <button type="button" className="outline" disabled={dayIndex>=days.length-1} onClick={()=>switchDay(days[dayIndex+1])}>Next date</button>
+  </>}
+  {range!=='All dates'&&<button type="button" className="outline" onClick={reset}>Clear date filter</button>}
+ </div>
+ </fieldset>
+ <p role="status">{busy?'Loading routes…':msg}</p>
+ {invalid&&<p role="alert">Choose an end date on or after the start date.</p>}
+ {!busy&&url&&!rows.length&&!invalid&&<p>{orders.length?'No confirmed deliveries in this date range.':'No confirmed customer deliveries. Internal tests and quotes are excluded.'}</p>}
+ {!!rows.length&&<fieldset disabled={busy}>
+  <h4>{dayLabel(day)}</h4>
+  <dl className="route-metrics">
+   <div><dt>Stops selected</dt><dd>{selected.length} of {rows.length}</dd></div>
+   <div><dt>Cases to load</dt><dd>{cases}</dd></div>
+   <div><dt>Blocked stops</dt><dd>{blocked}</dd></div>
+  </dl>
+  {!busy&&<LoadList userId={userId} routeDate={day} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
+  <ol className="route-stop-list" aria-label="Delivery stops">{rows.map((o,i)=><li className="route-stop" key={o.id}>
+   <label><input type="checkbox" checked={selected.includes(o)} disabled={!ready(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
+   <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
+   <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}</p>
+   {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
+   {ready(o)?<DraftLink id={o.invoice} number={o.number}/>:'Blocked · Check address, quantity and Square draft'}
+   <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===rows.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
+  </li>)}</ol>
+  <div className="route-buttons route-export">
+   <button type="button" disabled={!selected.length||selected.length>999} onClick={saveDelivery}>Download Delivery Route CSV</button>
+   <button type="button" disabled={!selected.length||selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button>
+  </div>
+ </fieldset>}
+ {url&&<details className="route-sheet"><summary>Zeo Sheet tools</summary>
+  <p>Export replaces the previous stops in the private sheet. Notes include Square draft links; drivers need Square access.</p>
+  <div className="route-sheet-actions"><a href={url} target="_blank" rel="noreferrer">Open Zeo Sheet ↗</a><button type="button" onClick={()=>navigator.clipboard.writeText(url).then(()=>say('Import URL copied'),()=>say('Open the sheet to copy its URL.'))}>Copy Import URL</button><button type="button" disabled={busy} onClick={()=>run('check')}>Check Sheet</button></div>
+ </details>}
+ </article>
 }
