@@ -57,13 +57,49 @@ function attentionSwipe(start,end){
 }
 const attentionMobileCss=`
  .desk .attention-mobile,.desk .attention-toggle{display:none}
+ @media(min-width:801px){
+  .desk .attention-queue>.detail{grid-area:1/2}
+  .desk .attention-queue>.attention-list{grid-area:1/1}
+ }
+ .desk .attention-account-panel .attention-action-form{display:grid;gap:12px;margin-top:18px}
  @media(max-width:800px){
   .desk .attention-toggle{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:44px;padding:10px 12px}
   .desk .attention-controls:not([data-expanded="true"]){display:none}
   .desk .attention-controls[data-expanded="true"]{margin-top:12px}
-  .desk .attention-mobile{display:grid;gap:8px;margin-bottom:12px}
+  .desk .attention-mobile{display:grid;gap:5px;position:sticky;top:0;z-index:3;margin:-8px 0 7px;padding:5px 0 8px;background:var(--paper);border-bottom:1px solid var(--edge)}
+  body:has(.themebar) .desk .attention-mobile{top:46px}
+  .desk .attention-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+  .desk .attention-mobile .attention-review-buttons{grid-template-columns:repeat(2,44px);gap:4px}
+  .desk .attention-mobile .attention-review-buttons button{padding:0;display:grid;place-items:center}
+  .desk .attention-mobile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .desk .attention-mobile-actions button{font-size:13px;padding:7px 4px;min-height:44px;white-space:normal}
+  .desk .attention-mobile-actions button[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--accent2,#3478ef)}
+  .desk .attention-instructions,.desk[data-attention-view="true"]>.title p{display:none}
+  .desk[data-attention-view="true"]>.title{margin:7px 0 9px;gap:5px}
+  .desk[data-attention-view="true"]>.title h2{font-size:18px;line-height:1.15;margin:0}
+  .desk[data-attention-view="true"]>.title .tools button{min-height:35px;padding:5px 7px;font-size:12px}
+  .desk[data-attention-view="true"] .sales-source-tabs{margin-bottom:8px;gap:5px}
+  .desk[data-attention-view="true"] .sales-source-tabs button{min-height:42px;font-size:12px;padding:5px}
+  .desk .attention-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 6px}
+  .desk .attention-tabs .queue{min-height:44px;padding:5px;font-size:12px;gap:4px;line-height:1.2}
+  .desk .attention-tabs .queue svg{display:none}
+  .desk .attention-tabs .queue strong{font-size:16px}
+  .desk .attention-mobile .attention-swipe{padding:2px 0}
+  .desk .attention-queue{gap:8px}
+  .desk .attention-queue .queueitems{max-height:165px}
+  .desk .attention-account-panel .attention-action-form[data-panel]:not([data-panel="next"]),
+  .desk .attention-account-options[data-panel]:not([data-panel="account"]),
+  .desk .attention-account-options[data-panel] .mobile-fold-heading,
+  .desk .attention-account-options[data-panel] .mobile-fold-desktop{display:none}
+  .desk .attention-account-options[data-panel="account"] .mobile-fold-body{display:block;padding-top:0}
+  .desk .attention-queue .attention-account-panel .attention-action-form{gap:7px;margin-top:0}
+  .desk .attention-queue .attention-submit{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+  .desk .attention-queue .detail .attention-submit button{flex:1 1 92px;min-width:0;width:auto;min-height:44px;padding:6px 4px;font-size:13px;white-space:normal}
+  .desk .attention-queue .attention-action-form>label{margin:0}
+  .desk .attention-guidance{padding:0;margin:0}
+  .desk .attention-action-form .attention-notes .mobile-fold{margin:3px 0}
   .desk .attention-swipe{touch-action:pan-y pinch-zoom;padding:8px 0;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
-  .desk .attention-swipe h3{margin:5px 0}
+  .desk .attention-swipe h3{margin:0;font-size:17px;line-height:1.18}
   .desk .attention-hint{color:var(--quiet);font-size:13px}
   .desk .attention-review-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .desk .attention-review-buttons button{min-width:0;min-height:44px}
@@ -144,22 +180,22 @@ function Sales({model,index,setIndex,accounts}){
  const attention=index===0,position=r?rows.findIndex(a=>a.item===r.item):-1
  const [expanded,setExpanded]=useState(false)
  const touch=React.useRef(null),changed=React.useRef(null)
+ const [panel,setPanel]=useState('next')
+ const panelId=React.useId()
+ const activePanel=r?.hidden&&panel==='next'?'account':panel
  const revision=r?r.item+'|'+(r.saved?.changed||''):''
  function chooseAccount(a,collapse=false){
   if(!a||a.item===r?.item){if(collapse)setExpanded(false);return}
   if(attention&&(model.busy||model.archiveControl.busy))return
   if(attention&&changed.current===revision&&!window.confirm('Leave this account without saving your changes?'))return
-  changed.current=null;pick(a.item)
+  changed.current=null;pick(a.item);setPanel('next')
   if(collapse)setExpanded(false)
  }
  function move(step){if(step)chooseAccount(rows[position+step])}
  function startSwipe(e){touch.current=e.touches.length===1?e.touches[0]:null}
  function endSwipe(e){const start=touch.current;touch.current=null;if(e.touches.length===0)move(attentionSwipe(start,e.changedTouches[0]))}
  if(index===1)return <ExpectedReorders {...{rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}}/>
- return <><div className="queuegrid">{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
- <p>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
- {attention&&<style>{attentionMobileCss}</style>}
- <div className={attention?'salesgrid attention-queue':'salesgrid'}><article className="card">
+ const list=<article className={attention?"card attention-list":"card"}>
  {attention&&<button type="button" className="outline attention-toggle" aria-expanded={expanded} aria-controls="attention-account-controls" onClick={()=>setExpanded(!expanded)}><span>{expanded?'Hide account list and filters':'Find or filter accounts'}</span><span>{rows.length}</span></button>}
  <div id={attention?'attention-account-controls':undefined} className={attention?'attention-controls':undefined} data-expanded={attention?expanded:undefined}><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
  <Filters {...{scope,limit,stage,status,rows:all[index]}}/>
@@ -170,20 +206,28 @@ function Sales({model,index,setIndex,accounts}){
  </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:''}</span><ChevronRight size={16}/></button>)}
  {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
  {!r&&attention&&<p>No matching accounts. Try changing the filters.</p>}</article>
- {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
- {attention&&<div className="attention-mobile">
+ return <><div className={attention?"queuegrid attention-tabs":"queuegrid"}>{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
+ <p className={attention?'attention-instructions':undefined}>{['Review product fit and nurture existing accounts. Filter by category or follow-up status.','','Buyers from 7–90 days ago with a flavor or product absent from matched purchases. Suggestions can overlap with reorders.'][index]}</p>
+ {attention&&<style>{attentionMobileCss}</style>}
+ <div className={attention?'salesgrid attention-queue':'salesgrid'}>{!attention&&list} {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
+ {attention&&<div className="attention-mobile"><div className="attention-header">
   <div className="attention-swipe" onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touch.current=null}}>
    <div role="status" aria-live="polite"><small>Account {position+1} of {rows.length}</small><h3>{r.name}</h3></div>
-   {rows.length>1&&<small className="attention-hint">Swipe this card or use Previous and Next.</small>}
+
   </div>
   {rows.length>1&&<div className="attention-review-buttons" role="group" aria-label="Review accounts">
-   <button type="button" className="outline" disabled={position<=0||model.busy||model.archiveControl.busy} onClick={()=>move(-1)}>Previous</button>
-   <button type="button" className="outline" disabled={position>=rows.length-1||model.busy||model.archiveControl.busy} onClick={()=>move(1)}>Next</button>
+   <button type="button" className="outline" aria-label="Previous account" disabled={position<=0||model.busy||model.archiveControl.busy} onClick={()=>move(-1)}><ChevronRight size={18} aria-hidden="true" style={{transform:'rotate(180deg)'}}/></button>
+   <button type="button" className="outline" aria-label="Next account" disabled={position>=rows.length-1||model.busy||model.archiveControl.busy} onClick={()=>move(1)}><ChevronRight size={18} aria-hidden="true"/></button>
   </div>}
+  </div>
+  <div className="attention-mobile-actions" role="group" aria-label="Current account actions">
+   {!r.hidden&&<button type="button" className="outline" aria-controls={panelId+'-next'} aria-expanded={activePanel==='next'} onClick={()=>setPanel(p=>p==='next'?'':'next')}>Next Step</button>}
+   <button type="button" className="outline" aria-controls={panelId+'-account'} aria-expanded={activePanel==='account'} onClick={()=>setPanel(activePanel==='account'?'':'account')}>Account Actions</button>
+  </div>
  </div>}
  <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div>
- <AccountDetails {...{r,catalog,model,accounts}}/>
- </article>}</div></>
+ <AccountDetails {...{r,catalog,model,accounts}} attentionPanel={attention?activePanel:undefined} panelId={attention?panelId:undefined}/>
+ </article>}{attention&&list}</div></>
 }
 function ExpectedReorders({rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}){
  return <article className="card">
@@ -208,15 +252,21 @@ function ReorderAccount({r,catalog,model,accounts}){
  </details>
 }
 
-function AccountDetails({r,catalog,model,accounts,reorder=false}){
- return <><p>{[r.city,r.reason].filter(Boolean).join(' · ')}</p>
+function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,panelId}){
+ const attention=attentionPanel!==undefined
+ const detail=<><p>{[r.city,r.reason].filter(Boolean).join(' · ')}</p>
   <MobileFold title="Purchase timing and balances" heading="h4" className="no-desktop-heading" defaultOpen={reorder}>
    <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
   </MobileFold>
   <MobileFold title="Purchase history" heading="h4" className="no-desktop-heading">{catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}</MobileFold>
-  <aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
-  <Action key={r.item+r.saved?.changed} {...{r,model,Outreach,accounts,reorder}}/>
  </>
+ const form=<Action key={JSON.stringify([r.item,r.saved?.changed])} {...{r,model,Outreach,accounts,reorder}} mobilePanel={attentionPanel} panelId={panelId}/>
+ const suggestion=<aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
+ if(attention)return <>
+  <div className="attention-account-panel">{form}</div>
+  <MobileFold title="Account details" heading="h4" className="no-desktop-heading" defaultOpen={false}>{detail}</MobileFold>
+ </>
+ return <>{detail}{suggestion}{form}</>
 }
 
 function BuyerContact({buyer,account,preview,saved,store}){
@@ -317,7 +367,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </div></section>
  {archiveControl.renderPartner()}
  </>
- return <section className="xm desk">
+ return <section className="xm desk" data-attention-view={page===1&&index===0?true:undefined}>
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page])}</p></div>
  {[0,1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}

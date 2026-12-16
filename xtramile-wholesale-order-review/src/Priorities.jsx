@@ -65,7 +65,7 @@ const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],
  'Outcomes':['Reorder Confirmed','Left Voicemail','No Response','Awaiting Buyer Decision','Samples Delivered','Interested','Stock Sufficient','Follow Up Later','Declined','No Product Fit','Payment Received']
 }
-export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
+export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobilePanel,panelId}){
  const prior=r.saved?.note||'',first=prior.split('\n')[0]
  const known=Object.values(choices).flat().includes(first)
  const [choice,choose]=useState(known?first:prior?'Other':'')
@@ -73,24 +73,31 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
- if(r.hidden)return <div style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'} Saved notes and Square history are preserved.</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
+ const attention=mobilePanel!==undefined
+ if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'} Saved notes and Square history are preserved.</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
  const invalid=!choice||!text||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:text,due:stage==='planned'?due:null,version:r.saved?.changed||null})
- return <div style={{display:'grid',gap:12,marginTop:18}}>
- {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
- <label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
- <label>Outcome Or Next Step<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select></label>
- {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
- <label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
- {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
- <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
- <div className="tools" style={{flexWrap:'wrap'}}>
+ const actions=<div className={attention?'tools attention-submit':'tools'} style={{flexWrap:'wrap'}}>
  <button disabled={disabled||invalid||!due} onClick={()=>save('planned')}>{calendar?'Save Changes':'Confirm Next Step'}</button>
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button disabled={disabled||invalid} onClick={()=>save('done')}>Mark Complete</button>}</div>
- {!calendar&&<><small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>
- <section style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
+ const categoryField=<label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+ const notes=<label>{choice==='Other'?'Notes (Required)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
+ return <>
+ <div className="attention-action-form" id={panelId?panelId+'-next':undefined} data-panel={mobilePanel} style={attention?undefined:{display:'grid',gap:12,marginTop:18}}>
+ {attention&&<>{actions}{r.action&&<p className="attention-guidance">{r.action}</p>}</>}
+ {reorder&&!r.archived&&<><button aria-expanded={show} onClick={()=>toggle(!show)}>{show?'Close':'Prepare'} Reorder Reminder</button>{show&&<Outreach rows={[r]} accounts={accounts} compact/>}</>}
+ {!attention&&categoryField}
+ <label>Outcome Or Next Step<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select></label>
+ <label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>
+ {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
+ {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required':null}>{categoryField}{notes}</MobileFold></div>:notes}
+ {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
+ {!attention&&actions}
+ {!calendar&&<small>Confirmed steps return to Open on the follow-up date. Completion applies to this purchase cycle.</small>}
+ </div>
+ {!calendar&&<section className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <MobileFold title="Account Actions">
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove From List</button>
@@ -98,8 +105,8 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false}){
  {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
  </div>
  </MobileFold>
- </section></>}
- </div>
+ </section>}
+ </>
 }
 export function Filters({scope,limit,stage,status,rows}){
  return <div className="tools" style={{flexWrap:'wrap'}}>
