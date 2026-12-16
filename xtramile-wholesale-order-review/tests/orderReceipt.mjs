@@ -4,14 +4,14 @@ import {transformSync} from 'esbuild'
 import vm from 'node:vm'
 import * as dates from '../supabase/functions/xm-order-received/window.js'
 const code=readFileSync('supabase/functions/xm-order-received/index.ts','utf8')
-let handler,state,mail=[],verified=true,owned=true
+let handler,state,mail=[],verified=true,owned=true,quote=false
 const id='11111111-1111-4111-8111-111111111111'
 const db={
  auth:{getUser:async()=>({data:{user:{id:'buyer',email:'buyer@example.org',email_confirmed_at:verified}}})},
  from(name){
   return {
    select(){return this},eq(){return this},or(){return this},is(){return this},gte(){return this},
-   single(){return {data:({customers:{id:'c',email:'buyer@example.org'},checkout_requests:owned?{order_id:id}:null,orders:{id,created_at:'2026-12-15T23:00:00Z'},xm_order_receipts:{state}})[name]}},
+   single(){return {data:({customers:{id:'c',email:'buyer@example.org'},checkout_requests:owned?{order_id:id}:null,orders:{id,created_at:'2026-12-15T23:00:00Z',requires_quote:quote},xm_order_receipts:{state}})[name]}},
    insert(){if(state)return {error:{code:'23505'}};state='reserved';return {}},
    update(o){state=o.state;return this}
   }
@@ -32,5 +32,15 @@ await invoke();await invoke()
 assert.equal(mail.length,1)
 assert.deepEqual(mail[0].to,['buyer@example.org'])
 assert.match(mail[0].text,/Wednesday, Dec 23 or Thursday, Dec 24/)
-assert.match(mail[0].subject,/awaiting confirmation/)
+assert.equal(mail[0].subject,'Xtra-Mile: Order #11111111 received')
+assert.match(mail[0].text,/will confirm your delivery date separately/)
+assert.equal(mail[0].reply_to,'hello@xtra-milebeverage.com')
+assert.equal((mail[0].text.match(/https:\/\//g)||[]).length,1)
 assert.equal(state,'accepted')
+
+state=undefined;quote=true
+assert.equal((await invoke()).status,200)
+assert.equal(mail[1].subject,'Xtra-Mile: Quote request #11111111 received')
+assert.match(mail[1].text,/before pricing and delivery are confirmed/)
+assert.doesNotMatch(mail[1].text,/expected delivery window|Thanks for placing order/)
+console.log('Order and quote receipt branding, recipient checks, and duplicate protection passed.')

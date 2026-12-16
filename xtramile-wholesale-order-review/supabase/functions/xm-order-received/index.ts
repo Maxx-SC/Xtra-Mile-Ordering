@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.1'
-import {receiptMessage} from './window.js'
+import {orderEmail} from './window.js'
 const env=(k:string)=>Deno.env.get(k)||''
 const headers={'Access-Control-Allow-Origin':'https://xtra-mile-ordering.vercel.app','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'}
 const reply=(result:string,status=200)=>Response.json({result},{headers,status})
@@ -29,8 +29,7 @@ Deno.serve(async req=>{
    const {data}=await receipts().select('state').eq('order_id',id).single()
    return data?.state==='accepted'?reply('accepted'):reply('reserved',409)
   }
-  const text=receiptMessage(order)+'\n\nCheck My Orders for updates at https://xtra-mile-ordering.vercel.app/\n\nQuestions or changes? Reply to this email with your order number.\n\nXtra-Mile Beverage Company'
-  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[user.email],subject:'Xtra-Mile Ordering · Order #'+id.slice(0,8)+' received — awaiting confirmation',text})}).catch(()=>null)
+  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[user.email],...orderEmail(order)})}).catch(()=>null)
   await receipts().update({state:sent?.ok?'accepted':'failed'}).eq('order_id',id)
   return sent?.ok?reply('accepted'):reply('failed',502)
  }catch{return reply('unavailable',503)}

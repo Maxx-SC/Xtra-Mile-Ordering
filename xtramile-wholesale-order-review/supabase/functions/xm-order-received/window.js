@@ -14,3 +14,18 @@ export function deliveryWindow(created){
 export function receiptMessage(order){
  return 'Order #'+order.id.slice(0,8)+' received · Awaiting confirmation. '+(order.requires_quote?'We’ll review your quote before scheduling. ':'')+'Expected Charleston delivery: '+deliveryWindow(order.created_at)+'. We’ll confirm the exact day. Other areas follow their local route schedule.'
 }
+
+export function orderEmail(order){
+ const number='#'+order.id.slice(0,8)
+ const quote=order.requires_quote===true
+ return {
+  subject:quote?'Xtra-Mile: Quote request '+number+' received':'Xtra-Mile: Order '+number+' received',
+  text:[
+   'Hi there,',
+   quote?'Thanks for sending quote request '+number+' through Xtra-Mile Partner Ordering. We’ll review your request before pricing and delivery are confirmed.':'Thanks for placing order '+number+' with Xtra-Mile Beverage Company. We received it and will confirm your delivery date separately.',
+   quote?'You can check your request in My Orders: https://xtra-mile-ordering.vercel.app/':'If you’re on our Charleston route, the expected delivery window is '+deliveryWindow(order.created_at)+'. Check My Orders for updates: https://xtra-mile-ordering.vercel.app/',
+   'Need to make a change? Reply with '+number+' and we’ll help.',
+   'Thanks,\nXtra-Mile Beverage Company'
+  ].join('\n\n')
+ }
+}
