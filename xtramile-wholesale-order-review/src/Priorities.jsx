@@ -29,10 +29,11 @@ export function usePriorities(data,directory,archiveControl){
  useEffect(()=>{sync()},[])
  const today=day(Date.now())
  const all=React.useMemo(()=>{
-  const [attention,reorder,growth]=opportunities(data)
+  const [,reorder,growth]=opportunities(data)
+  const [attention,,naGrowth]=opportunities({sales:data?.attention||[]})
   const seen=new Set()
   const excluded=new Set(directory.filter(c=>c.archive?.square).map(c=>c.archive.square))
-  return [[...attention,...growth],reorder,growth].map((rows,i)=>{
+  return [[...attention,...naGrowth],reorder,growth].map((rows,i)=>{
    const list=rows.map(r=>{
     const item=JSON.stringify([i===1?'reorder':'review',r.accountKey||r.name,r.city,r.last,r.orders,r.name])
     const saved=records[item]
@@ -69,7 +70,12 @@ export function usePriorities(data,directory,archiveControl){
   if(window.confirm(prompt+' Square POS stays unchanged.'))sync({item,stage:restore?'open':'done',category:'Sales visibility',note:r.name.slice(0,200),due:null,version:records[item]?.changed||null})
  }
  const addresses=new Map((data?.visitAddresses||[]).filter(row=>Array.isArray(row)&&row[0]&&row.length<=5).map(([id,street="",city="",state="",zip=""])=>[id,[street,city,state,zip]]))
- return {addresses,all,busy,message,lastChange,sync,visibility,archiveControl,groups:all.map(rows=>rows.filter(r=>r.stage==='open'))}
+ // Calendar plans survive even when their original BI cycle is outside the NA view.
+ const visible=React.useMemo(()=>{
+  const eligible=new Set((data?.attention||[]).map(r=>r.accountKey))
+  return [all[0].filter(r=>r.na===true||(r.hidden&&eligible.has(r.accountKey))),all[1],all[2]]
+ },[all,data])
+ return {addresses,all,visible,attentionReady:Array.isArray(data?.attention),busy,message,lastChange,sync,visibility,archiveControl,groups:visible.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],

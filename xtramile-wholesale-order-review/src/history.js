@@ -1,3 +1,4 @@
+import {attentionSales} from './attention.js'
 import {buildSales} from './opportunities.js'
 export const ranges=["Dashboard!A3:A3","'Period Performance'!A1:K","'Brand Performance'!A1:J","'Account Performance'!A1:AG","'SKU Performance'!A1:P"]
 function cents(value){
@@ -32,10 +33,11 @@ export function historyReport([stamp,...tables]){
     const ids=new Set((sales||[]).map(r=>r.accountKey))
     report.visitAddresses=tables[8].map(([id],i)=>[id,...(tables[9][i]||[])]).filter(([id])=>id&&ids.has(id))
   }
-  return {...report,...(tables[7]?{caseRows:caseHistory(tables[6],tables[3],tables[7])}:{}),...(sales?{sales}:{}),...followUps(tables[4],tables[5])}
+  const attention=attentionSales(sales,tables[6],tables[3],tables[5],tables[10],cents)
+  return {...report,attention,...(tables[7]?{caseRows:caseHistory(tables[6],tables[3],tables[7])}:{}),...(sales?{sales}:{}),...followUps(tables[4],tables[5])}
 }
 
-export const followUpRanges=["'Reorder Opportunities'!A1:Z","'Invoice Aging'!A1:M","'Item Sales'!A1:I","'SKU Costs'!A1:F","Customers!A1:A","Customers!G1:J"]
+export const followUpRanges=["'Reorder Opportunities'!A1:Z","'Invoice Aging'!A1:M","'Item Sales'!A1:N","'SKU Costs'!A1:F","Customers!A1:A","Customers!G1:J","Invoices!A1:F"]
 export function followUps(reorder,aging){
  if(!reorder||!aging)return {}
  if(reorder[0][3]!=='Company'||reorder[0][21]!=='Top Historical Brands'||reorder[0][18]!=='Estimated Next Order Value'||aging[0][10]!=='Outstanding Balance'||aging[0][11]!=='Days Past Due')throw Error('Check workbook columns')
