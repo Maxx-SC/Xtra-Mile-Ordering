@@ -172,10 +172,13 @@ function SalesPlanner({model,accounts}){
  return <SalesWeek {...{model,accounts,Outreach}} keys={catalog.keys}/>
 }
 function Sales({model,index,setIndex,accounts}){
- const {groups,all}=model
+ const {groups,visible:all}=model
  const catalog=useActiveCatalog(all)
  const [q,search]=useState(''),[id,pick]=useState(''),[scope,limit]=useState('All Categories'),[stage,status]=useState('open')
- const rows=all[index].map(r=>activeDetails(r,catalog.keys)).filter(r=>matchesSalesStage(r,stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const rows=all[index].map(r=>{
+  const details=activeDetails(r,catalog.keys)
+  return index===0?{...details,caseRows:r.caseRows,brands:r.brands}:details
+ }).filter(r=>matchesSalesStage(r,stage)&&(scope==='All Categories'||scope===r.category)&&[r.name,r.city,r.brands,r.offer,r.reason,r.saved?.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
  const r=rows.find(a=>a.item===id)||rows[0]
  const attention=index===0,position=r?rows.findIndex(a=>a.item===r.item):-1
  const [expanded,setExpanded]=useState(false)
@@ -205,7 +208,7 @@ function Sales({model,index,setIndex,accounts}){
  <button type="button" disabled={model.busy||model.archiveControl.busy} style={{background:'#126344',color:'#fff',border:'1px solid #126344',borderRadius:9,padding:'12px 16px',fontWeight:700,minHeight:44,cursor:'pointer'}} onClick={()=>model.visibility(a,'inactive',true)}>Reactivate Sales</button>
  </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:''}</span><ChevronRight size={16}/></button>)}
  {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
- {!r&&attention&&<p>No matching accounts. Try changing the filters.</p>}</article>
+ {!r&&attention&&<p>{model.attentionReady?'No matching NA accounts.':'NA sales data unavailable. Refresh BI to try again.'}</p>}</article>
  return <><div className={attention?"queuegrid attention-tabs":"queuegrid"}>{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
 
  {attention&&<style>{attentionMobileCss}</style>}
@@ -255,10 +258,10 @@ function ReorderAccount({r,catalog,model,accounts}){
 function AccountDetails({r,catalog,model,accounts,reorder=false,attentionPanel,panelId,onDateEdit}){
  const attention=attentionPanel!==undefined
  const detail=<><p>{[r.city,r.reason].filter(Boolean).join(' · ')}</p>
-  <MobileFold title="Purchase timing and balances" heading="h4" className="no-desktop-heading" defaultOpen={reorder}>
+  <MobileFold title={attention?"NA purchase timing and balances":"Purchase timing and balances"} heading="h4" className="no-desktop-heading" defaultOpen={reorder}>
    <dl>{[['Last purchase',r.last],['Typical interval',r.interval?r.interval+' days':null],['Expected reorder',r.expected],['Estimated order',money(r.estimate,true)],['Past Due',money(r.overdue,true)]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl>
   </MobileFold>
-  <MobileFold title="Purchase history" heading="h4" className="no-desktop-heading">{catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r}/>}</MobileFold>
+  <MobileFold title="Purchase history" heading="h4" className="no-desktop-heading">{catalog.status?<p role="status">{catalog.status}</p>:<PurchaseHistory r={r} attention={attention}/>}</MobileFold>
  </>
  const form=<Action key={JSON.stringify([r.item,r.saved?.changed])} {...{r,model,Outreach,accounts,reorder}} mobilePanel={attentionPanel} panelId={panelId} onDateEdit={onDateEdit}/>
  const suggestion=<aside><b>Next Step</b><p>{r.action}</p>{reorder&&r.offer&&<p>Optional sample · {r.offer}</p>}</aside>
@@ -400,15 +403,15 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </section>
 }
 
-function PurchaseHistory({r}){
+function PurchaseHistory({r,attention}){
  const rows=r.caseRows
- if(!rows?.length)return <><h3>Purchase History</h3><p>{rows?'No purchases of active products.':'No itemized case data available.'}</p></>
+ if(!rows?.length)return <><h3>Purchase History</h3><p>{rows?(attention?'No NA purchases.':'No purchases of active products.'):'No itemized case data available.'}</p></>
  const sum=k=>rows.reduce((total,x)=>total+x[k],0)
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
  const count=sum('cases'),pending=sum('open'),unclear=rows.filter(x=>x.unknown)
  return <section style={{margin:'18px 0'}}>
  <h3>Purchase History</h3>
- <div className="row" style={{margin:'14px 0'}}><b>Lifetime Cases · Active Products</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
+ <div className="row" style={{margin:'14px 0'}}><b>{attention?'Lifetime Cases · NA Products':'Lifetime Cases · Active Products'}</b><strong style={{fontSize:24}}>{count||!unclear.length?fmt(count):'—'}</strong></div>
  <small>Completed orders · {unclear.length?'Partial count · ':''}By flavor</small>
  <div className="flavor-list" style={{maxHeight:310,overflowY:'auto',marginTop:8}}>
  <table aria-label="Cases by brand and flavor" style={{width:'100%',borderCollapse:'collapse',fontSize:13,textAlign:'right'}}>

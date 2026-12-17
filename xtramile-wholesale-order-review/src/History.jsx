@@ -1,3 +1,4 @@
+import {attentionCases} from './attention.js'
 import MobileFold from './MobileFold.jsx'
 import FollowUps,{ReportTable} from './FollowUps.jsx'
 import React,{useState} from 'react'
@@ -31,6 +32,7 @@ export function useReport(){
          indexed.get(row.account).push(row)
        }
        for(const r of result.sales)r.caseRows=indexed.get(r.accountKey)||[]
+       for(const r of result.attention||[])r.caseRows=attentionCases(indexed.get(r.accountKey))
      }
      set(result);status(file?'Local snapshot':'Google Sheets')
    }catch{set(null);status(file?'Invalid snapshot':'Could not refresh. Check admin access and the server connection.')}
