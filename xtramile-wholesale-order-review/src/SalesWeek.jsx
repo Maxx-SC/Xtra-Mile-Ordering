@@ -1,3 +1,4 @@
+import RouteEvent,{DateButton} from './RouteEvent.jsx'
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import './routeCalendar.css'
 import {visits,csv,filename,download} from './visitExport.js'
@@ -275,7 +276,7 @@ function shiftMonth(date,n=0){
  d.setUTCMonth(d.getUTCMonth()+n)
  return d.toISOString().slice(0,10)
 }
-function MonthGrid({month,today,items,events,open,locked}){
+function MonthGrid({month,today,items,events,open,locked,addEvent}){
  const first=new Date(month+'T12:00:00Z')
  const count=(Date.parse(shiftMonth(month,1))-Date.parse(month))/86400000
  const schedule=new Map()
@@ -302,15 +303,15 @@ function MonthGrid({month,today,items,events,open,locked}){
  {Array.from({length:count},(_,i)=>{
   const d=month.slice(0,8)+String(i+1).padStart(2,'0')
   const rows=schedule.get(d)||[]
-  return <button key={d} type="button" className="month-day" disabled={locked}
+  return <DateButton key={d} add={()=>addEvent(d)} className="month-day" disabled={locked}
    style={{gridColumnStart:i?undefined:1+(first.getUTCDay()+6)%7}}
-   aria-current={today===d?'date':undefined} aria-label={full(d)+' · '+rows.length+' scheduled. Open week'}
-   title={rows.map(r=>r.name).join('\n')} onClick={()=>open(d)}>
+   aria-current={today===d?'date':undefined} aria-label={full(d)+' · '+rows.length+' scheduled. Open week or hold to add event'}
+   title={rows.map(r=>r.name).join('\n')} open={()=>open(d)}>
    <b className="route-calendar-date">{i+1}</b>
    {!!rows.length&&<span className="compact">{rows.length}</span>}
    {rows.slice(0,2).map((r,j)=><span key={j} className="appointment" style={{borderLeft:'3px solid '+r.color}}>{r.name}</span>)}
    {rows.length>2&&<small className="more">+{rows.length-2} more</small>}
-  </button>
+  </DateButton>
  })}
  </div>
 }
@@ -342,7 +343,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [editing,edit]=useState(false)
  const panel=React.useRef(null)
  React.useEffect(()=>{if(selected)panel.current?.scrollIntoView({block:'center',behavior:'smooth'})},[selected])
- const locked=model.busy||moving||editing
+ const [adding,addEvent]=useState('')
+ const locked=model.busy||moving||editing||!!adding
  async function update(change){
   if(!await model.sync(change))return false
   edit(false);pick('')
@@ -367,7 +369,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   saving(true)
   try{await update(change)}finally{saving(false)}
  }
- const today=day(Date.now()),days=week(today,offset),items=plans(model.all)
+ const today=day(Date.now()),days=week(today,offset),items=plans([...model.all,model.routeEvents||[]])
  const visibleDays=mobileWeek?[...week(today,offset-1),...days,...week(today,offset+1)]:days
  const late=items.filter(r=>r.saved.due<today&&r.saved.due<visibleDays[0])
  const current=items.filter(r=>visibleDays.includes(r.saved.due))
@@ -425,8 +427,10 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
  <button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
+ {adding&&<RouteEvent date={adding} model={model} accounts={accounts} close={()=>addEvent('')} saved={d=>{addEvent('');openWeek(d)}}/>}
+ <p className="route-add-hint">Hold a date to add an event.</p>
  {calendar.status&&<p role="status">{calendar.status}</p>}
- {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} open={openWeek}/>:<>
+ {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} open={openWeek} addEvent={addEvent}/>:<>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
@@ -468,7 +472,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))highlight(prev=>prev===d?'':prev)}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
  style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
- <div className="route-calendar-date route-calendar-dayhead" aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]} · {label(d)}</b>{d===today&&<small>Today</small>}</div>
+ <DateButton className="route-calendar-date route-calendar-dayhead" disabled={locked}
+ add={()=>addEvent(d)} aria-label={'Add event for '+full(d)} aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]} · {label(d)}</b>{d===today&&<small>Today</small>}<span aria-hidden="true">+</span></DateButton>
  {!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
