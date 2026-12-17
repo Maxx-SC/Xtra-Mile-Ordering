@@ -3,7 +3,7 @@ import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
-import {tiers,productFields,priceRows,ready} from './catalog.js'
+import {tiers,tiersFor,productFields,priceRows,ready} from './catalog.js'
 const empty={sku:'',brand:'',product_name:'',flavor:'',description:'',units_per_case:24,active:false}
 export default function Catalog({accounts}){
  const [deal,showDeal]=useState(null)
@@ -114,7 +114,7 @@ export default function Catalog({accounts}){
  }
  async function save(){
    const fields={...productFields(form),image_url:form.image_url||null}
-   const rows=priceRows(form.id,prices)
+   const rows=priceRows(form.id,prices,fields)
    const amount=Math.round(rows[0].price_per_case*100)
    const linked=form.square_product_id&&form.square_variation_id
    const changed=form.id&&base(form)!==amount
@@ -158,7 +158,7 @@ export default function Catalog({accounts}){
  }
  return <details open className="xmhistory xm-catalog" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
-  <p>SKU and 1–5 case price changes sync to Square.</p>
+  <p>SKU and base case price changes sync to Square.</p>
   <fieldset disabled={busy} className="xmedit">
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>{preview([]);showDeal('')}}>Account Pricing</button>{deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
@@ -166,7 +166,7 @@ export default function Catalog({accounts}){
     <h3>{form.id?'Edit Product':'New Deactivated Product'}</h3>
     <Photo key={form.id||"add"} {...{form,edit,lock}}/>
     <div className="xmfields">{Object.entries({sku:'SKU',brand:'Brand',product_name:'Product',flavor:'Flavor',units_per_case:'Units per case',description:'Description'}).map(([k,label])=><label key={k}>{label}<input readOnly={Boolean(form.id&&k==='sku')} value={form[k]??''} onChange={e=>edit({...form,[k]:e.target.value})}/></label>)}
-    {tiers.map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
+    {tiersFor(form).map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
     <div className="xmbar"><button onClick={()=>run(save)}>Save product &amp; prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
    </div>}
    {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
@@ -230,7 +230,7 @@ export default function Catalog({accounts}){
       </div>
       <div><b className="xm-sku-state" data-state={r?.state}>{r?.state||(linked(p)?'Linked':'Unlinked')}</b>{r&&<small>{r.state==='Review'?'':'POS · '}{r.detail}</small>}</div>
       <Stock stock={stock} id={p.id}/>
-      <div className="xm-sku-cost">{tiers.map(([lo,hi],i)=>{
+      <div className="xm-sku-cost">{tiersFor(p).map(([lo,hi],i)=>{
         const t=p.pricing_tiers.find(t=>t.tier_number===i+1)
         return <div key={lo}><small>{lo}–{hi}</small>{t?money(Math.round(t.price_per_case*100)):'—'}</div>
       })}</div>

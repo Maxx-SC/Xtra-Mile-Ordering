@@ -1,3 +1,4 @@
+import {tiersFor,groupFor,caseTier,limitFor} from './catalog.js'
 import Retailers from './Retailers.jsx'
 import {AddressBook,Split,Manifest,useLocations} from './Locations.jsx'
 import {rebuild,receiptMessage,deliveryWindow} from './partnerFlow.js'
@@ -287,16 +288,17 @@ export default function App(){
  const shown=products.filter(p=>(brand==='All brands'||p.brand===brand)&&`${p.brand} ${p.product_name} ${p.flavor||''} ${p.sku}`.toLowerCase().includes(search.toLowerCase()));
  const selected=products.filter(p=>cart[p.id]>0).map(p=>({...p,quantity:cart[p.id]}));
  const plan=useLocations(admin?sample:profile,admin,selected)
- const brandTotals=Object.fromEntries([...new Set(selected.map(p=>p.brand))].map(b=>[b,selected.filter(p=>p.brand===b).reduce((s,p)=>s+p.quantity,0)]));
- const quote=Object.values(brandTotals).some(n=>n>15);
- const tierFor=p=>brandTotals[p.brand]<=5?1:brandTotals[p.brand]<=10?2:brandTotals[p.brand]<=15?3:null;
+ const brandTotals=Object.fromEntries([...new Set(selected.map(groupFor))].map(b=>[b,selected.filter(p=>groupFor(p)===b).reduce((s,p)=>s+p.quantity,0)]));
+ const quote=selected.some(p=>brandTotals[groupFor(p)]>limitFor(p));
+ const tierFor=p=>caseTier(p,brandTotals[groupFor(p)]);
  const standard=(p,tier)=>prices.find(t=>t.product_id===p.id&&t.tier_number===tier)?.price_per_case;
- const priceFor=(p,tier,n=[0,1,6,11][tier])=>admin?standard(p,tier):accountRates?.[p.id]?.[n-1]
- const currentPrice=p=>priceFor(p,tierFor(p),brandTotals[p.brand])
+ const priceFor=(p,tier,n=tiersFor(p)[tier-1]?.[0])=>admin?standard(p,tier):accountRates?.[p.id]?.[n-1]
+ const currentPrice=p=>priceFor(p,tierFor(p),brandTotals[groupFor(p)])
  const priceBand=(p,t)=>{
   if(admin)return standard(p,t)==null?'—':money(standard(p,t))
-  const a=accountRates?.[p.id]?.slice((t-1)*5,t*5)
-  if(!a||a.some(v=>v==null))return '—'
+  const [loCase,hiCase]=tiersFor(p)[t-1]
+  const a=accountRates?.[p.id]?.slice(loCase-1,hiCase)
+  if(!a||a.length!==hiCase-loCase+1||a.some(v=>v==null))return '—'
   const lo=Math.min(...a),hi=Math.max(...a)
   return money(lo)+(lo===hi?'':'–'+money(hi))
  }
@@ -323,7 +325,7 @@ export default function App(){
  const lineTotal=p=>quote?'Pending quote':currentPrice(p)!=null?money(p.quantity*Number(currentPrice(p))):'Unavailable';
  const changes=source?[...source.flags]:[]
  if(source){
-  if(quote)changes.push('Over 15 cases of one brand. Your order requires a custom quote.')
+  if(quote)changes.push('Your order requires a custom quote at 31+ cases of 12-packs or 16+ other cases per brand.')
   if(['new','pending','scheduled','confirmed'].includes(source.order.order_status))changes.push('The original order is still open. Submitting creates another order. To change the first one, use My Orders.')
   for(const p of selected){
    const old=source.order.order_items.find(l=>l.product_id===p.id)
@@ -338,7 +340,7 @@ export default function App(){
  async function checkout(){if(admin||checkoutLock.current||!selected.length)return;setError('');setNotice('');if(reviewNeeded||plan.invalid||plan.busy)return;if(!quote&&!complete){setError('One or more products are missing pricing.');return}checkoutLock.current=true;setBusy(true);try{
  const fresh=await rates(profile.id)
  if(selected.some(p=>!fresh[p.id]))throw Error('An item is no longer available. Remove it or refresh the catalog.')
- if(!quote&&selected.some(p=>fresh[p.id][brandTotals[p.brand]-1]!==currentPrice(p))){
+ if(!quote&&selected.some(p=>fresh[p.id][brandTotals[groupFor(p)]-1]!==currentPrice(p))){
   accept(null);throw Error('Pricing has changed. Review the updated cart before submitting again.')
  }
  const payload={p_items:selected.map(p=>({product_id:p.id,quantity_cases:p.quantity})).sort((a,b)=>a.product_id.localeCompare(b.product_id)),p_requested_delivery_date:null,p_customer_notes:notes||null,...(plan.active?{p_stops:plan.stops}:{})};const fingerprint=JSON.stringify([session.user.id,payload]);const storageKey='xm-checkout:'+session.user.id;let previous=requestRef.current;try{previous=previous||JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}if(previous&&previous.fingerprint!==fingerprint)throw Error('An earlier submission has an uncertain outcome. Check My orders and restore the original cart and notes before retrying.');if(!previous){previous={fingerprint,id:crypto.randomUUID()};requestRef.current=previous;try{sessionStorage.setItem(storageKey,JSON.stringify(previous))}catch{}}const {data,error:e}=await supabase.rpc(plan.active?'xm_checkout_stops':'place_wholesale_order',{...payload,p_checkout_request_id:previous.id});if(e)throw e;if(!data?.order_id)throw Error('Order response missing ID. Retry the same order.');requestRef.current=null;try{sessionStorage.removeItem(storageKey)}catch{}plan.reset();setSource(null);accept(null);setCart({});setNotes('');const receipt=receiptMessage({id:data.order_id,created_at:new Date(),requires_quote:data.requires_quote})
@@ -351,7 +353,7 @@ export default function App(){
  const setQty=(id,n)=>setCart(old=>({...old,[id]:Math.max(0,Math.min(999,Number(n)||0))}));
  function quantityBreaks(){
   return <div aria-live="polite">{Object.entries(brandTotals).map(([b,n])=>{
-   const items=selected.filter(p=>p.brand===b)
+   const items=selected.filter(p=>groupFor(p)===b)
    const tier=tierFor(items[0])
    function rates(t){
     const amounts=items.map(p=>t===tier?currentPrice(p):priceFor(p,t))
@@ -361,12 +363,12 @@ export default function App(){
    const current=rates(tier),base=rates(1),next=tier<3&&tier?rates(tier+1):null
    const range=a=>money(a[0])+(a.length>1?'–'+money(a[a.length-1]):'')
    return <div key={b} style={{background:'var(--soft)',color:'var(--ink2)',borderRadius:10,padding:'9px 12px',marginBottom:8,fontSize:13,lineHeight:1.55}}>
-    <strong>{b} · {countLabel(n,'case')}</strong>
+    <strong>{items[0].brand} · {countLabel(n,'case')}</strong>
     <div>{quote?'Pending quote':!current?'Price unavailable':<>
      {tier>1&&base&&range(base)!==range(current)&&<><s>{range(base)}</s> → </>}
      <b>{range(current)}/case</b>
-     {next&&range(next)!==range(current)&&<div>At {tier===1?6:11} cases · {range(next)}/case</div>}
-     {tier===3&&<div>16+ cases · Custom quote</div>}
+     {next&&range(next)!==range(current)&&<div>At {tiersFor(items[0])[tier][0]} cases · {range(next)}/case</div>}
+     {tier===3&&<div>{limitFor(items[0])+1}+ cases · Custom quote</div>}
     </>}</div>
    </div>
   })}</div>
@@ -387,7 +389,7 @@ export default function App(){
    const group=shown.filter(p=>p.brand===b)
    return <section key={b} style={{marginBottom:30}}>
    {brand==='All brands'&&<h3 style={{display:'flex',alignItems:'center',gap:14,margin:'0 0 14px',fontSize:19}}>{b}<span style={{flex:1,borderTop:'1px solid var(--edge)'}}/><small className="muted" style={{fontSize:12}}>{countLabel(group.length,'product')}</small></h3>}
-   <div className="product-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))'}}>{group.map(p=><article className="product" key={p.id}><div className="product-image"><CanLabel product={p} alt={orderLabel(p)}/></div><div className="product-info"><div className="eyebrow">{p.brand}</div><h3>{p.product_name}</h3><p className="muted">{p.flavor||' '} {p.strength_mg!=null?`· ${p.strength_mg} mg`:''}</p><p className="muted small">{p.units_per_case} units/case · {p.sku}</p>{p.description?.trim() && <details open className="tasting-note"><summary>Description</summary><p>{p.description}</p></details>}<div className="price-row">{[1,2,3].map(t=><div key={t}><small>{["1–5 cases","6–10 cases","11–15 cases"][t-1]}</small><strong>{priceBand(p,t)}</strong></div>)}</div><div className="quantity"><span>Cases</span><button aria-label="Remove case" onClick={()=>setQty(p.id,(cart[p.id]||0)-1)}>−</button><strong>{cart[p.id]||0}</strong><button aria-label="Add case" onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}>+</button></div></div></article>)}</div></section>
+   <div className="product-grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,250px),1fr))'}}>{group.map(p=><article className="product" key={p.id}><div className="product-image"><CanLabel product={p} alt={orderLabel(p)}/></div><div className="product-info"><div className="eyebrow">{p.brand}</div><h3>{p.product_name}</h3><p className="muted">{p.flavor||' '} {p.strength_mg!=null?`· ${p.strength_mg} mg`:''}</p><p className="muted small">{p.units_per_case} units/case · {p.sku}</p>{p.description?.trim() && <details open className="tasting-note"><summary>Description</summary><p>{p.description}</p></details>}<div className="price-row">{[1,2,3].map(t=><div key={t}><small>{tiersFor(p)[t-1].join('–')+' cases'}</small><strong>{priceBand(p,t)}</strong></div>)}</div><div className="quantity"><span>Cases</span><button aria-label="Remove case" onClick={()=>setQty(p.id,(cart[p.id]||0)-1)}>−</button><strong>{cart[p.id]||0}</strong><button aria-label="Add case" onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}>+</button></div></div></article>)}</div></section>
   })}
   {!shown.length&&<p>No beverages match this search.</p>}
   </div><aside className="panel live-summary" style={{maxHeight:'calc(100dvh - 90px)',overflowY:'auto'}}><h3>Your Order</h3><p className="muted">{countLabel(caseCount,'case')} · {countLabel(selected.length,'product')}</p>{quantityBreaks()}{selected.length===0?<p className="muted">Add beverages to start your order.</p>:<div className="mini-lines">{selected.map(p=><div className="mini-line" key={p.id}><div><strong>{orderLabel(p)}</strong><small>{p.brand} · {countLabel(p.quantity,'case')} × {linePrice(p)}</small></div><strong>{lineTotal(p)}</strong></div>)}</div>}<div className="summary-total" aria-live="polite"><span>Estimated subtotal</span><strong>{estimate}</strong></div><button className="primary" disabled={!caseCount} onClick={()=>{setTab('cart');window.scrollTo(0,0)}}>Review order →</button></aside></div>{caseCount>0&&<div className="sticky-cart"><div><small>{countLabel(caseCount,'case')} selected</small><strong aria-live="polite">{estimate}</strong></div><button className="primary" onClick={()=>{setTab('cart');window.scrollTo(0,0)}}>Review order →</button></div>}</>:tab==='cart'?<><div className="section-head"><h2>Review Your Order</h2></div>

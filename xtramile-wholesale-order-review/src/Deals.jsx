@@ -1,3 +1,4 @@
+import {limitFor} from './catalog.js'
 import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
 import {terms,priceInCents,affectedPrices,sameScope} from './deals.js'
@@ -19,6 +20,7 @@ export default function Deals({accounts,products,initial}){
  useEffect(()=>{if(!demo)read().catch(e=>{say(e.message);fail(true)}).finally(()=>lock(false))},[])
  const account=approved.find(c=>c.id===customer)
  const product=available.find(p=>p.id===sku)
+ useEffect(()=>{lower(1);upper(limitFor(product))},[sku,product?.units_per_case])
  const rules=all.filter(active).filter(r=>r.customer_id===customer)
  let rule,warning=''
  try{rule=terms({customer:account?.id,product,scope,type,value,min,max})}catch(e){warning=e.message}
@@ -42,7 +44,7 @@ export default function Deals({accounts,products,initial}){
    }catch(e){say(e.message+' Verify the rule list before retrying.');fail(true)}finally{lock(false)}
  }
  return <section className="deal">
- <h3>Account Pricing</h3><p>16+ cases require a quote · Quantities combine by brand</p>
+ <h3>Account Pricing</h3><p>12-packs require a quote at 31+ cases. Other packs at 16+. Quantities combine by brand within each pricing schedule.</p>
  <fieldset disabled={loading} className="xmedit"><div className="xmfields">
  <label>Retailer<select value={customer} onChange={e=>{pick(e.target.value);if(!failed)say('')}}><option value="">Select an account</option>{approved.map(c=><option key={c.id} value={c.id}>{c.business_name}</option>)}</select></label>
  <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One product</option><option value="brand">Entire brand</option></select></label>
