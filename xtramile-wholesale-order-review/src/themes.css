@@ -33,11 +33,11 @@ html[data-theme]:not([data-theme=original]) .desk .queue.q2{--accent:var(--good)
 html[data-theme]:not([data-theme=original]) .desk .queue:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--accent)}
 html[data-theme]:not([data-theme=original]) .desk .detail aside{background:color-mix(in srgb,var(--good) 10%,var(--paper));color:var(--good)}
 html[data-theme]:not([data-theme=original]) .desk .detail aside p{color:var(--ink2)}
-html[data-theme=grove] .desk .metric:first-child,html[data-theme=coast] .desk .metric:first-child{background:var(--bar);color:white}
-html[data-theme=grove] .desk .metric:first-child :is(span,small),html[data-theme=coast] .desk .metric:first-child :is(span,small){color:#ffffffdc}
-html[data-theme=grove] .desk .metric:first-child strong{color:var(--pop)}
-html[data-theme=midnight] .desk .metric:first-child{background:linear-gradient(130deg,#36295c,#242138);border-color:#59478e}
-html[data-theme=midnight] .desk .metric:first-child strong{color:#d7c6ff}
+html[data-theme=grove] .desk .metrics .metric:first-child,html[data-theme=coast] .desk .metrics .metric:first-child{background:var(--bar);color:white}
+html[data-theme=grove] .desk .metrics .metric:first-child :is(span,small),html[data-theme=coast] .desk .metrics .metric:first-child :is(span,small){color:#ffffffdc}
+html[data-theme=grove] .desk .metrics .metric:first-child strong{color:var(--pop)}
+html[data-theme=midnight] .desk .metrics .metric:first-child{background:linear-gradient(130deg,#36295c,#242138);border-color:#59478e}
+html[data-theme=midnight] .desk .metrics .metric:first-child strong{color:#d7c6ff}
 html:is([data-theme=midnight],[data-theme=graphite],[data-theme=onyx]) .desk :is(.record p,.stats span,.stats strong,.xmtable td,label,.stack strong){color:var(--ink2)}
 html:is([data-theme=midnight],[data-theme=graphite],[data-theme=onyx]) :is(.product,.catalog-layout aside,.panel,.cart,.cart-table,.order-summary,.sticky-cart,.filters input,.filters select,.record,textarea,input,select){background:var(--paper);border-color:var(--edge);color:var(--ink2)}
 html:is([data-theme=midnight],[data-theme=graphite],[data-theme=onyx]) :is(.muted,.eyebrow,footer,.tabs button,.hero p,.hero em){color:var(--quiet)}
@@ -56,8 +56,7 @@ html:is([data-theme=graphite],[data-theme=onyx]){
 }
 html[data-theme=onyx]{--page:#000;--bar:#000;--paper:#101010;--edge:#333;--soft:#272727;--corner:6px;--headfont:Sora,Arial,sans-serif}
 html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) :is(.desk .metric,.desk nav,header){filter:grayscale(1)}
-html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) .desk .metric:first-child{background:var(--ink2);color:var(--paper)}
-html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) .desk .metric:first-child *{color:var(--paper)}
+html:is([data-theme=paper],[data-theme=mist],[data-theme=onyx],[data-theme=graphite]) .desk .metrics .metric:first-child{background:var(--soft);color:var(--ink2)}
 
 .themebar{position:sticky;top:0;z-index:6;height:46px;box-sizing:border-box}
 html[data-theme] .desk nav{top:46px}
