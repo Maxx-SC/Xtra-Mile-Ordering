@@ -30,7 +30,15 @@
 @media(max-width:800px){
  .desk .route-calendar-week-scroll{
   max-height:clamp(245px,57dvh,540px);overflow-y:auto;overflow-x:hidden;
-  scrollbar-width:thin;scroll-padding-top:4px;box-sizing:border-box
+  scrollbar-width:thin;scroll-padding-top:52px;box-sizing:border-box;isolation:isolate
+ }
+ /* Each header stays in view until its own day scrolls out. */
+ .desk .route-calendar-week-scroll [data-route-day]>.route-calendar-dayhead{
+  position:sticky;top:0;z-index:2
+ }
+ /* Let the calendar scroll the whole day, not a second list inside it. */
+ .desk .route-calendar-week-scroll [data-route-day]>.week-stops{
+  max-height:none;overflow:visible;overscroll-behavior:auto
  }
  .desk .route-calendar-week-scroll:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
 }
