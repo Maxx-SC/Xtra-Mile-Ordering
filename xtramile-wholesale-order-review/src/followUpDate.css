@@ -16,3 +16,30 @@
  .desk .follow-up-date-native[data-calendar-open="false"]{display:none}
  .desk .follow-up-date-clear{display:inline-block}
 }
+
+.desk .review-slider{display:none}
+@media(max-width:800px){
+ .desk .follow-up-date[data-mobile-quick="false"] .follow-up-quick,.desk .follow-up-date[data-mobile-quick="false"] .follow-up-date-clear{display:none}
+ .desk .follow-up-date[data-mobile-quick="false"] .follow-up-date-native{display:flex}
+}
+@media(min-width:801px){
+ .desk .attention-queue .detail,.desk .attention-account-panel,.desk .attention-action-form{min-width:0}
+ .desk .attention-account-panel .attention-action-form{grid-template-columns:minmax(0,1fr)}
+ .desk .review-slider{display:grid;gap:8px;margin:0 0 6px;grid-template-columns:minmax(0,1fr)}
+ .desk .review-week-nav{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;text-align:center;font-size:13px}
+ .desk .review-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+ .desk .review-slider button.outline{display:grid;place-content:center;gap:3px;min-width:0;min-height:34px;margin:0;padding:0;border-radius:9px;line-height:1.15;color:inherit;border:1px solid var(--edge)}
+ .desk .review-days button.outline{min-height:54px}
+ .desk .review-days small{color:inherit;font-size:10px}
+ .desk .review-days b{font-size:15px}
+ .desk .review-slider button[aria-current="date"]{border-color:var(--accent2)}
+ .desk .review-slider button:not(:disabled):hover{background:var(--attention-control-fill,var(--soft))}
+ .desk .review-slider .review-days button[aria-pressed="true"]{color:var(--paper);background:var(--accent2);border-color:var(--accent2)}
+ .desk .review-slider button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+ .desk .review-slider button.review-today{justify-self:start;background:transparent;border:none;font-weight:700;color:var(--accent2);font-size:13px;padding:3px 0}
+ .desk .review-slider~.follow-up-date-native input{min-width:0;max-width:100%}
+}
+@media(min-width:801px) and (prefers-reduced-motion:no-preference){
+ .desk .review-days{animation:review-week-in .16s ease-out}
+ @keyframes review-week-in{from{opacity:.4;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}
+}
