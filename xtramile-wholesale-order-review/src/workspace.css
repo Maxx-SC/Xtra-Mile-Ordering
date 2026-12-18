@@ -296,3 +296,6 @@ html[data-theme] .desk .sales-followups .followup-day .mobile-fold-toggle :is(sm
 .desk .deal .tier-choice input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--accent2);margin:0}
 .desk .deal .tier-choice small{display:block;margin-top:4px;font-weight:400;color:var(--muted);line-height:1.45}
 .desk .deal fieldset{scroll-margin-top:100px}
+.desk .deal .fixed-tiers label{padding:12px;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:12px;font-weight:650}
+.desk .deal .fixed-tiers input{font-size:16px;min-height:44px;min-width:0;margin:8px 0}
+.desk .deal .fixed-tiers small{display:block;color:var(--muted);font-weight:400}

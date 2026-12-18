@@ -1,4 +1,4 @@
-import {limitFor} from './catalog.js'
+import {limitFor,tiersFor} from './catalog.js'
 export function terms({customer,product,scope,type,value,min,max,allTiers=false}){
  const v=Number(value),a=allTiers?1:Number(min),b=allTiers?null:Number(max)
  if(!customer||!product?.id||!product.brand||!['product','brand'].includes(scope))throw Error('Choose an approved account and product or brand.')
@@ -43,4 +43,23 @@ export function planTierChange(rule,rules){
     Number(r.discount_percent)===Number(rule.discount_percent)&&
     Number(r.price_per_case)===Number(rule.price_per_case))return {extend:r}
  return {conflict:true}
+}
+
+
+export function fixedTierRules({customer,product,scope,values,products}){
+ if(!customer||!product)throw Error('Choose an approved account and product or brand.')
+ if(scope==='brand'&&products.some(p=>p.active&&p.brand===product.brand&&limitFor(p)!==limitFor(product)))
+   throw Error('This brand has different case ranges. Choose one product to price its tiers.')
+ const rules=[]
+ for(const [i,[min,max]] of tiersFor(product).entries()){
+   const value=String(values[i]??'').trim()
+   if(!value)continue
+   rules.push(terms({customer,product,scope,type:'fixed_price',value,min,max}))
+ }
+ if(!rules.length)throw Error('Enter a case price for at least one tier.')
+ return rules
+}
+
+export function tierConflict(proposals,existing){
+ return proposals.find(rule=>existing.some(r=>sameScope(rule,r)))
 }
