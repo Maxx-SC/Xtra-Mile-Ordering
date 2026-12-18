@@ -132,7 +132,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
    <small>{tab!=='home'&&company&&company+' · '}Partner portal</small>
    <h1>{{home:company?company+' Business Overview':'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1>
   </div>
-  {tab!=='home'&&<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
+  {tab==='home'?<button className="partner-shop" type="button" onClick={()=>go('catalog')}><ShoppingBag size={20} aria-hidden="true"/>Shop Beverages <ArrowUpRight size={17} aria-hidden="true"/></button>:<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
  {tab==='home'&&<QuickStart {...{profile,own,go,reorder,now,tickets,demo,loading,failed}}/>}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>

@@ -1,5 +1,5 @@
 import React,{useState,useRef} from 'react'
-import {RotateCcw,Truck,ChartNoAxesCombined,ShoppingBag} from 'lucide-react'
+import {RotateCcw,Truck,ChartNoAxesCombined,ChevronDown} from 'lucide-react'
 import {route,displayDate,deliveryLabel,canEdit,lastOrder,squareLink,isLocal} from './partnerFlow.js'
 import {supabase} from './main.jsx'
 import './partnerActions.css'
@@ -52,14 +52,18 @@ export function QuickStart({profile,own,go,reorder,now,tickets,demo,loading,fail
  const n=last?.order_items.reduce((s,l)=>s+Number(l.quantity_cases),0)
  return <>
  <div className="xm-quick">
- {last&&<div className="xm-reorder"><button className="action" disabled={loading} onClick={()=>reorder(last)}><RotateCcw size={16}/>{loading?'Checking prices…':'Reorder Last Order'}</button><span>{n} {n===1?'case':'cases'} · #{last.id.slice(0,8)}</span></div>}
  {failed&&<p>Order history unavailable. Refresh My Orders.</p>}
   <article className="pc xm-next"><h3><Truck size={20}/> Next Delivery</h3>
  {upcoming.slice(0,2).map(o=><div className="xm-scheduled" key={o.id}><strong>{deliveryLabel(o)}</strong> · #{o.id.slice(0,8)}<OrderHelp {...{o,tickets,demo,now}} editOnly/></div>)}
  {isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Pending confirmation</small></>:<p>No route date available.</p>}
  <p>Order by <b>{displayDate(r.cutoff)} · 6 PM ET</b></p>
  <button onClick={()=>go('orders')}>View My Orders →</button>
- </article></div>
- <div className="pr xm-shortcuts"><button onClick={()=>go('catalog')}><ShoppingBag size={17}/>Shop Beverages</button><button onClick={()=>go('money')}><ChartNoAxesCombined size={17}/>Sales &amp; Margins ↗</button></div>
+ </article>
+ {last&&<details className="xm-reorder">
+  <summary><RotateCcw size={16} aria-hidden="true"/><strong>Reorder Last Order</strong><span className="xm-reorder-count">{n} {n===1?'case':'cases'}</span><ChevronDown className="xm-reorder-chevron" size={17} aria-hidden="true"/></summary>
+  <div className="xm-reorder-body"><small>Order #{last.id.slice(0,8)}</small><button type="button" className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking prices…':'Review & Reorder'}</button></div>
+ </details>}
+ </div>
+ <div className="pr xm-shortcuts"><button onClick={()=>go('money')}><ChartNoAxesCombined size={17}/>Sales &amp; Margins ↗</button></div>
  </>
 }
