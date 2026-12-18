@@ -14,6 +14,14 @@ body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:
 .partner .action{padding:12px 17px;border-radius:9px}
 .partner .pk,.partner .pgrid,.partner .pinputs{display:grid;gap:15px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .partner .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+.partner .latest-order{font-family:var(--headfont);color:var(--ink2)}
+.partner .latest-order h3,.partner .latest-order .pc>.pr>strong{font-weight:700;color:var(--ink2)}
+.partner .latest-order :is(button,.xm-bill a,.tag){font-family:inherit;font-weight:700}
+.partner .latest-order :is(button:not(.action),.xm-bill a,.tag){color:var(--accent2)}
+.partner .latest-order .order-meta,.partner .latest-order .note,.partner .latest-order>p{font-size:13px;font-weight:600;color:var(--quiet)}
+.partner .latest-order .order-product{font-weight:600;line-height:1.65;color:var(--ink2)}
+.partner .latest-order .order-delivery{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink2)}
+.partner .latest-order .order-delivery svg{flex:none;color:var(--accent2)}
 .partner .pc{border-radius:var(--corner,15px);border:1px solid var(--edge);padding:21px;background:var(--paper);overflow-wrap:anywhere}
 .partner .pk strong{display:block;font:800 clamp(21px,3vw,32px) var(--headfont);margin-top:9px;letter-spacing:-.04em}
 .partner small,.partner .note,.partner label{font-size:12px;font-weight:600}

@@ -45,6 +45,16 @@
 .partner .shop-actions .xm-reorder{width:100%;font-size:13px}
 .partner .shop-actions .xm-reorder summary{box-sizing:border-box;padding:5px 11px}
 .partner .heading:has(.shop-actions)>div:first-child{flex:1 1 320px}
+@media(min-width:761px){
+ .partner .heading:has(.shop-actions){display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+ .partner .shop-actions{width:100%;gap:12px}
+ .partner .heading .shop-actions button.partner-shop{
+  width:100%;min-height:60px;border-radius:var(--corner,13px);
+  background:var(--ink2);border-color:var(--ink2);color:var(--paper);
+ }
+ .partner .heading .shop-actions button.partner-shop:hover{background:var(--accent2);border-color:var(--accent2)}
+ .partner .shop-actions .xm-reorder{width:min(100%,330px)}
+}
 .partner .xm-quick .pc.xm-next{padding:9px 14px 12px;display:grid;gap:3px;grid-template-columns:1fr auto;align-items:center}
 .partner .xm-next-head{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1}
 .partner .xm-quick .xm-next h3,.partner .xm-quick .xm-next p{margin:0;font-size:13px}

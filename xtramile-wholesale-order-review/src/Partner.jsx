@@ -108,9 +108,9 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
  function order(o){return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status}</b></div>
- <p>Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
- {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
- <p><Truck size={16}/> {deliveryLabel(o)}</p>
+ <p className="order-meta">Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
+ {(o.order_items||[]).map((l,i)=><div className="order-product" key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
+ <p className="order-delivery"><Truck size={16}/> {deliveryLabel(o)}</p>
  <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/>{tab==='orders'&&<OrderResults o={o} rows={rows}/>}<OrderHelp {...{o,tickets,demo,now}}/></article>}
  return <section className="partner">
  <PartnerMenu {...{links,tab,go,demo}}/>
@@ -128,7 +128,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Estimated full sell-through · Delivered or completed purchases only{tracked.length<rows.length?' · Missing margins':''}{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
- {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
+ {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div className="latest-order"><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="order-folds">{own.map(o=><details key={o.id}>
   <summary><strong>Order #{o.id.slice(0,8)}</strong><ChevronDown size={18} aria-hidden="true"/></summary>
