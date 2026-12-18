@@ -125,6 +125,8 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
  .desk .tools{width:100%}
  .desk .tools :is(button,label){display:flex;align-items:center;flex:1 1 auto;text-align:center;padding:9px 12px}
  .desk :is(select,input:not([type=checkbox],[type=radio]),textarea){font-size:16px;max-width:100%;min-width:0}
+ /* Notes inherit their font inline; keep the iPhone focus size at least 16px. */
+ .desk .attention-notes textarea{font-size:max(16px,1em)!important}
  .desk .queue small{white-space:normal;overflow:visible}
  .desk .week-days{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
  .desk :is(.queueitems,.xmtable,.week-stops,.stack:has(>.record),.flavor-list){
