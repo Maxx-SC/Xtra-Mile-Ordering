@@ -20,3 +20,18 @@
 @container(max-width:340px){
  .desk .xm-catalog .xmedit>.xmbar{grid-template-columns:1fr}
 }
+
+/* Keep mobile catalog searches at the normal viewport scale in iOS Safari. */
+@media (max-width:850px), (hover:none) and (pointer:coarse){
+ .desk .xm-catalog{width:100%;min-width:0;max-width:100%}
+ .desk .xm-catalog .xmedit{width:100%;min-width:0;max-width:100%;min-inline-size:0}
+ .desk .xm-catalog .xmedit>.xmbar>:is(input,select),.desk .xm-catalog .xm-sku-line select{font-size:16px}
+ .desk .xm-catalog .xm-sku-list{
+  width:100%;min-width:0;max-width:100%;
+  overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior-x:none;touch-action:pan-y pinch-zoom
+ }
+ .desk .xm-catalog .xm-sku-line,.desk .xm-catalog .xm-sku-line>*,.desk .xm-catalog .xm-sku-name>div{
+  min-width:0;max-width:100%;overflow-wrap:anywhere
+ }
+}
