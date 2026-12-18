@@ -1,6 +1,6 @@
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
-import React,{useState,useEffect} from 'react'
+import React,{useState,useEffect,useRef} from 'react'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
 import {opportunities} from './opportunities.js'
@@ -99,6 +99,17 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const known=Object.values(choices).flat().includes(first)||(sharedControls&&standardNextSteps.includes(first))
  const [choice,choose]=useState(known?first:prior?'Other':'')
  const [show,toggle]=useState(false),[category,pick]=useState(r.category),[note,write]=useState(known?prior.slice(first.length).trim():prior),[due,date]=useState(r.saved?.due||'')
+ const notesTouched=useRef(false)
+ const recommendation=String(r.action||'').trim()
+ function useRecommendation(){
+  if(!recommendation||note.trim())return
+  notesTouched.current=true
+  write(recommendation.slice(0,1200))
+  choose(current=>current||'Other')
+ }
+ function openNotes(){
+  if(!notesTouched.current)useRecommendation()
+ }
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
@@ -121,7 +132,8 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {r.saved?.stage==='done'&&<button disabled={disabled} onClick={()=>save('open')}>Reopen</button>}
  {r.stage!=='done'&&<button type="button" disabled={disabled} onClick={complete}>Mark Complete</button>}</div>
  const categoryField=<label>Category<select style={{width:'100%'}} value={category} onChange={e=>pick(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
- const notes=<label>{choice==='Other'?'Notes (Required to schedule)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>write(e.target.value)} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
+ const notes=<label>{choice==='Other'?'Notes (Required to schedule)':'Notes (Optional)'}<textarea style={{width:'100%',display:'block',padding:10,font:'inherit',color:'inherit',background:'transparent',border:'1px solid var(--edge)',borderRadius:8}} rows={3} maxLength={1200} value={note} onChange={e=>{notesTouched.current=true;write(e.target.value)}} placeholder="Buyer feedback, sample request or follow-up plan"/></label>
+ const samples=r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>
  return <>
  <div className="attention-action-form" id={panelId?panelId+'-next':undefined} data-panel={mobilePanel} style={attention?undefined:{display:'grid',gap:12,marginTop:18}}>
  {attention&&<>
@@ -132,18 +144,19 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {!attention&&categoryField}
  <label>Outcome Or Next Step{sharedControls
   ?<select style={{width:'100%'}} value={standardNextSteps.includes(choice)?choice:''} onChange={e=>choose(e.target.value)}>
-    <option value="" disabled>{choice&&choice!=='Other'&&!standardNextSteps.includes(choice)?'Saved: '+choice:choice==='Other'?'Saved: custom note':'Select a next step'}</option>
+    <option value="" disabled>{choice&&choice!=='Other'&&!standardNextSteps.includes(choice)?'Saved: '+choice:choice==='Other'?(prior?'Saved: custom note':'Custom note'):'Select a next step'}</option>
     {standardNextSteps.map(v=><option key={v}>{v}</option>)}
    </select>
   :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
  {sharedControls?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
- {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" summary={note?'Notes entered':choice==='Other'?'Notes required to schedule':null}>
-  {r.action&&<div className="attention-guidance"><strong>Recommended Next Step</strong><div>{r.action}</div></div>}
+ {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" onOpen={openNotes} summary={note?'Notes entered':choice==='Other'?'Notes required to schedule':null}>
+  {recommendation&&<div className="attention-guidance"><strong>Recommended Next Step</strong><div>{recommendation}</div>{!note.trim()&&<button type="button" className="outline" onClick={useRecommendation}>Use Recommendation</button>}</div>}
   {notes}
   {categoryField}
+  {samples}
  </MobileFold></div>:notes}
- {r.recommendation&&<div style={{borderLeft:'3px solid #4285df',padding:'6px 12px',display:'grid',gap:5}}><small>Suggested Samples</small>{r.recommendation.split(' | ').map(line=><div key={line}>{line}</div>)}</div>}
+ {!attention&&samples}
  {!attention&&actions}
  {!attention&&!calendar&&r.scheduledToday&&<small>Scheduled for today in Route Calendar.</small>}
  </div>
