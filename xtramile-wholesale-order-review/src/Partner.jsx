@@ -1,5 +1,5 @@
 import {Destinations,Manifest} from './Locations.jsx'
-import {QuickStart,OrderHelp,Invoice} from './PartnerActions.jsx'
+import {ReorderLast,QuickStart,OrderHelp,Invoice} from './PartnerActions.jsx'
 import {deliveryLabel} from './partnerFlow.js'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
@@ -10,16 +10,10 @@ const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',curr
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const label=p=>[p.product_name,p.flavor].filter(Boolean).join(' · ')
 const date=v=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Pending'
-function OrderResults({orders,rows}){
- const [all,showAll]=useState(false)
+function OrderResults({o,rows}){
+ if(o.requires_quote||!/^(completed|delivered|fulfilled)$/i.test(o.order_status))return null
  const byProduct=new Map(rows.map(p=>[p.id,p]))
- const eligible=orders.filter(o=>!o.requires_quote&&/^(completed|delivered|fulfilled)$/i.test(o.order_status))
  const fields={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,125px),1fr))',gap:12,marginTop:10}
- return <article className="pc" style={{margin:'18px 0'}}>
-  <div className="pr"><h3>Revenue &amp; Profit by Order</h3><span className="tag">{eligible.length} orders</span></div>
-  <p className="note">Estimated retail sales · Full sell-through</p>
-  {!eligible.length&&<p>Completed purchases will appear here.</p>}
-  {(all?eligible:eligible.slice(0,5)).map(o=>{
    const lines=(o.order_items||[]).map(l=>{
     const p=byProduct.get(l.product_id)||l.products
     const units=Number(l.quantity_cases)*Number(p?.units_per_case)
@@ -32,19 +26,16 @@ function OrderResults({orders,rows}){
    const cost=complete?lines.reduce((s,l)=>s+l.cost,0):null
    const revenue=complete&&lines.every(l=>l.revenue!=null)?lines.reduce((s,l)=>s+l.revenue,0):null
    const profit=revenue==null?null:revenue-cost
-   return <details key={o.id} style={{borderTop:'1px solid var(--edge)',padding:'14px 0'}}>
-    <summary style={{cursor:'pointer'}}><strong>#{o.id.slice(0,8)}</strong> · {date(o.created_at)}
+   return <section className="order-estimates">
+    <h3>Revenue &amp; Profit</h3><small>Estimated at full sell-through</small>
      <div style={fields}>{[['Wholesale cost',usd(cost)],['Est. revenue',usd(revenue)],['Est. gross profit',usd(profit)],['Gross margin',pct(revenue?profit/revenue:null)]].map(([title,v])=><div key={title}><small>{title}</small><br/><strong style={{fontSize:17}}>{v}</strong></div>)}</div>
      {revenue==null&&<span className="note">{complete?'Set missing margins to see estimates.':'Incomplete cost or pack details.'}</span>}
-    </summary>
+
     {lines.map((l,i)=><div key={i} className="pr" style={{marginTop:12,overflowWrap:'anywhere'}}>
      <span>{[l.p?.brand,label(l.p||{})].filter(Boolean).join(' · ')||'Unavailable product'}{l.valid?' · '+l.units+' units':''}</span>
      <span>Revenue {usd(l.revenue)} · Profit {usd(l.revenue==null?null:l.revenue-l.cost)}</span>
     </div>)}
-   </details>
-  })}
-  {eligible.length>5&&<button aria-expanded={all} onClick={()=>showAll(!all)}>{all?'Show latest five':'Show all '+eligible.length+' orders'}</button>}
- </article>
+   </section>
 }
 function purchasePeriods(months,period){
  if(period===1)return months
@@ -116,11 +107,11 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
- function order(o){return <article key={o.id} className="pc"><div className="pr"><strong>#{o.id.slice(0,8)}</strong><b className="tag">{o.order_status}</b></div>
+ function order(o){return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status}</b></div>
  <p>Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
  {(o.order_items||[]).map((l,i)=><div key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
  <p><Truck size={16}/> {deliveryLabel(o)}</p>
- <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/><OrderHelp {...{o,tickets,demo,now}}/></article>}
+ <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/>{tab==='orders'&&<OrderResults o={o} rows={rows}/>}<OrderHelp {...{o,tickets,demo,now}}/></article>}
  return <section className="partner">
  <PartnerMenu {...{links,tab,go,demo}}/>
  {['catalog','cart'].includes(tab)&&<Destinations plan={plan} settings={()=>go('settings')}/>}
@@ -132,14 +123,17 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
    <small>{tab!=='home'&&company&&company+' · '}Partner portal</small>
    <h1>{{home:company?company+' Business Overview':'Business Overview',money:'Sales & Margins',orders:'My Orders',picks:'Recommended For You'}[tab]}</h1>
   </div>
-  {tab==='home'?<button className="partner-shop" type="button" onClick={()=>go('catalog')}><ShoppingBag size={20} aria-hidden="true"/>Shop Beverages <ArrowUpRight size={17} aria-hidden="true"/></button>:<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
- {tab==='home'&&<QuickStart {...{profile,own,go,reorder,now,tickets,demo,loading,failed}}/>}
+  {tab==='home'?<div className="shop-actions"><button className="partner-shop" type="button" onClick={()=>go('catalog')}><ShoppingBag size={20} aria-hidden="true"/>Shop Beverages <ArrowUpRight size={17} aria-hidden="true"/></button><ReorderLast {...{own,reorder,loading}}/></div>:<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
+ {tab==='home'&&<QuickStart {...{profile,own,go,now,tickets,demo,failed}}/>}
  {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
  {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Estimated full sell-through · Delivered or completed purchases only{tracked.length<rows.length?' · Missing margins':''}{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
- {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><OrderResults orders={own} rows={rows}/><div className="pgrid">{own.map(order)}</div>{!own.length&&<p>No orders yet.</p>}</>}
+ {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="order-folds">{own.map(o=><details key={o.id}>
+  <summary><strong>Order #{o.id.slice(0,8)}</strong><ChevronDown size={18} aria-hidden="true"/></summary>
+  {order(o)}
+ </details>)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
  <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
  <p>Margins: 0–99.99% · Product overrides brand, then default.</p>

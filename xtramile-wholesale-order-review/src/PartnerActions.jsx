@@ -46,23 +46,41 @@ export function Invoice({o}){
  {url&&<a href={url} target="_blank" rel="noopener noreferrer">View balance in Square ↗</a>}</div>
 }
 
-export function QuickStart({profile,own,go,reorder,now,tickets,demo,loading,failed}){
- const last=lastOrder(own),r=route(now)
- const upcoming=own.filter(o=>['pending','new','confirmed','scheduled'].includes(o.order_status)).sort((a,b)=>(a.confirmed_delivery_date||a.requested_delivery_date||'9999').localeCompare(b.confirmed_delivery_date||b.requested_delivery_date||'9999'))
+export function ReorderLast({own,loading,reorder}){
+ const last=lastOrder(own)
  const n=last?.order_items.reduce((s,l)=>s+Number(l.quantity_cases),0)
+ return last&&<details className="xm-reorder">
+  <summary><RotateCcw size={16} aria-hidden="true"/><strong>Reorder Last Order</strong><span className="xm-reorder-count">{n} {n===1?'case':'cases'}</span><ChevronDown className="xm-reorder-chevron" size={17} aria-hidden="true"/></summary>
+  <div className="xm-reorder-body"><small>Order #{last.id.slice(0,8)}</small><button type="button" className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking prices…':'Review & Reorder'}</button></div>
+ </details>
+}
+
+export function ReviewDelivery({local}){
+ const [now,tick]=useState(()=>new Date())
+ React.useEffect(()=>{
+  const timer=setInterval(()=>tick(new Date()),15000)
+  return ()=>clearInterval(timer)
+ },[])
+ const r=route(now)
+ return <section className="review-delivery">
+  <strong><Truck size={17} aria-hidden="true"/>Expected delivery</strong>
+  {local?<div><time dateTime={r.wed}>{displayDate(r.wed)}</time><span>or</span><time dateTime={r.thu}>{displayDate(r.thu)}</time></div>:<b>Local route</b>}
+  <small>Delivery date pending confirmation.</small>
+ </section>
+}
+
+export function QuickStart({profile,own,go,now,tickets,demo,failed}){
+ const r=route(now)
+ const upcoming=own.filter(o=>['pending','new','confirmed','scheduled'].includes(o.order_status)).sort((a,b)=>(a.confirmed_delivery_date||a.requested_delivery_date||'9999').localeCompare(b.confirmed_delivery_date||b.requested_delivery_date||'9999'))
  return <>
  <div className="xm-quick">
  {failed&&<p>Order history unavailable. Refresh My Orders.</p>}
-  <article className="pc xm-next"><h3><Truck size={20}/> Next Delivery</h3>
+  <article className="pc xm-next"><div className="xm-next-head"><h3><Truck size={16}/> Next Delivery</h3><button onClick={()=>go('orders')}>My Orders →</button></div>
  {upcoming.slice(0,2).map(o=><div className="xm-scheduled" key={o.id}><strong>{deliveryLabel(o)}</strong> · #{o.id.slice(0,8)}<OrderHelp {...{o,tickets,demo,now}} editOnly/></div>)}
- {isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Pending confirmation</small></>:<p>No route date available.</p>}
- <p>Order by <b>{displayDate(r.cutoff)} · 6 PM ET</b></p>
- <button onClick={()=>go('orders')}>View My Orders →</button>
+ {!upcoming.length&&(isLocal(profile)?<><p className="xm-days">{displayDate(r.wed)} or {displayDate(r.thu)}</p><small>Pending confirmation</small></>:<p>No route date available.</p>)}
+ <p>{upcoming.length?"Next cutoff":"Order by"} <b>{displayDate(r.cutoff)} · 6 PM ET</b></p>
+
  </article>
- {last&&<details className="xm-reorder">
-  <summary><RotateCcw size={16} aria-hidden="true"/><strong>Reorder Last Order</strong><span className="xm-reorder-count">{n} {n===1?'case':'cases'}</span><ChevronDown className="xm-reorder-chevron" size={17} aria-hidden="true"/></summary>
-  <div className="xm-reorder-body"><small>Order #{last.id.slice(0,8)}</small><button type="button" className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking prices…':'Review & Reorder'}</button></div>
- </details>}
  </div>
  <div className="pr xm-shortcuts"><button onClick={()=>go('money')}><ChartNoAxesCombined size={17}/>Sales &amp; Margins ↗</button></div>
  </>
