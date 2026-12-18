@@ -1,3 +1,4 @@
+import AccountSelection,{useSelection} from './AccountSelection.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {RowActivation} from './Activation.jsx'
 import {RequestReset} from './AccountTools.jsx'
@@ -60,7 +61,7 @@ function EditAccount({account,fields:profileFields,busy,save,onClose}){
  {stale?<p role="alert">This account changed. Close and reopen the editor to see the latest details.</p>:message&&<p role={message.error?'alert':'status'}>{message.text}</p>}
  </form>
 }
-export default function Retailers({active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,uid,ProfileRequest,fields,saveCustomerProfile,setBusy,refresh}){
+export default function Retailers({runBatch,active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,uid,ProfileRequest,fields,saveCustomerProfile,setBusy,refresh}){
  const [filter,set]=useState('All'),[expanded,open]=useState(''),[editing,edit]=useState('')
  const section=useRef(null)
  useEffect(()=>{if(query&&section.current)section.current.open=true},[query])
@@ -68,17 +69,20 @@ export default function Retailers({active,inactive,archived,showArchive,query,fi
  const groups={All:active,Pending:active.filter(c=>c.approval_status==='pending'),Approved:active.filter(c=>c.approval_status==='approved'),Rejected:active.filter(c=>c.approval_status==='rejected'),Archived:inactive}
  const tab=archived?'Archived':filter
  const rows=groups[tab].filter(c=>clean([c.business_name,c.contact_name,c.email,c.contact_email,c.city,c.phone,c.delivery_address].join(' ')).includes(clean(query))).sort((a,b)=>Number(b.approval_status==='pending')-Number(a.approval_status==='pending')||a.business_name.localeCompare(b.business_name))
+ const selection=useSelection(rows,JSON.stringify([tab,query,uid]))
  return <details className="card xm-retail" ref={section}>
- <summary className="xm-retail-heading"><strong>Retailer Accounts</strong><span className="xm-retail-count">{active.length} active</span></summary>
+ <summary className="xm-account-heading">Retailer Accounts<span className="xm-retail-count">{active.length} Active</span></summary>
  <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');expand('')}}>{k} · {v.length}</button>)}</div>
  <input type="search" aria-label="Search retailer accounts" placeholder="Search accounts or contacts" value={query} onChange={e=>filterAccounts(e.target.value)}/>
+ <AccountSelection {...{selection,archived,uid,readiness,directory,busy,runBatch}} count={rows.length}/>
  {!rows.length&&<p>No matching accounts.</p>}
  {rows.map(c=>{
  const pending=c.approval_status==='pending'&&!archived
  const info=readiness?.[c.id],status=directory[c.id],choices=status?.version===c.updated_at&&pending?status.candidates:null
  const wait=c.user_id&&!c.is_test&&pending&&!info?.verified
  const expandedRow=expanded===c.id
- return <article key={c.id} className="xm-retailer">
+ return <article key={c.id} className="xm-retailer" data-selected={selection.has(c)}>
+ <label className="xm-pick"><input type="checkbox" aria-label={'Select '+c.business_name+' '+c.email} checked={selection.has(c)} disabled={busy} onChange={()=>selection.toggle(c)}/></label>
  <div className="xm-acctrow">
  <button type="button" className="xm-account-toggle" aria-expanded={expandedRow} aria-controls={'xm-account-'+c.id} disabled={busy} onClick={()=>expand(expandedRow?'':c.id)}>
  <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span>

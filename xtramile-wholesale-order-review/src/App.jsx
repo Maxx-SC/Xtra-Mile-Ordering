@@ -1,3 +1,4 @@
+import {archiveAccount,squareAction,runQueue} from './accountBatch.js'
 import {tiersFor,groupFor,caseTier,limitFor} from './catalog.js'
 import Retailers from './Retailers.jsx'
 import {AddressBook,Split,Manifest,useLocations} from './Locations.jsx'
@@ -189,8 +190,7 @@ export default function App(){
    if(busy||!window.confirm(action+' Existing orders, invoices and Square POS history stay unchanged.'))return
    setBusy(true);setError('');setNotice('')
    try{
-     const {error}=await supabase.rpc('xm_portal_archive',{target:c.id,operation:restore?'restore':'archive',expected:c.updated_at})
-     if(error)throw error
+     await archiveAccount(supabase,c)
      await loadAdmin()
      setNotice(c.business_name+(restore?' restored.':' archived.'))
    }catch{setError('Could not confirm this change. Refresh Accounts and check the current status before retrying.')}
@@ -217,30 +217,7 @@ export default function App(){
      return retailerProfile({...account,...row})
    }finally{setBusy(false)}
  }
- async function updateCustomer(c,status,choice){
-   if(busy)return
-   const check=status==='check'
-   const sync=check||(status==='approved'&&c.is_test!==true)
-   const inviteOnApproval=status==='approved'&&c.user_id===null&&c.is_test===false&&c.approval_status==='pending'
-   const warning=inviteOnApproval?' Approval will email a password setup link to '+c.email+' with access to this account and its orders.':''
-   if(inviteOnApproval&&!choice&&!window.confirm('Approve '+c.business_name+' after Square verification?'+warning))return
-   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+(c.user_id?' with the submitted business name and contact,':' with the business as first name, no last name,')+' email, phone and delivery address? Verify this is the same business and location.'+warning))return
-   if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
-   setBusy(true);setError('');setNotice('')
-   const report=text=>reportDirectory(old=>({...old,[c.id]:text}))
-   try{
-     if(!sync){
-       const {data,error}=await supabase.from('customers').update({approval_status:status}).eq('id',c.id).eq('updated_at',c.updated_at).select('id')
-       if(error||data?.length!==1)throw Error()
-       report('');await loadAdmin();return
-     }
-     report(check?'Checking Square…':'Connecting to Square…')
-     const {data,error}=await supabase.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?'link':check?'check':'approve',selected:choice?.id,revision:choice?.revision,inviteOnApproval}})
-     if(error||!data?.result)throw Error()
-     if(data.result==='review'&&data.candidates?.length){
-      report({version:c.updated_at,candidates:data.candidates})
-      return
-     }
+ function describeApproval(data,inviteOnApproval){
      const messages={
        blocked:'This Square record is already linked or unavailable. Review the directory.',
        too_many:'Too many matches. Review the Square directory before retrying.',
@@ -262,9 +239,58 @@ export default function App(){
        test:'Test accounts are excluded from the live directory.'
      }
      if(!messages[data.result])throw Error()
-     if(!check||data.result==='refresh')await loadAdmin()
      const mail={sent:' Welcome email accepted by Resend.',accepted:' Email accepted. Verify the queue before any follow-up.',reserved:' Email reserved but sending could not be verified. Check Resend before retrying.',held:' Welcome email not sent directly. Check welcome eligibility and queue.'}
-     const result=messages[data.result]+(mail[data.welcome]||'')+(inviteOnApproval?activationNotice(data):'')
+     return messages[data.result]+(mail[data.welcome]||'')+(inviteOnApproval?activationNotice(data):'')
+ }
+ const bulkLock=useRef(false)
+ async function runBatch(action,rows,keepGoing,progress){
+   const actor=activeUser.current
+   if(!admin||!actor||busy||bulkLock.current)throw Error()
+   bulkLock.current=true
+   setBusy(true);setError('');setNotice('')
+   try{
+     await runQueue(rows,async c=>{
+       if(action==='Archive'||action==='Restore'){
+         await archiveAccount(supabase,c)
+         return {ok:true,text:action==='Restore'?'Restored':'Archived'}
+       }
+       if(action!=='Approve')throw Error()
+       const invite=c.user_id===null
+       const data=await squareAction(supabase,c,false,null,invite)
+       const text=describeApproval(data,invite)
+       const report=data.result==='review'&&data.candidates?.length?{version:c.updated_at,candidates:data.candidates}:text
+       if(actor===activeUser.current)reportDirectory(old=>({...old,[c.id]:report}))
+       return {text,ok:['created','linked','existing'].includes(data.result),
+         stop:['config','reconcile','unavailable'].includes(data.result)||data.activation==='limited'}
+     },()=>actor===activeUser.current&&keepGoing(),progress)
+     if(actor===activeUser.current)await loadAdmin()
+   }finally{bulkLock.current=false;setBusy(false)}
+ }
+ async function updateCustomer(c,status,choice){
+   if(busy)return
+   const check=status==='check'
+   const sync=check||(status==='approved'&&c.is_test!==true)
+   const inviteOnApproval=status==='approved'&&c.user_id===null&&c.is_test===false&&c.approval_status==='pending'
+   const warning=inviteOnApproval?' Approval will email a password setup link to '+c.email+' with access to this account and its orders.':''
+   if(inviteOnApproval&&!choice&&!window.confirm('Approve '+c.business_name+' after Square verification?'+warning))return
+   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+(c.user_id?' with the submitted business name and contact,':' with the business as first name, no last name,')+' email, phone and delivery address? Verify this is the same business and location.'+warning))return
+   if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
+   setBusy(true);setError('');setNotice('')
+   const report=text=>reportDirectory(old=>({...old,[c.id]:text}))
+   try{
+     if(!sync){
+       const {data,error}=await supabase.from('customers').update({approval_status:status}).eq('id',c.id).eq('updated_at',c.updated_at).select('id')
+       if(error||data?.length!==1)throw Error()
+       report('');await loadAdmin();return
+     }
+     report(check?'Checking Square…':'Connecting to Square…')
+     const data=await squareAction(supabase,c,check,choice,inviteOnApproval)
+     if(data.result==='review'&&data.candidates?.length){
+      report({version:c.updated_at,candidates:data.candidates})
+      return
+     }
+     const result=describeApproval(data,inviteOnApproval)
+     if(!check||data.result==='refresh')await loadAdmin()
      report(result)
      if(!check&&['created','linked','existing'].includes(data.result))setNotice(c.business_name+' · '+result)
    }catch{
@@ -408,10 +434,10 @@ export default function App(){
    reset={<RequestReset email={email} back={()=>setAuthMode('login')}/>}/>
  return <>{(admin||profile?.approval_status==='approved')&&<ThemePicker key={admin?'admin':'partner'} preview={false} partner={!admin}/>}<header><div className="header-inner"><div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div><div className="header-right">{session?.user&&<><span className="muted desktop">{session.user.email}</span><button className="subtle" onClick={()=>supabase.auth.signOut()}>Sign out</button></>}</div></div></header><main className="shell">{error&&<div className="alert error" role="alert">{error}<button className="dismiss" onClick={()=>setError('')}>×</button></div>}{notice&&<div className="alert success" role="status">{notice}<button className="dismiss" onClick={()=>setNotice('')}>×</button></div>}
  { admin?<><Admin products={products} archiveControl={{updateCustomer,directory,readiness,inboxOk,openAccount:c=>{showArchive(false);filterAccounts(c.business_name||c.email||"")},toggleArchive,busy,uid:session.user.id,renderPartner,refreshPreview:()=>{setBrand('All brands');setSearch('');plan.reset();setSource(null);setTab('home');setCart({});setNotes('');loadCatalog()}}} refresh={loadAdmin} {...{customers,orders,money,confirmDelivery,busy,deliveryDates,setDeliveryDates}}>
- <Retailers {...{active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest,fields,saveCustomerProfile,setBusy}} refresh={loadAdmin} uid={session.user.id}/>
- <details className="card"><summary>Add customer manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
- <details className="card"><summary>Invite a customer without a login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
- <details className="card"><summary>Create Customer Order</summary><AssistedOrder key={active.map(c=>c.id).join()} customers={active} products={products} refresh={loadAdmin} money={money}/></details></Admin></>:
+ <Retailers key={session.user.id} {...{runBatch,active,inactive,archived,showArchive,query,filterAccounts,readiness,directory,busy,updateCustomer,toggleArchive,ProfileRequest,fields,saveCustomerProfile,setBusy}} refresh={loadAdmin} uid={session.user.id}/>
+ <details className="card"><summary className="xm-account-heading">Add Customer Manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
+ <details className="card"><summary className="xm-account-heading">Invite a Customer Without a Login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
+ <details className="card"><summary className="xm-account-heading">Create Customer Order</summary><AssistedOrder key={active.map(c=>c.id).join()} customers={active} products={products} refresh={loadAdmin} money={money}/></details></Admin></>:
  !profile?<section className="panel"><h2>Account Setup In Progress</h2><p>We couldn't find your retailer profile. Contact Xtra-Mile support to finish setup.</p><button onClick={()=>loadIdentity(session.user.id)}>Check again</button></section>:
  profile.approval_status!=='approved'?<section className="panel"><div className="eyebrow">ACCOUNT STATUS</div><h2>{profile.approval_status==='pending'?'Pending Approval':'Account Not Approved'}</h2><p>{profile.approval_status==='pending'?'Wholesale access opens after approval.':'Please contact Xtra-Mile for more information.'}</p>{profile.approval_status==='pending'&&<SettingsForm key={profile.id} profile={profile} email={session.user.email} onSaved={setProfile}/>}</section>:
  renderPartner()}

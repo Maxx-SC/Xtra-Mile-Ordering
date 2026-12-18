@@ -31,5 +31,24 @@
 .xm-edit-form p{margin:10px 0}
 .xm-activation-status{flex-basis:100%;margin:4px 0}
 @media(max-width:760px){.xm-acctrow{grid-template-columns:minmax(0,1fr) minmax(94px,34%);gap:8px}.xm-retail .xm-tools button{min-height:44px}.xm-edit-fields{grid-template-columns:minmax(0,1fr)}.xm-edit-fields input{font-size:16px}}
-.xm-retail>.xm-retail-heading{display:list-item;min-height:44px;align-content:center;cursor:pointer}
-.xm-retail-count{margin-inline-start:10px;color:var(--muted);font-size:.85em}
+details.card>summary.xm-account-heading{
+ display:list-item;min-height:44px;align-content:center;cursor:pointer;
+ font-family:var(--headfont,inherit);font-size:1rem;font-weight:700;line-height:1.4;
+ color:var(--ink);text-transform:none;overflow-wrap:anywhere
+}
+details.card>summary.xm-account-heading::marker{color:var(--accent2,var(--ink))}
+.xm-retail-count{display:inline-block;white-space:nowrap;font-weight:500;margin-inline-start:10px;color:var(--muted);font-size:.85em}
+.xm-retail .xm-bulk{padding:8px 10px;background:var(--soft);border-radius:12px;margin-bottom:8px;font-size:14px;gap:10px}
+.xm-bulk strong{margin-right:auto}
+.xm-retailer{position:relative;padding-left:40px}
+.xm-retailer[data-selected=true]{box-shadow:inset 3px 0 var(--accent2);background:var(--soft)}
+.xm-retail .xm-pick,.xm-retail .xm-bulk label{display:flex;align-items:center;justify-content:center;min-height:44px;gap:8px;cursor:pointer;margin:0;color:var(--ink)}
+.xm-retail .xm-pick{position:absolute;top:14px;left:0;width:40px}
+.xm-retail input[type=checkbox]{width:19px;height:19px;min-height:0;padding:0;margin:0;accent-color:var(--accent2);cursor:pointer}
+.xm-batch-dialog{color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:16px;width:min(560px,94vw);max-height:90dvh;padding:18px;box-sizing:border-box;overflow-wrap:anywhere}
+.xm-batch-dialog::backdrop{background:rgba(10,20,35,.58)}
+.xm-batch-dialog h3{margin:0 0 8px}
+.xm-batch-dialog ul{max-height:42dvh;overflow:auto;padding:0;list-style:none}
+.xm-batch-dialog li{padding:10px 0;border-top:1px solid var(--edge);font-size:14px}
+.xm-batch-dialog small{display:block;margin-top:4px;font-weight:600}
+.xm-batch-dialog .xm-tools{justify-content:flex-end}
