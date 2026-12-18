@@ -4,7 +4,7 @@
 :root[data-theme=midnight]{color-scheme:dark;--page:#10111b;--paper:#1b1d2c;--ink2:#f5f3ff;--quiet:#b4b7d1;--edge:#313548;--bar:#141522;--accent2:#c4aeff;--soft:#30294c;--pop:#a68aff;--viz1:#aa90ff;--viz2:#48d5bc;--viz3:#f19abd;--viz4:#ffd275;--viz5:#757c99;--corner:14px;--headfont:'Space Grotesk',Arial,sans-serif;--bodyfont:Inter,Arial,sans-serif;--good:#60debd;--bad:#ff997f;--depth:0 5px 20px #02021216}
 :root[data-theme=coast]{--page:#edf4fc;--paper:white;--ink2:#10284a;--quiet:#526887;--edge:#d5e1f2;--bar:#1046b6;--accent2:#124ec2;--soft:#e4efff;--pop:#ff977e;--viz1:#215fd8;--viz2:#f16b47;--viz3:#25b5ac;--viz4:#ffbf4b;--viz5:#829dcd;--corner:9px;--headfont:Sora,Arial,sans-serif;--bodyfont:Inter,Arial,sans-serif;--good:#067666;--bad:#b93d22;--depth:0 4px 10px #0d367507}
 .themebar{background:var(--paper);color:var(--ink2);font:600 12px var(--bodyfont);border-bottom:1px solid var(--edge)}
-html[data-theme]:not([data-theme=original]){--vizhover:var(--soft);--vizgrid:var(--edge)}
+html[data-theme]:not([data-theme=original]){background:var(--page);--vizhover:var(--soft);--vizgrid:var(--edge)}
 html[data-theme]:not([data-theme=original]) body{background:var(--page);color:var(--ink2);font-family:var(--bodyfont)}
 html[data-theme]:not([data-theme=original]) body header{background:var(--bar);color:white}
 html[data-theme]:not([data-theme=original]) .logo span{color:var(--pop)}
