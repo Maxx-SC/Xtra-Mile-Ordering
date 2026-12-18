@@ -198,21 +198,25 @@ function Sales({model,index,setIndex,accounts}){
  function startSwipe(e){touch.current=e.touches.length===1?e.touches[0]:null}
  function endSwipe(e){const start=touch.current;touch.current=null;if(e.touches.length===0)move(attentionSwipe(start,e.changedTouches[0]))}
  if(index===1)return <ExpectedReorders {...{rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}}/>
- const list=<article className={attention?"card attention-list":"card"}>
+ const list=<article className={attention?"card attention-list":"card growth-list"}>
  {attention&&<button type="button" className="outline attention-toggle" aria-expanded={expanded} aria-controls="attention-account-controls" onClick={()=>setExpanded(!expanded)}><span>{expanded?'Hide account list and filters':'Find or filter accounts'}</span><span>{rows.length}</span></button>}
  <div id={attention?'attention-account-controls':undefined} className={attention?'attention-controls':undefined} data-expanded={attention?expanded:undefined}><div className="searchline"><Search size={17}/><input type="search" aria-label="Search sales accounts" placeholder="Search account, city or product" value={q} onChange={e=>{search(e.target.value);pick(0)}}/></div>
  <Filters {...{scope,limit,stage,status,rows:all[index]}}/>
  <div className="row listhead"><b>{rows.length} matches</b><button disabled={model.busy} onClick={()=>model.sync()}>Refresh Actions</button></div><p role="status">{model.busy?'Syncing…':model.message}</p>
- <div className="queueitems">{rows.map(a=>a.hidden==='inactive'?<div key={a.item} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'8px 4px',borderBottom:'1px solid var(--line)'}}>
+ {!attention?<div className="reorder-list">
+  <style>{growthCss}</style>
+  {rows.map(r=><GrowthAccount key={r.item} {...{r,catalog,model,accounts}}/>)}
+  {!r&&<p>No matching accounts in this list.</p>}
+ </div>:<div className="queueitems">{rows.map(a=>a.hidden==='inactive'?<div key={a.item} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'8px 4px',borderBottom:'1px solid var(--line)'}}>
  <button className="accountrow" style={{flex:'1 1 170px'}} aria-pressed={a===r} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city||'Inactive in sales'}</small></span><span/><ChevronRight size={16}/></button>
  <button type="button" disabled={model.busy||model.archiveControl.busy} style={{background:'#126344',color:'#fff',border:'1px solid #126344',borderRadius:9,padding:'12px 16px',fontWeight:700,minHeight:44,cursor:'pointer'}} onClick={()=>model.visibility(a,'inactive',true)}>Reactivate Sales</button>
- </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span>{index===2?a.offer:''}</span><ChevronRight size={16}/></button>)}
- {!r&&!attention&&<p>No matching accounts in this list.</p>}</div></div>
+ </div>:<button className="accountrow" aria-pressed={a===r} key={a.item} onClick={()=>chooseAccount(a,attention)}><span><b>{a.name}</b><small>{a.city} · {a.category} · {a.stage} {a.saved?.due} · {a.reason}</small></span><span></span><ChevronRight size={16}/></button>)}
+ </div>}</div>
  {!r&&attention&&<p>{model.attentionReady?'No matching NA accounts.':'NA sales data unavailable. Refresh BI to try again.'}</p>}</article>
  return <><div className={attention?"queuegrid attention-tabs":"queuegrid"}>{[0,2].map(i=>{const title=queues[i],Icon=statusIcons[i];return <button className={'queue q'+i} key={title} aria-pressed={index===i} onClick={()=>{setIndex(i);limit('All Categories');status('open');search('');pick('');setExpanded(false)}}><Icon size={20}/>{title}<strong>{groups[i].length}</strong></button>})}</div>
 
  {attention&&<style>{attentionMobileCss}</style>}
- <div className={attention?'salesgrid attention-queue':'salesgrid'}>{!attention&&list} {r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
+ {!attention?list:<div className="salesgrid attention-queue">{r&&<article className="card detail" aria-live={attention?undefined:'polite'} onChangeCapture={attention?()=>{changed.current=revision}:undefined}>
  {attention&&<div className="attention-mobile"><div className="attention-header">
   <div className="attention-swipe" onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touch.current=null}}>
    <div role="status" aria-live="polite"><small>Account {position+1} of {rows.length}</small><h3>{r.name}</h3></div>
@@ -230,7 +234,29 @@ function Sales({model,index,setIndex,accounts}){
  </div>}
  <div className={attention?'attention-desk-heading':undefined}><small>ACCOUNT DETAILS</small><h3>{r.name}</h3></div>
  <AccountDetails {...{r,catalog,model,accounts}} attentionPanel={attention?activePanel:undefined} panelId={attention?panelId:undefined} onDateEdit={attention?()=>{changed.current=revision}:undefined}/>
- </article>}{attention&&list}</div></>
+ </article>}{list}</div>}</>
+}
+const growthCss=`
+ .desk .growth-list .reorder-account{background:var(--paper);overflow-wrap:anywhere;border-color:color-mix(in srgb,var(--accent2) 36%,var(--edge))}
+ .desk .growth-list .reorder-account>summary{grid-template-columns:minmax(0,1fr) 18px;background:var(--soft);color:var(--ink2);border-radius:11px;scroll-margin-top:180px}
+ .desk .growth-list .reorder-account>summary small{margin-top:3px;color:var(--quiet)}
+ .desk .growth-list .reorder-account[open]>summary{background:var(--accent2);color:var(--paper);border-radius:11px 11px 0 0}
+ html[data-theme] .desk .growth-list .reorder-account[open]>summary small{color:inherit}
+ .desk .growth-list .detail aside{background:var(--soft);color:var(--ink2)}
+ .desk .growth-list .detail aside p{color:inherit}
+ .desk .growth-list .detail .growth-offer{color:var(--accent2);font-weight:700}
+ .desk .growth-list .listhead button{color:var(--accent2)}
+ .desk .growth-list .detail :is(select,input,textarea){max-width:100%;min-width:0;font-size:16px}
+`
+function GrowthAccount({r,catalog,model,accounts}){
+ const [visited,setVisited]=useState(false)
+ return <details className="reorder-account" onToggle={e=>{if(e.currentTarget.open)setVisited(true)}}>
+  <summary><span><b>{r.name}</b><small>{[r.city,r.stage==='open'?'':r.stage,r.saved?.due?'Follow-up '+r.saved.due:''].filter(Boolean).join(' · ')}</small></span><ChevronDown size={18} aria-hidden="true"/></summary>
+  {visited&&<div className="reorder-account-body detail">
+   {r.offer&&<div className="growth-offer">{r.offer}</div>}
+   <AccountDetails {...{r,catalog,model,accounts}}/>
+  </div>}
+ </details>
 }
 function ExpectedReorders({rows,q,search,scope,limit,stage,status,all,model,catalog,accounts}){
  return <article className="card">
