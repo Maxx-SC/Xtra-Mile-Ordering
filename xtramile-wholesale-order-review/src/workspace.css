@@ -253,3 +253,14 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
   color:var(--ink2);background:var(--paper);border-inline-start:3px solid var(--edge);padding-inline-start:8px
  }
 }
+
+/* Separate sales dates from the event cards in both layouts. */
+.desk .sales-followups .followup-day :is(.mobile-fold-toggle,.mobile-fold-desktop){
+ background:var(--accent2);
+ color:var(--paper);
+ border:1px solid var(--accent2);
+ border-radius:9px;
+ padding:9px 11px;
+ font-weight:700
+}
+html[data-theme] .desk .sales-followups .followup-day .mobile-fold-toggle :is(small,svg){color:inherit}
