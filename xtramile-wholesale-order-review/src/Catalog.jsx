@@ -6,6 +6,7 @@ import {supabase} from './main.jsx'
 import {tiers,tiersFor,productFields,priceRows,ready} from './catalog.js'
 const empty={sku:'',brand:'',product_name:'',flavor:'',description:'',units_per_case:24,active:false}
 export default function Catalog({accounts}){
+ const [econ,setEcon]=useState(false)
  const [deal,showDeal]=useState(null)
  const [list,set]=useState(null),[filter,select]=useState(''),[q,search]=useState(''),[form,edit]=useState(null),[prices,price]=useState([]),[message,say]=useState(''),[busy,lock]=useState(false)
  const [activeList,setActiveList]=useState(true)
@@ -158,10 +159,10 @@ export default function Catalog({accounts}){
  }
  return <details open className="xmhistory xm-catalog" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
-  <p>SKU and base case price changes sync to Square.</p>
+  {!econ&&<p>SKU and base case price changes sync to Square.</p>}
   <fieldset disabled={busy} className="xmedit">
-   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={deal===null} onClick={()=>showDeal(null)}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={deal!==null} onClick={()=>{preview([]);showDeal('')}}>Account Pricing</button>{deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
-   {deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
+   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button><button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>{!econ&&deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
+   {econ?<UnitEconomics refresh={list}/>:deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
    {form&&<div className="xmpanel">
     <h3>{form.id?'Edit Product':'New Deactivated Product'}</h3>
     <Photo key={form.id||"add"} {...{form,edit,lock}}/>
@@ -249,4 +250,124 @@ export default function Catalog({accounts}){
   </>}
   </fieldset>
  </details>
+}
+
+const dollars=n=>n==null||!Number.isFinite(n)?'—':'$'+n.toFixed(2)
+const margin=(revenue,cost)=>revenue>0&&cost!=null?((revenue-cost)*100/revenue).toFixed(1)+'%':'—'
+const amount=v=>v==null||String(v).trim()===''?null:Number(v)
+function UnitEconomics({refresh}){
+ const [rows,setRows]=useState(null),[error,warn]=useState(''),[query,search]=useState(''),[active,status]=useState(true)
+ React.useEffect(()=>{
+  let stopped=false,running=false
+  async function read(){
+   if(running)return
+   running=true
+   try{
+    const result=await supabase.from('products').select('id,sku,brand,product_name,flavor,active,units_per_case,pricing_tiers(tier_number,price_per_case),xm_unit_econ(*)').order('brand').order('sku')
+    if(result.error)throw result.error
+    if(!stopped){setRows(result.data);warn('')}
+   }catch{if(!stopped)warn('Unable to refresh economics. Check your connection and refresh the catalog.')}
+   finally{running=false}
+  }
+  read()
+  const timer=setInterval(()=>{if(!document.hidden)read()},60000)
+  window.addEventListener('focus',read)
+  return ()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',read)}
+ },[refresh])
+ const brands=new Map()
+ for(const p of rows||[]){
+  if(p.active!==active||![p.brand,p.product_name,p.flavor,p.sku].join(' ').toLowerCase().includes(query.trim().toLowerCase()))continue
+  if(!brands.has(p.brand))brands.set(p.brand,[])
+  brands.get(p.brand).push(p)
+ }
+ return <section className="ue">
+  <style>{`
+  .desk .ue{min-width:0;color:var(--ink2);line-height:1.45}
+  .desk .ue .ue-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin:12px 0}
+  .desk .ue :is(input,select){font-size:16px;width:100%;min-width:0;padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink2)}
+  .desk .ue details.ue-brand{padding:0;margin:12px 0;border:1px solid var(--edge);border-radius:12px;min-width:0;background:var(--paper)}
+  .desk .ue .ue-brand>summary{padding:14px;cursor:pointer;background:var(--soft);color:var(--ink2);border-radius:11px;font-weight:750}
+  .desk .ue .ue-brand[open]>summary{background:var(--accent2);color:var(--paper);border-radius:11px 11px 0 0}
+  .desk .ue .ue-item{padding:16px;overflow-wrap:anywhere;border-bottom:1px solid var(--edge)}
+  .desk .ue .ue-item h4{font-size:17px;margin:0}
+  .desk .ue .ue-scroll{max-width:100%;overflow:auto}
+  .desk .ue table{width:100%;border-collapse:collapse;table-layout:auto;font-size:14px;font-variant-numeric:tabular-nums}
+  .desk .ue table :is(th,td){padding:9px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--edge);background:var(--paper);color:var(--ink2)}
+  .desk .ue table th:first-child{text-align:left;position:sticky;left:0}
+  .desk .ue table tr.ue-band th{background:var(--soft);color:var(--ink2)}
+  .desk .ue table td.ue-loss{color:var(--bad,#b42318);font-weight:bold}
+  .desk .ue .ue-save{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .desk .ue .ue-save button{background:var(--accent2);color:var(--paper);border-radius:9px;padding:10px 16px;font-weight:bold;min-height:44px}
+  @media(max-width:700px){
+   .desk .ue .ue-item{padding:10px}
+   .desk .ue .ue-grid{grid-template-columns:1fr}
+   .desk .ue table{font-size:13px}
+   .desk .ue table :is(th,td){padding:8px 6px}
+  }
+  `}</style>
+  <h3>Unit Economics</h3>
+  <p>Admin only · Standard tiers follow the catalog. Cost, shelf price and preferred price are for planning only. Saving here leaves customer prices and Square unchanged.</p>
+  <p>Enter a shelf price before tax to see retailer margins at full sell-through. Otherwise the estimate targets a 40% retailer margin at Tier 1. Contribution is gross profit per case before overhead.</p>
+  <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Search brand, flavor or SKU" value={query} onChange={e=>search(e.target.value)}/>
+  <select aria-label="Product status" value={active?'active':'inactive'} onChange={e=>status(e.target.value==='active')}><option value="active">Active catalog</option><option value="inactive">Deactivated products</option></select></div>
+  {error&&<p role="alert">{error}</p>}
+  {!rows&&!error&&<p>Loading economics…</p>}
+  {rows&&!brands.size&&<p>No matching products.</p>}
+  {[...brands].map(([brand,items])=><details key={brand} className="ue-brand"><summary>{brand} · {items.length} {items.length===1?'product':'products'}</summary>
+   {items.map(p=><EconomicsItem key={p.id+'-'+p.units_per_case} p={p}/>)}
+  </details>)}
+ </section>
+}
+function EconomicsItem({p}){
+ const pack=Number(p.units_per_case)
+ const remote=Array.isArray(p.xm_unit_econ)?p.xm_unit_econ[0]:p.xm_unit_econ
+ const [draft,setDraft]=useState(null),[busy,lock]=useState(false),[msg,say]=useState('')
+ const base=remote?.pack===pack?remote:{}
+ const data=draft||base
+ const cost=amount(data.cost),preferred=amount(data.preferred)
+ const ranges=tiersFor(p)
+ const prices=ranges.map((_,i)=>amount(p.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case)).concat(preferred)
+ const guess=prices[0]>0&&pack>0?Math.round(prices[0]*100/(pack*0.6))/100:null
+ const shelf=amount(data.shelf)??guess
+ const retail=shelf>0?shelf*pack:null
+ const valid=pack>0&&cost!==null&&[cost,preferred,amount(data.shelf)].every((n,i)=>n===null||Number.isFinite(n)&&n<10000000&&(i?n>0:n>=0)&&Math.abs(n*100-Math.round(n*100))<1e-6)
+ async function save(){
+  if(!valid||busy)return
+  lock(true)
+  try{
+   const result=await supabase.from('xm_unit_econ').upsert({product_id:p.id,pack,cost,preferred,shelf:amount(data.shelf),normalized:!!data.normalized}).select().single()
+   if(result.error||!result.data)throw Error()
+   setDraft(result.data);say('Saved')
+  }catch{say('Save failed. Please retry.')}finally{lock(false)}
+ }
+ const row=(label,calc,fmt=dollars,band=false)=><tr className={band?'ue-band':''}><th scope="row">{label}</th>{prices.map((v,i)=>{
+  const n=v>0?calc(v):null
+  return <td key={i} className={parseFloat(n)<0?'ue-loss':''}>{n==null?'—':fmt(n)}</td>
+ })}</tr>
+ const input=(key,label)=><label>{label}<input type="number" inputMode="decimal" min={key==='cost'?0:0.01} step="0.01" disabled={busy} placeholder={key==='shelf'&&guess?'Est. '+dollars(guess):'Enter price'} value={data[key]??''} onChange={e=>{setDraft({...data,[key]:e.target.value,normalized:key==='preferred'?false:data.normalized});say('Unsaved changes')}}/></label>
+ return <article className="ue-item" style={{minWidth:0}}>
+  <h4>{[p.product_name,p.flavor].filter(Boolean).join(' · ')}</h4>
+  <small>{p.sku} · {pack} units per case</small>
+  {remote&&remote.pack!==pack&&<p>Pack size changed. Review cost and pricing before saving.</p>}
+  <div className="ue-grid">{input('cost','Acquisition / case ($)')}{input('shelf','Retail / unit ($)')}{input('preferred','Preferred / case ($)')}</div>
+  {data.normalized&&<small>Preferred estimate scaled from 12 to 24 units. Verify before quoting.</small>}
+  <div className="ue-save"><button type="button" disabled={!valid||busy||!draft||msg==='Saved'} onClick={save}>{busy?'Saving…':'Save inputs'}</button>
+  <span role="status">{cost==null?'Enter acquisition cost for Xtra-Mile margins.':!valid?'Check prices and use up to two decimal places.':msg}</span></div>
+  <p>{amount(data.shelf)==null?'Estimated shelf price':'Shelf price'} · {dollars(shelf)} per unit · {dollars(retail)} retail revenue per case</p>
+  <div className="ue-scroll" tabIndex={0} role="region" aria-label={p.sku+' margins by tier'}>
+   <table><thead><tr className="ue-band"><th scope="col">Cases</th>{ranges.map(([a,b])=><th scope="col" key={a}>{a}–{b}</th>)}<th scope="col">Preferred</th></tr></thead>
+   <tbody>
+    {row('Wholesale / case',v=>v)}
+    {row('Wholesale / unit',v=>pack?v/pack:null)}
+    {row('Cost / unit',()=>cost!=null&&pack?cost/pack:null)}
+    {row('XM margin',v=>margin(v,cost),String,true)}
+    {row('XM profit / case',v=>cost==null?null:v-cost)}
+    {row('Above cost?',v=>cost==null?null:v>cost?'Yes':v===cost?'Break-even':'No',String)}
+    {row('XM profit / unit',v=>cost==null||!pack?null:(v-cost)/pack)}
+    {row('Retail margin',v=>margin(retail,v),String,true)}
+    {row('Retail profit / case',v=>retail==null?null:retail-v)}
+    {row('Retail profit / unit',v=>retail==null||!pack?null:(retail-v)/pack)}
+   </tbody></table>
+  </div>
+ </article>
 }
