@@ -428,7 +428,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
  <button disabled={locked} onClick={()=>{calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {adding&&<RouteEvent date={adding} model={model} accounts={accounts} close={()=>addEvent('')} saved={d=>{addEvent('');openWeek(d)}}/>}
- <p className="route-add-hint">Hold a date to add an event.</p>
+ <p className="route-add-hint">Hold a date to add an event. New stops sync to Google Calendar hourly.</p>
  {calendar.status&&<p role="status">{calendar.status}</p>}
  {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} open={openWeek} addEvent={addEvent}/>:<>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>

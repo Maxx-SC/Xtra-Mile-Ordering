@@ -50,6 +50,8 @@ export async function serve(req,res,env,request){
     for(const row of rows){
       const [id,date,time,name,...address]=row.map(x=>String(x).trim())
       if(!id||!/^\d{4}-\d{2}-\d{2}$/.test(date)||address.length!==4||!address.every(Boolean)||!/^\d{5}(-\d{4})?$/.test(address[3]))continue
+      // Outbound route events already have a native stop and Zeo entry.
+      if(/^XM Route\s*·/i.test(name))continue
       events.set(id,{id,date,time,name:name||'Calendar Event',address})
     }
     return res.status(200).json({events:[...events.values()]})
