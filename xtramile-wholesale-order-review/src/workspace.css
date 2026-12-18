@@ -264,3 +264,31 @@ body:has(.desk) .hero,body:has(.desk) .shell>.section-head{display:none}
  font-weight:700
 }
 html[data-theme] .desk .sales-followups .followup-day .mobile-fold-toggle :is(small,svg){color:inherit}
+
+/* Sales navigation and the optional recommendation action */
+:root .desk nav.sales-source-tabs[aria-label]{
+ gap:8px;padding-block:8px;border-bottom:0
+}
+:root .desk nav.sales-source-tabs button[aria-pressed],
+:root .desk .attention-notes .mobile-fold-body>button.outline{
+ min-height:44px;justify-content:center;text-align:center;
+ border:1px solid var(--accent2);border-radius:10px;
+ font-weight:700;line-height:1.25;cursor:pointer
+}
+:root .desk nav.sales-source-tabs button[aria-pressed=false]{
+ background:var(--soft);color:var(--ink2);
+ border-color:color-mix(in srgb,var(--accent2) 55%,var(--edge))
+}
+:root .desk nav.sales-source-tabs button[aria-pressed=true],
+:root .desk .attention-notes .mobile-fold-body>button.outline{
+ background:var(--accent2);color:var(--paper)
+}
+:root .desk .attention-notes .mobile-fold-body>button.outline{
+ display:flex;align-items:center;width:100%;padding:10px 12px;margin:8px 0 12px
+}
+:root .desk nav.sales-source-tabs button[aria-pressed=false]:hover{
+ border-color:var(--accent2);color:var(--accent2)
+}
+:root .desk :is(nav.sales-source-tabs button,.attention-notes button.outline):focus-visible{
+ outline:2px solid var(--accent2);outline-offset:2px
+}
