@@ -131,7 +131,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div className="latest-order"><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
  {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="order-folds">{own.map(o=><details key={o.id}>
-  <summary><strong>Order #{o.id.slice(0,8)}</strong><ChevronDown size={18} aria-hidden="true"/></summary>
+  <summary><strong>Order #{o.id.slice(0,8)}{o.created_at && ` · ${date(o.created_at)}`}</strong><ChevronDown size={18} aria-hidden="true"/></summary>
   {order(o)}
  </details>)}</div>{!own.length&&<p>No orders yet.</p>}</>}
  {tab==='money'&&<>
