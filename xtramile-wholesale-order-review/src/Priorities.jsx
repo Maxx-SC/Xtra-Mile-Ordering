@@ -151,8 +151,8 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {sharedControls?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and category" heading="h4" className="no-desktop-heading" onOpen={openNotes} summary={note?'Notes entered':choice==='Other'?'Notes required to schedule':null}>
-  {recommendation&&<div className="attention-guidance"><strong>Recommended Next Step</strong><div>{recommendation}</div>{!note.trim()&&<button type="button" className="outline" onClick={useRecommendation}>Use Recommendation</button>}</div>}
   {notes}
+  {recommendation&&!note.trim()&&<button type="button" className="outline" onClick={useRecommendation}>Use Recommendation</button>}
   {categoryField}
   {samples}
  </MobileFold></div>:notes}
