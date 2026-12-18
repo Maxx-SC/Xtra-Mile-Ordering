@@ -1,18 +1,33 @@
 .desk .follow-up-date{min-width:0}
-.desk .follow-up-quick,.desk .follow-up-date-clear{display:none}
+.desk .follow-up-quick{display:none}
 .desk .follow-up-date-native{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:800px){
  .desk .follow-up-quick{display:block}
  .desk .follow-up-date-head{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;margin-bottom:3px}
  .desk .follow-up-date-head small{display:block;color:var(--quiet);line-height:1.25;overflow-wrap:break-word}
- .desk .follow-up-date .follow-up-date-head>button.outline,.desk .follow-up-date .follow-up-date-native>button.follow-up-date-clear{width:auto;min-height:44px;padding:5px 9px;font-size:13px;flex:none}
+ .desk .follow-up-date .follow-up-date-head>button.outline{width:auto;min-height:44px;padding:5px 9px;font-size:13px;flex:none}
  .desk .follow-up-date-strip{display:flex;gap:5px;overflow-x:auto;max-width:100%;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:2px 2px 5px}
  .desk .follow-up-date .follow-up-date-strip .follow-up-date-chip{display:grid;justify-items:center;align-content:center;gap:1px;width:auto;min-width:59px;min-height:46px;flex:none;scroll-snap-align:start;padding:4px 5px;line-height:1.1}
  .desk .follow-up-date-chip small{font-size:10px;color:inherit}
  .desk .follow-up-date-chip b{font-size:13px}
  .desk .follow-up-date .follow-up-date-strip .follow-up-date-chip[aria-pressed="true"]{background:var(--accent2,#265997);color:var(--paper,#fff);border-color:var(--accent2,#265997)}
  .desk .follow-up-date-strip button:focus-visible{outline:2px solid var(--accent2,#265997);outline-offset:-2px}
- .desk .follow-up-date-native{margin-top:4px}
- .desk .follow-up-date-native[data-calendar-open="false"]{display:none}
- .desk .follow-up-date-clear{display:inline-block}
+ .desk .follow-up-date-native{display:none}
 }
+dialog.follow-month{
+ width:min(380px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;
+ background:var(--paper);color:var(--ink2);border:1px solid var(--edge);
+ border-radius:18px;padding:0;font:16px var(--bodyfont);overscroll-behavior:contain
+}
+.follow-month::backdrop{background:#070b1880}
+.follow-month>div{padding:16px 10px 10px;text-align:center}
+.follow-month button{background:transparent;color:inherit;border:0;border-radius:10px;min-height:44px;padding:0;font-weight:600}
+.follow-month .month-nav,.follow-month .month-actions{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.follow-month .month-nav button{width:44px;background:var(--soft);font-size:24px}
+.follow-month .month-days{display:grid;grid-template-columns:repeat(7,1fr)}
+.follow-month .month-days span{padding:10px 0;font-size:13px;color:var(--quiet)}
+.follow-month button[aria-current=date]{box-shadow:inset 0 0 0 2px var(--accent2)}
+.follow-month button[aria-pressed=true]{background:var(--accent2);color:var(--paper)}
+.follow-month .month-actions{border-top:1px solid var(--edge);padding-top:6px}
+.follow-month .month-actions button{padding:0 10px;color:var(--accent2)}
+.follow-month .month-actions button:last-child{margin-left:auto}
