@@ -100,7 +100,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  async function followup(source,outcome){
   if(lock.current||busy)return
   const undo=!outcome
-  const what=undo?'Reopen this email in New?':'Mark this email as '+outcome+' and move it to Confirmed?'
+  const what=undo?'Reopen this email in Pending?':'Mark this email as '+outcome+' and move it to Past?'
   if(!window.confirm(what+' This only records your follow-up. No customer email, order or invoice will be created.'))return
   lock.current=true;wait(true);say('');show(null)
   try{
@@ -111,7 +111,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
     table.insert({message_key:source.key,revision:source.revision,outcome})
    const {error,data}=await action.select('message_key').single()
    if(error||!data)throw Error()
-   say(undo?'Reopened in New.':'Marked '+outcome+' · See Confirmed for the email record.')
+   say(undo?'Reopened in Pending.':'Marked '+outcome+' · See Past for the email record.')
   }catch{say('Email status could not be verified. Check the refreshed list before retrying.')}
   finally{lock.current=false;await sync()}
  }
@@ -122,14 +122,14 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
    [o.business,o.c?.business_name,o.c?.city,o.id].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase())
  })
  const done=matches.filter(s=>s.handled).length,total=matches.length
- useEffect(()=>{countMail(error||busy?null:{New:total-done,Confirmed:done,All:total})},[done,total,error,busy,countMail])
- const shown=matches.filter(s=>section==='All'||(section==='Confirmed')===!!s.handled)
+ useEffect(()=>{countMail(error||busy?null:{Pending:total-done,Past:done,All:total})},[done,total,error,busy,countMail])
+ const shown=matches.filter(s=>section==='All'||(section==='Past')===!!s.handled)
   .sort((a,b)=>Number(!!a.handled)-Number(!!b.handled)||String(b.handled?.handled_at||emailDay(b.row[2])).localeCompare(String(a.handled?.handled_at||emailDay(a.row[2]))))
  const Box='section'
  return <Box className="order-inbox">
- <div className="row"><h3>{section==='New'?'Incoming email':section==='Confirmed'?'Handled email':'Email requests'} · {busy||error?'…':shown.length}</h3>
+ <div className="row"><h3>{section==='Pending'?'Incoming email':section==='Past'?'Handled email':'Email requests'} · {busy||error?'…':shown.length}</h3>
  <button className="outline" disabled={busy} onClick={sync}>Refresh inbox</button></div>
- <p role="status">{error||(busy?'Checking email orders…':notice||(!shown.length?'':section==='Confirmed'?'Handled emails · Excluded from order totals.':''))}</p>
+ <p role="status">{error||(busy?'Checking email orders…':notice||(!shown.length?'':section==='Past'?'Handled emails · Excluded from order totals.':''))}</p>
  {shown.map((source,i)=>{
  const o=matchOrder(source.row,source.rows,customers,source.products)
  const quote=review?.key===source.key?review.quote:null

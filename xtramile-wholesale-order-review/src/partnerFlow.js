@@ -12,6 +12,7 @@ export function deliveryLabel(o){
  if(o.order_status==='cancelled')return 'Cancelled'
  if(['delivered','completed','fulfilled'].includes(o.order_status))return 'Delivered'+(o.confirmed_delivery_date?' · '+displayDate(o.confirmed_delivery_date):'')
  if(o.confirmed_delivery_date)return 'Confirmed · '+displayDate(o.confirmed_delivery_date)
+ if(o.accepted_at||['confirmed','scheduled'].includes(o.order_status))return 'Confirmed · Delivery date pending'
  if(o.requested_delivery_date)return 'Requested · '+displayDate(o.requested_delivery_date)
  if(!['new','pending'].includes(o.order_status))return o.order_status||'Awaiting confirmation'
  return 'Order received · Awaiting confirmation'+(o.created_at?' · Charleston route: '+deliveryWindow(o.created_at):'')

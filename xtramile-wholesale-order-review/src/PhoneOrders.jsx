@@ -27,13 +27,13 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
  </div>
 }
 
-export function OrderRow({phone,o,money,children}){
+export function OrderRow({phone,o,money,stage,children}){
  if(!phone)return <article className="order-card">{children}</article>
  const lines=o.order_items||[]
  const cases=lines.length&&lines.every(l=>Number(l.quantity_cases)>0)?lines.reduce((n,l)=>n+Number(l.quantity_cases),0):null
  const scheduled=o.confirmed_delivery_date
- const status=/cancel|void|refund|reject/i.test(o.order_status||'')?o.order_status:o.review?'Sync review':o.late?'Overdue':o.requires_quote?'Quote':o.delivery&&!o.square_invoice_status&&!o.square_invoice_number?'Set delivery':o.square_invoice_status||o.order_status
- const environment=o.internal?'Internal':o.live?'':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'
+ const status=/cancel|void|refund|reject/i.test(o.order_status||'')?o.order_status:o.review?'Sync review':o.late?'Overdue':stage
+ const environment=o.internal?'Internal':o.live||o.is_test===false&&!o.square_environment?'':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'
  return <details className="phone-order">
   <summary>
    <span className="po-line"><strong>{o.account}</strong><b>{o.requires_quote?'Quote':o.subtotal==null?'Unpriced':money(o.subtotal)}</b></span>

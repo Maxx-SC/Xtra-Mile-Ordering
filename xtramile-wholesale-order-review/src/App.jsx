@@ -137,7 +137,7 @@ export default function App(){
  }
  async function loadAdmin(){
    setError('')
-   const base='id,created_at,order_status,subtotal,requires_quote,customer_id,confirmed_delivery_date,square_invoice_number,square_invoice_status,invoice_due_date'
+   const base='id,created_at,order_status,accepted_at,subtotal,requires_quote,customer_id,confirmed_delivery_date,square_invoice_number,square_invoice_status,invoice_due_date'
    const summary=base+',invoice_sync_status,is_test,square_environment,requested_delivery_date'
    async function read(fields){
      const rows=[]
@@ -299,14 +299,14 @@ export default function App(){
    }finally{setBusy(false)}
  }
  async function confirmDelivery(id,deliveryDate){
-   if(!deliveryDate||busy)return
+   if(busy||deliveryDate===undefined)return
    const order=orders.find(x=>x.id===id)
-   if(!order||!window.confirm('Approve '+deliveryDate+' for order #'+id.slice(0,8)+'? Eligible live orders will queue an unsent Square draft.'))return
+   if(!order||!window.confirm(deliveryDate===null?'Confirm order #'+id.slice(0,8)+' for the customer? Delivery will remain unscheduled and no invoice will be created.':'Approve '+deliveryDate+' for order #'+id.slice(0,8)+'? Eligible live orders will queue an unsent Square draft.'))return
    setBusy(true);setError('');setNotice('')
    try{
-     const {error}=await supabase.rpc('confirm_wholesale_delivery',{p_order_id:id,p_delivery_date:deliveryDate})
+     const {error}=await (deliveryDate===null?supabase.rpc('xm_accept_wholesale_order',{p_order_id:id}):supabase.rpc('confirm_wholesale_delivery',{p_order_id:id,p_delivery_date:deliveryDate}))
      if(error)throw error
-     setNotice('Delivery scheduled. Check Orders shortly for the Square draft. Publish manually after delivery and customer acceptance.')
+     setNotice(deliveryDate===null?'Order confirmed. Set its date later under Upcoming.':'Delivery scheduled. Check Orders shortly for the Square draft. Publish manually after delivery and customer acceptance.')
      await loadAdmin()
    }catch(e){await loadAdmin();setError(e.message+' Verify order status before retrying.')}finally{setBusy(false)}
  }
