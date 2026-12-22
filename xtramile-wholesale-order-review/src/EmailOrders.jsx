@@ -1,3 +1,4 @@
+import {Category} from './DeskCategory.jsx'
 import {emailDay} from './orderInbox.js'
 import {matchesDate} from './orderDates.js'
 import React,{useEffect,useRef,useState} from 'react'
@@ -62,7 +63,7 @@ async function load(){
  }
  return sources.filter(s=>!seen.has(s.marker)).map(s=>({...s,rows,products:catalog.data}))
 }
-export default function EmailOrders({customers,orders,money,refresh,section,query,city,bounds,basis,countMail}){
+export default function EmailOrders({customers,orders,money,refresh,section,query,city,bounds,basis,countMail,categories}){
  const [queue,set]=useState([]),[error,fail]=useState(''),[busy,wait]=useState(true),[review,show]=useState(null),[notice,say]=useState('')
  const lock=useRef(false),version=useRef(0)
  async function sync(){
@@ -100,7 +101,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  async function followup(source,outcome){
   if(lock.current||busy)return
   const undo=!outcome
-  const what=undo?'Reopen this email in Pending?':'Mark this email as '+outcome+' and move it to Past?'
+  const what=undo?'Reopen this email in New Orders?':'Mark this email as '+outcome+' and move it to Past Orders?'
   if(!window.confirm(what+' This only records your follow-up. No customer email, order or invoice will be created.'))return
   lock.current=true;wait(true);say('');show(null)
   try{
@@ -111,7 +112,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
     table.insert({message_key:source.key,revision:source.revision,outcome})
    const {error,data}=await action.select('message_key').single()
    if(error||!data)throw Error()
-   say(undo?'Reopened in Pending.':'Marked '+outcome+' · See Past for the email record.')
+   say(undo?'Reopened in New Orders.':'Marked '+outcome+' · See Past Orders for the email record.')
   }catch{say('Email status could not be verified. Check the refreshed list before retrying.')}
   finally{lock.current=false;await sync()}
  }
@@ -121,20 +122,24 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
    matchesDate({date:emailDay(o.received),requested_delivery_date:o.date},basis,bounds)&&
    [o.business,o.c?.business_name,o.c?.city,o.id].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase())
  })
- const done=matches.filter(s=>s.handled).length,total=matches.length
- useEffect(()=>{countMail(error||busy?null:{Pending:total-done,Past:done,All:total})},[done,total,error,busy,countMail])
- const shown=matches.filter(s=>section==='All'||(section==='Past')===!!s.handled)
+ const record=s=>'email:'+s.key+':'+s.revision+':'+(s.handled?.handled_at||'open')
+ const automatic=s=>s.handled?'Past':'Pending'
+ const group=s=>categories.values?.[record(s)]||automatic(s)
+ const [Pending,Upcoming,Past]=['Pending','Upcoming','Past'].map(k=>matches.filter(s=>group(s)===k).length)
+ useEffect(()=>{countMail(error||busy?null:{Pending,Upcoming,Past,All:Pending+Upcoming+Past})},[Pending,Upcoming,Past,error,busy,countMail])
+ const shown=matches.filter(s=>section==='All'||group(s)===section)
   .sort((a,b)=>Number(!!a.handled)-Number(!!b.handled)||String(b.handled?.handled_at||emailDay(b.row[2])).localeCompare(String(a.handled?.handled_at||emailDay(a.row[2]))))
  const Box='section'
  return <Box className="order-inbox">
- <div className="row"><h3>{section==='Pending'?'Incoming email':section==='Past'?'Handled email':'Email requests'} · {busy||error?'…':shown.length}</h3>
+ <div className="row"><h3>Email requests · {busy||error?'…':shown.length}</h3>
  <button className="outline" disabled={busy} onClick={sync}>Refresh inbox</button></div>
- <p role="status">{error||(busy?'Checking email orders…':notice||(!shown.length?'':section==='Past'?'Handled emails · Excluded from order totals.':''))}</p>
+ <p role="status">{error||(busy?'Checking email orders…':notice)}</p>
  {shown.map((source,i)=>{
  const o=matchOrder(source.row,source.rows,customers,source.products)
  const quote=review?.key===source.key?review.quote:null
  return <article className="order-card" key={source.key+i} style={{marginTop:10,overflowWrap:'anywhere'}}>
  <div><span className="order-origin">Email</span><strong>{o.business||'Unmatched customer'}</strong><small>{o.received} · {source.handled?source.handled.outcome+' · '+day(source.handled.handled_at):o.issues.length?'Needs review':'Pending'}</small>
+ <Category desk={categories} id={record(source)} automatic={automatic(source)} label={o.business||'email request'}/>
  <p>{o.c?.business_name} {o.c?.city}</p>
  {validId(o.thread)&&<a href={'https://mail.google.com/mail/u/0/#all/'+o.thread} target="_blank" rel="noreferrer">Open email ↗</a>}</div>
  <div>{o.lines.map((l,j)=><p key={j}>{String(l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>)}

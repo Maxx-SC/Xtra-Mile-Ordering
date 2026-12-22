@@ -1,3 +1,4 @@
+import {Category,useCategories,names} from './DeskCategory.jsx'
 import MobileFold from './MobileFold.jsx'
 import {fulfillment,byDelivery} from './orderInbox.js'
 import {periods,dateBounds,matchesDate} from './orderDates.js'
@@ -15,16 +16,10 @@ import EmailOrders from './EmailOrders.jsx'
 import {InvoiceWatcher,publishedInvoice,invoiceLabels,realInvoice,verifiedStatus,loadInvoiceStage} from './invoiceReview.jsx'
 
 const invoiced=o=>realInvoice(o)&&publishedInvoice.has(o.square_invoice_status)
-const orderQueue=o=>fulfillment(o,invoiced(o))
+const automatic=o=>fulfillment(o,invoiced(o))
 const orderStages=['Upcoming','Pending','Past','All']
-const guidance={
- Upcoming:'Confirmed orders to fulfill, earliest delivery first. Orders waiting for a date come last.',
- Pending:'Review new orders, quotes and incoming email requests.',
- Past:'Delivered, invoiced or closed orders and handled email records.',
- All:'All active records, including test orders.'
-}
 function stageLabel(o,today){
- const stage=orderQueue(o)
+ const stage=automatic(o)
  if(stage==='Upcoming')return !o.confirmed_delivery_date?'Confirmed · Set delivery date':o.confirmed_delivery_date<today?'Past due · Check fulfillment':o.confirmed_delivery_date===today?'Due today':'Scheduled'
  if(stage==='Pending')return o.requires_quote?'Quote needed':'Pending confirmation'
  return invoiced(o)?'Invoiced':o.order_status
@@ -39,6 +34,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     return ()=>media.removeEventListener('change',update)
   },[])
   const [section,view]=useState('Upcoming')
+  const categories=useCategories(orders)
+  const orderQueue=o=>categories.values?.['order:'+o.id]||automatic(o)
   const [emailCounts,countMail]=useState(null)
   const [invoiceFeed,syncInvoices]=useState({byOrder:{},at:null,unverified:0})
   const [query,search]=useState('')
@@ -122,18 +119,18 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     <div className="order-home">
     <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
     <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
-    <style>{`.desk .order-stages.order-status-stages{grid-template-columns:repeat(4,minmax(0,1fr))}.desk .order-status-stages button{flex-wrap:wrap;gap:4px}.desk .order-status-stages small{width:100%;font-size:12px}.desk .queue-guide{margin:-6px 0 14px;color:var(--ink2);font-size:14px}@media(max-width:540px){.desk .order-stages.order-status-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}`}</style>
+
     <nav className="order-stages order-status-stages" aria-label="Order queues">
      {orderStages.map(name=>{
        const count=name==='All'?active.length:active.filter(o=>orderQueue(o)===name).length
        return <button key={name} aria-pressed={section===name} onClick={()=>selectSection(name)}>
-        <span>{name==='All'?'All orders':name}</span><strong>{count}</strong>{emailCounts?.[name]>0&&<small>+ {emailCounts[name]} email</small>}
+        <span>{names[name]}{emailCounts?.[name]>0&&<small>+ {emailCounts[name]} email</small>}</span><strong>{count}</strong>
        </button>
      })}
     </nav>
-    <p className="queue-guide">{filter==='Archived'?'Archived orders':guidance[section]}</p>
+    {categories.message&&<p role="status">{categories.message}</p>}
     <section className="orders-board">
-    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':''} {filter==='Invoiced'?'Published does not confirm the customer read or received an email.':''}</p>}
+    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':''}</p>}
     {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
@@ -151,15 +148,16 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       </ol>:<p>No qualifying orders in this view.</p>}
     </details>
     </Report>}
-    <h3>{filter==='Archived'?'Archived orders':section==='All'?'Order Desk':section+' orders'} · {shown.length}</h3>
+    <h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>
     {notice&&<p role="status">{notice}</p>}
     <div className="order-list">{shown.map(o=><OrderRow key={o.id} {...{phone,o,money,stage:stageLabel(o,today)}}>
       <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · <b>{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
+      {filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
       <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>
-      {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&<p>Unsent draft. Verify delivery, quantities and customer acceptance before issuing in Square.</p>}
+
       {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
       
       {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
@@ -168,7 +166,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
       {filter!=='Archived'&&o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
         {!o.accepted_at&&o.is_test===false&&(!o.square_environment||o.live)&&!o.internal&&o.subtotal>0&&o.invoice_sync_status==='pending'&&!o.square_invoice_id&&<button type="button" disabled={busy||working} onClick={()=>confirmDelivery(o.id,null)}>Confirm Order</button>}
-        <small>{o.accepted_at?'Order confirmed. ':''}Choose a date to queue the Square draft.</small>
+
         <input aria-label={'Delivery for '+o.account} type="date" value={deliveryDates[o.id]||''} onChange={e=>setDeliveryDates(old=>({...old,[o.id]:e.target.value}))}/>
         <button className="outline" disabled={busy||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
       </div>
@@ -178,11 +176,11 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
       </div></OrderRow>)}</div>
-    {!shown.length&&<p>No matching {section==='All'?'':section.toLowerCase()} orders in the order desk.</p>}
+    {!shown.length&&<p>No matching orders.</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
-    <div hidden={filter!=='All Orders'||section==='Upcoming'}>
+    <div hidden={filter!=='All Orders'||(emailCounts?.[section]===0)}>
      <MobileFold title="Email Orders" className="no-desktop-heading" summary={emailCounts?.[section]!=null?emailCounts[section]+' in this queue':null}>
-      <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail}}/>
+      <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail,categories}}/>
      </MobileFold>
     </div>
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{

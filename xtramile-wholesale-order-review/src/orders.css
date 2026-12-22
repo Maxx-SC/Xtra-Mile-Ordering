@@ -128,3 +128,13 @@
  .desk .order-inbox .mail-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .desk .mail-actions small{grid-column:1/-1}
 }
+
+.desk .order-stages.order-status-stages{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+html .desk .order-status-stages.order-stages button{background:var(--soft);color:var(--ink2);border:1px solid color-mix(in srgb,var(--accent2) 48%,var(--edge));border-radius:10px;flex-direction:row;justify-content:space-between;gap:6px;padding:12px;font-weight:700;box-shadow:none}
+html .desk .order-status-stages.order-stages button[aria-pressed=true]{background:var(--accent2);color:var(--paper);border-color:var(--accent2)}
+.desk .order-status-stages strong{color:inherit;font-size:20px}
+.desk .order-status-stages span{text-align:left;line-height:1.25}
+.desk .order-status-stages small{display:block;font-size:12px;color:inherit}
+.desk .orders-board .desk-category{margin-top:10px;color:var(--quiet)}
+.desk .orders-board .desk-category select{width:100%;min-width:0;max-width:100%;min-height:44px;border-radius:9px;border:1px solid var(--edge);background:var(--soft);color:var(--ink2);padding:8px;font-size:16px;font-weight:600}
+@media(max-width:850px){.desk .order-stages.order-status-stages{grid-template-columns:repeat(2,minmax(0,1fr))}html .desk .order-status-stages.order-stages button{font-size:13px;padding:10px 8px}}
