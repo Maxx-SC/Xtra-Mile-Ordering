@@ -138,3 +138,21 @@ html .desk .order-status-stages.order-stages button[aria-pressed=true]{backgroun
 .desk .orders-board .desk-category{margin-top:10px;color:var(--quiet)}
 .desk .orders-board .desk-category select{width:100%;min-width:0;max-width:100%;min-height:44px;border-radius:9px;border:1px solid var(--edge);background:var(--soft);color:var(--ink2);padding:8px;font-size:16px;font-weight:600}
 @media(max-width:850px){.desk .order-stages.order-status-stages{grid-template-columns:repeat(2,minmax(0,1fr))}html .desk .order-status-stages.order-stages button{font-size:13px;padding:10px 8px}}
+
+.desk .order-home .phone-filters>label input[type=search]{padding-inline-start:40px}
+.desk .desk-search>summary{cursor:pointer;color:var(--quiet);font-weight:600;padding:12px 0;border-block:1px solid var(--edge)}
+.desk .desk-search[open]>summary{margin-bottom:12px}
+.desk .delivery-board section{margin:14px 0 20px}
+.desk .delivery-board h3,.desk .delivery-board h3 span{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.desk .delivery-board h3{justify-content:space-between;background:var(--soft);color:var(--accent2);padding:10px 12px;font-size:16px;border-radius:9px;margin:0}
+.desk .delivery-board h3 small{font-size:13px;color:inherit}
+.desk .delivery-stop{border:1px solid var(--edge);border-radius:12px;padding:0 14px 12px;background:var(--paper);margin-top:9px;overflow-wrap:anywhere}
+.desk .delivery-stop>details>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 10px;list-style:none;padding:14px 0;cursor:pointer;color:var(--ink2);font-size:16px}
+.delivery-stop>details>summary::-webkit-details-marker{display:none}
+.delivery-stop>details[open]>summary>svg{transform:rotate(180deg)}
+.delivery-stop summary small,.delivery-stop .stop-address,.delivery-stop .stop-address span{display:block;font-weight:500;font-size:14px;color:var(--quiet)}
+.delivery-stop .stop-address{grid-column:1/-1}
+.desk .delivery-stop summary>b{color:var(--accent2);font-size:15px}
+.desk .orders-board .delivery-stop>.desk-category{display:flex;align-items:center;gap:12px;margin:0;justify-content:space-between}
+.desk .orders-board .delivery-stop>.desk-category select{width:min(75%,255px);background:var(--soft);color:var(--ink2)}
+.desk .delivery-stop .order-card{border:0;padding:12px 0;border-block:1px solid var(--edge);border-radius:0;margin-bottom:12px}
