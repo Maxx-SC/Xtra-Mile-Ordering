@@ -1,3 +1,4 @@
+import DeliveryBoard from './DeliveryBoard.jsx'
 import {Category,useCategories,names} from './DeskCategory.jsx'
 import MobileFold from './MobileFold.jsx'
 import {fulfillment,byDelivery} from './orderInbox.js'
@@ -69,12 +70,12 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     }catch(e){fail(e.message)}finally{lock(false)}
   }
   const cities=new Map(customers.map(c=>[c.id,c.city?.trim()||'Unknown city']))
-  const names=new Map(customers.map(c=>[c.id,c.business_name]))
-  const invoiceKeys=orders.filter(o=>realInvoice(o)&&!archive?.has(o.id)&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&names.get(o.customer_id)?.trim().toLowerCase()!=='xtra-mile internal validation'&&o.id!=='6b47047d-bcb9-4782-a7fd-92d0ffa34adf').slice(0,120).map(o=>o.id).sort().join(',')
+  const customerNames=new Map(customers.map(c=>[c.id,c.business_name]))
+  const invoiceKeys=orders.filter(o=>realInvoice(o)&&!archive?.has(o.id)&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&customerNames.get(o.customer_id)?.trim().toLowerCase()!=='xtra-mile internal validation'&&o.id!=='6b47047d-bcb9-4782-a7fd-92d0ffa34adf').slice(0,120).map(o=>o.id).sort().join(',')
   const all=orders.map(order=>{
    const invoice=realInvoice(order)?verifiedStatus(invoiceFeed,order.id,order.square_invoice_id):null
    const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true}:order
-   return {...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||names.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:names.get(o.customer_id)||o.customer_id||'Unknown retailer'}
+   return {...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown retailer'}
   })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
   const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
@@ -86,6 +87,8 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const clearAll=()=>{resetDates();search('');selectCity('');selectSection('All')}
   const archived=rows.filter(o=>archive?.has(o.id))
   const shown=filter==='Archived'?archived:visible.filter(filters[filter])
+  const tracking=section==='Upcoming'&&filter!=='Archived'
+  const addresses=new Map(customers.map(c=>[c.id,c.delivery_address]))
   const report=summarize(shown,group)
   const loadCandidates=shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&o.confirmed_delivery_date&&realInvoice(o)&&!/cancel|void|reject|refund/i.test(o.order_status||''))
   const loadStage=o=>loadInvoiceStage(o.square_invoice_status,o.invoice_verified)
@@ -113,46 +116,9 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <button className="outline" onClick={clearAll}>Reset</button>
     </div>
   const Report='details'
-  return <Workspace inboxOrders={archive?all.filter(o=>!archive.has(o.id)):null}
-    openOrder={o=>{search(o.id);selectSection('All');selectCity('');resetDates()}}
-    archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
-    <div className="order-home">
-    <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
-    <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
-
-    <nav className="order-stages order-status-stages" aria-label="Order queues">
-     {orderStages.map(name=>{
-       const count=name==='All'?active.length:active.filter(o=>orderQueue(o)===name).length
-       return <button key={name} aria-pressed={section===name} onClick={()=>selectSection(name)}>
-        <span>{names[name]}{emailCounts?.[name]>0&&<small>+ {emailCounts[name]} email</small>}</span><strong>{count}</strong>
-       </button>
-     })}
-    </nav>
-    {categories.message&&<p role="status">{categories.message}</p>}
-    <section className="orders-board">
-    {invoiceKeys&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Some Square statuses could not be verified. Showing last known status.':''}</p>}
-    {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
-    {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
-    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
-      <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
-    {failure&&<p role="alert">{failure}</p>}
-    {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
-    <p>Production orders · Before payments and refunds</p>
-    {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
-    <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>
-    <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>
-      <summary style={{cursor:'pointer',padding:'15px 0',fontWeight:650}}>Order Value by {group} ({report.ranking.length})</summary>
-      <div className="xmbar"><label>Group by <select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></label></div>
-      {report.ranking.length?<ol aria-label="Order value ranking" style={{listStyle:'none',margin:0,padding:0,maxHeight:'min(52dvh,480px)',overflowY:'auto',overscrollBehavior:'contain'}} tabIndex={0}>
-        {report.ranking.map(({name,value},i)=><li className="xmrank" key={i}><span>{i+1}. {name}</span><meter aria-label={name} min="0" max={Math.max(1,report.ranking[0].value)} value={value}/><b>{money(value/100)}</b></li>)}
-      </ol>:<p>No qualifying orders in this view.</p>}
-    </details>
-    </Report>}
-    <h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>
-    {notice&&<p role="status">{notice}</p>}
-    <div className="order-list">{shown.map(o=><OrderRow key={o.id} {...{phone,o,money,stage:stageLabel(o,today)}}>
+  const renderOrder=o=><OrderRow key={o.id} {...{phone:phone&&!tracking,o,money,stage:stageLabel(o,today)}}>
       <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · <b>{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
-      {filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
+      {!tracking&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
@@ -175,17 +141,58 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
         <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
-      </div></OrderRow>)}</div>
-    {!shown.length&&<p>No matching orders.</p>}
+      </div></OrderRow>
+  return <Workspace inboxOrders={archive?all.filter(o=>!archive.has(o.id)):null}
+    openOrder={o=>{search(o.id);selectSection('All');selectCity('');resetDates()}}
+    archiveControl={archiveControl} orders={orders} accounts={customers} refresh={refresh}><>
+    <div className="order-home">
+    <InvoiceWatcher keys={invoiceKeys} onUpdate={syncInvoices}/>
+    <div className="phone-create-wrap"><PhoneCreate {...{customers,products,money,refresh}}/></div>
+
+    <div role="group" className="order-stages order-status-stages" aria-label="Order queues">
+     {orderStages.map(name=>{
+       const count=name==='All'?active.length:active.filter(o=>orderQueue(o)===name).length
+       return <button key={name} aria-pressed={section===name} onClick={()=>selectSection(name)}>
+        <span>{names[name]}{emailCounts?.[name]>0&&<small>+ {emailCounts[name]} email</small>}</span><strong>{count}</strong>
+       </button>
+     })}
+    </div>
+    {categories.message&&<p role="status">{categories.message}</p>}
+    <section className="orders-board">
+    {invoiceKeys&&(!invoiceFeed.at||invoiceFeed.unverified>0)&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Square · '+invoiceFeed.unverified+' unverified · Last known status':''}</p>}
+    <details className="desk-search"><summary>Search &amp; filters{(query||city||period!=='All dates'||filter!=='All Orders')?' · Active':''}</summary>
+    {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
+    {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
+    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
+      <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
+    </details>
+    {failure&&<p role="alert">{failure}</p>}
+    {!tracking&&<h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>}
+    {notice&&<p role="status">{notice}</p>}
+    {tracking?<DeliveryBoard {...{rows:shown,today,categories,automatic,addresses}}>{renderOrder}</DeliveryBoard>:<div className="order-list">{shown.map(renderOrder)}</div>}
+    {!shown.length&&!emailCounts?.[section]&&<p>{tracking&&!query&&!city&&period==='All dates'&&filter==='All Orders'?'No orders need delivery.':'No matching orders.'}</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
     <div hidden={filter!=='All Orders'||(emailCounts?.[section]===0)}>
      <MobileFold title="Email Orders" className="no-desktop-heading" summary={emailCounts?.[section]!=null?emailCounts[section]+' in this queue':null}>
       <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail,categories}}/>
      </MobileFold>
     </div>
+    {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+    <p>Production orders · Before payments and refunds</p>
+    {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
+    <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>
+    <details style={{margin:'18px 0',borderBlock:'1px solid var(--edge)'}}>
+      <summary style={{cursor:'pointer',padding:'15px 0',fontWeight:650}}>Order Value by {group} ({report.ranking.length})</summary>
+      <div className="xmbar"><label>Group by <select aria-label="Group by" value={group} onChange={e=>groupBy(e.target.value)}>{['Account','Brand','SKU'].map(g=><option key={g}>{g}</option>)}</select></label></div>
+      {report.ranking.length?<ol aria-label="Order value ranking" style={{listStyle:'none',margin:0,padding:0,maxHeight:'min(52dvh,480px)',overflowY:'auto',overscrollBehavior:'contain'}} tabIndex={0}>
+        {report.ranking.map(({name,value},i)=><li className="xmrank" key={i}><span>{i+1}. {name}</span><meter aria-label={name} min="0" max={Math.max(1,report.ranking[0].value)} value={value}/><b>{money(value/100)}</b></li>)}
+      </ol>:<p>No qualifying orders in this view.</p>}
+    </details>
+    </Report>}
     {editing&&<OrderEditor order={editing} money={money} onClose={()=>edit(null)} onSaved={()=>{
       setDeliveryDates(prev=>({...prev,[editing.id]:''}));say('Saved #'+editing.id.slice(0,8));edit(null);refresh()
     }}/>}
     </section></div>
   </><>{children}</></Workspace>
 }
+
