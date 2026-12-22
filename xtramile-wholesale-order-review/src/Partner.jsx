@@ -107,7 +107,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
- function order(o){return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status}</b></div>
+ function order(o){return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status==='new'&&(o.accepted_at||o.confirmed_delivery_date)?'Confirmed':o.order_status}</b></div>
  <p className="order-meta">Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
  {(o.order_items||[]).map((l,i)=><div className="order-product" key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
  <p className="order-delivery"><Truck size={16}/> {deliveryLabel(o)}</p>
