@@ -1,4 +1,4 @@
-import {Stock,useStock} from './Stock.jsx'
+import {Stock,useStock,StockEditor} from './Stock.jsx'
 import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
 import React,{useState} from 'react'
@@ -10,7 +10,8 @@ export default function Catalog({accounts}){
  const [deal,showDeal]=useState(null)
  const [list,set]=useState(null),[filter,select]=useState(''),[q,search]=useState(''),[form,edit]=useState(null),[prices,price]=useState([]),[message,say]=useState(''),[busy,lock]=useState(false)
  const [activeList,setActiveList]=useState(true)
- const stock=useStock(list)
+ const [adjustment,adjust]=useState(null)
+ const [stock,refreshStock]=useStock(list)
  const activeProducts=(list||[]).filter(p=>p.active)
  const deactivatedProducts=(list||[]).filter(p=>!p.active)
  const products=activeList?activeProducts:deactivatedProducts
@@ -87,6 +88,7 @@ export default function Catalog({accounts}){
    }finally{step('')}
  }
  function choose(p,action){
+   if(action==='stock')adjust({product:p,before:stock.get(p.id)??null})
    if(action==='edit')open(p)
    if(action==='sku')run(()=>changeSku(p))
    if(action==='check')run(()=>reconcile([p],'check'))
@@ -160,6 +162,7 @@ export default function Catalog({accounts}){
  return <details open className="xmhistory xm-catalog" onToggle={e=>{if(e.currentTarget.open&&!list&&!busy)run(load)}}>
   <summary>Catalog &amp; Pricing</summary>
   {!econ&&<p>SKU and base case price changes sync to Square.</p>}
+  {adjustment&&<StockEditor {...adjustment} close={()=>adjust(null)} refresh={refreshStock}/>}
   <fieldset disabled={busy} className="xmedit">
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button><button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>{!econ&&deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {econ?<UnitEconomics refresh={list}/>:deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
@@ -238,6 +241,7 @@ export default function Catalog({accounts}){
       <select aria-label={'Actions for '+labelFor(p)+' '+p.sku} value="" disabled={!!form||review.length>0} onChange={e=>choose(p,e.target.value)}>
        <option value="" disabled>Actions</option>
        <option value="edit">Edit</option>
+       {p.active&&<option value="stock" disabled={!stock}>Adjust inventory</option>}
        {linked(p)&&<option value="sku" disabled={!!pending}>Change SKU</option>}
        {p.active&&linked(p)&&<option value="check">Check POS</option>}
        {p.active&&linked(p)&&<option value="sync">Sync to Square</option>}
