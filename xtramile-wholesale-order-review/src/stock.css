@@ -35,3 +35,18 @@
   min-width:0;max-width:100%;overflow-wrap:anywhere
  }
 }
+
+.desk dialog.xm-stock-editor{
+ box-sizing:border-box;width:min(410px,92vw);max-height:90dvh;overflow:auto;
+ color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:22px
+}
+.xm-stock-editor::backdrop{background:rgba(10,20,35,.58)}
+.xm-stock-editor h3{margin:0 0 12px}
+.xm-stock-editor small{display:block;margin-top:6px}
+.desk .xm-stock-editor fieldset{display:grid;gap:14px;border:0;margin:20px 0 14px;padding:0;min-width:0}
+.desk .xm-stock-editor :is(input,select){display:block;box-sizing:border-box;width:100%;font-size:16px;margin-top:6px;min-height:44px;padding:10px;border-radius:10px}
+.xm-stock-preview,.xm-stock-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.xm-stock-preview{border-block:1px solid var(--edge);padding:14px 0;font-variant-numeric:tabular-nums}
+.xm-stock-buttons{margin:16px 0}
+.xm-stock-buttons button{min-height:44px;flex:auto}
+.xm-stock-editor summary{cursor:pointer;font-size:14px}
