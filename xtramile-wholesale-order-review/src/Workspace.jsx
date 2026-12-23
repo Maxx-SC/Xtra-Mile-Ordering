@@ -2,7 +2,7 @@ import MobileFold from './MobileFold.jsx'
 import QuickReview from './QuickReview.jsx'
 import Notifications from './Notifications.jsx'
 import {inbox} from './notifications.js'
-import {Bell} from 'lucide-react'
+import {Bell,Calculator} from 'lucide-react'
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
@@ -15,11 +15,11 @@ import React,{useState} from 'react'
 import {Headphones,MessageSquare,Mail,LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,ArrowUpRight,ChevronRight,Clock3,CircleAlert,Sprout,Search,ArrowRight,RotateCw} from 'lucide-react'
 import {queues} from './opportunities.js'
 import History,{useReport} from './History.jsx'
-import Catalog from './Catalog.jsx'
+import Catalog,{UnitEconomics} from './Catalog.jsx'
 import './workspace.css'
 import SquareDirectory from './SquareDirectory.jsx'
-const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications']
-const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck,Store,Bell]
+const pages=['Overview','Sales','Orders','Accounts','Catalog','Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval','Unit Econ']
+const icons=[LayoutDashboard,ChartNoAxesCombined,ShoppingBag,Users,Package,ChartColumn,Mail,Headphones,Truck,Store,Bell,null,Calculator]
 const statusIcons=[CircleAlert,Clock3,Sprout]
 const money=(v,exact=false)=>v==null?'—':(v/100).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:exact?2:0,maximumFractionDigits:exact?2:0})
 const month=s=>/^\d{4}-\d\d$/.test(s)?new Date(s+'-01T12:00:00Z').toLocaleString('en-US',{month:'short'}):s
@@ -398,7 +398,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </>
  return <section className="xm desk" data-attention-view={page===1&&index===0?true:undefined}>
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
- <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page])}</p></div>
+ <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account approval','Unit Economics'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' retailer records','Product listings and case prices'][page])}</p></div>
  {[0,1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3></article>}
@@ -424,6 +424,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {page===2&&<div className="card">{children[0]}</div>}
  {page===3&&<SquareDirectory accounts={directory} refresh={refresh}>{children[1]}</SquareDirectory>}
  {page===4&&<Catalog accounts={accounts}/>}
+ {page===12&&<div className="card"><UnitEconomics standalone/></div>}
  {page===7&&<Support admin tickets={tickets}/>}
  {page===5&&data&&<History data={data}/>}
  </section>
@@ -509,7 +510,7 @@ function SectionMenu({page,navigate,pending,count}){
    <ChevronDown size={15} aria-hidden="true"/>
   </button>
   <div id="section-options" className={open?'expanded':''}>
-   {[0,10,1,2,8,6,4,9,7,3,5].map(i=>{
+   {[0,10,1,2,8,6,4,12,9,7,3,5].map(i=>{
     const Icon=icons[i]
     return <button type="button" key={i} aria-current={i===page?'page':undefined}
      onClick={()=>{if(open)close();navigate(i)}}>

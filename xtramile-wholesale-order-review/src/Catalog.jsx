@@ -255,7 +255,8 @@ export default function Catalog({accounts}){
 const dollars=n=>n==null||!Number.isFinite(n)?'—':'$'+n.toFixed(2)
 const margin=(revenue,cost)=>revenue>0&&cost!=null?((revenue-cost)*100/revenue).toFixed(1)+'%':'—'
 const amount=v=>v==null||String(v).trim()===''?null:Number(v)
-function UnitEconomics({refresh}){
+export function UnitEconomics({refresh,standalone=false}){
+ const [revision,reload]=React.useReducer(n=>n+1,0)
  const [rows,setRows]=useState(null),[error,warn]=useState(''),[query,search]=useState(''),[active,status]=useState(true)
  React.useEffect(()=>{
   let stopped=false,running=false
@@ -266,14 +267,14 @@ function UnitEconomics({refresh}){
     const result=await supabase.from('products').select('id,sku,brand,product_name,flavor,active,units_per_case,pricing_tiers(tier_number,price_per_case),xm_unit_econ(*)').order('brand').order('sku')
     if(result.error)throw result.error
     if(!stopped){setRows(result.data);warn('')}
-   }catch{if(!stopped)warn('Unable to refresh economics. Check your connection and refresh the catalog.')}
+   }catch{if(!stopped)warn('Unable to refresh economics. Check your connection and refresh the data.')}
    finally{running=false}
   }
   read()
   const timer=setInterval(()=>{if(!document.hidden)read()},60000)
   window.addEventListener('focus',read)
   return ()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',read)}
- },[refresh])
+ },[refresh,revision])
  const brands=new Map()
  for(const p of rows||[]){
   if(p.active!==active||![p.brand,p.product_name,p.flavor,p.sku].join(' ').toLowerCase().includes(query.trim().toLowerCase()))continue
@@ -283,6 +284,12 @@ function UnitEconomics({refresh}){
  return <section className="ue">
   <style>{`
   .desk .ue{min-width:0;color:var(--ink2);line-height:1.45}
+  .desk .ue .ue-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .desk .ue .ue-help{flex:1 1 240px;border-radius:10px;background:var(--soft);margin:0;padding:0}
+  .desk .ue .ue-help summary{cursor:pointer;font-weight:650;padding:12px 16px;color:var(--ink2)}
+  .desk .ue .ue-help ol{max-width:76ch;margin:0;padding:0 22px 16px 38px;font-size:15px}
+  .desk .ue .ue-help li+li{margin-top:7px}
+  .desk .ue .ue-toolbar button.plain{padding:12px;min-height:44px}
   .desk .ue .ue-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin:12px 0}
   .desk .ue :is(input,select){font-size:16px;width:100%;min-width:0;padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink2)}
   .desk .ue details.ue-brand{padding:0;margin:12px 0;border:1px solid var(--edge);border-radius:12px;min-width:0;background:var(--paper)}
@@ -305,9 +312,19 @@ function UnitEconomics({refresh}){
    .desk .ue table :is(th,td){padding:8px 6px}
   }
   `}</style>
-  <h3>Unit Economics</h3>
-  <p>Admin only · Standard tiers follow the catalog. Cost, shelf price and preferred price are for planning only. Saving here leaves customer prices and Square unchanged.</p>
-  <p>Enter a shelf price before tax to see retailer margins at full sell-through. Otherwise the estimate targets a 40% retailer margin at Tier 1. Contribution is gross profit per case before overhead.</p>
+  {!standalone&&<h3>Unit Economics</h3>}
+  <div className="ue-toolbar">
+   <details className="ue-help">
+    <summary>How to use Unit Econ</summary>
+    <ol>
+     <li>Search by brand, flavor or SKU. Open a brand and check the units per case.</li>
+     <li>Enter your acquisition cost per case and the shelf price per unit before tax. Leave the shelf price blank to estimate a 40% retailer margin at Tier 1.</li>
+     <li>Enter an optional preferred case price to compare it with the standard catalog tiers. Retail profit assumes every unit sells. Xtra-Mile profit excludes overhead.</li>
+     <li>Choose <strong>Save inputs</strong> on each product to keep your planning figures. Customer prices and Square stay unchanged.</li>
+    </ol>
+   </details>
+   {standalone&&<button type="button" className="plain" onClick={reload}>Refresh data</button>}
+  </div>
   <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Search brand, flavor or SKU" value={query} onChange={e=>search(e.target.value)}/>
   <select aria-label="Product status" value={active?'active':'inactive'} onChange={e=>status(e.target.value==='active')}><option value="active">Active catalog</option><option value="inactive">Deactivated products</option></select></div>
   {error&&<p role="alert">{error}</p>}
