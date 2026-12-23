@@ -155,7 +155,7 @@ export default function App(){
    const orderDetails=summary+',xm_order_stops(stops),order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'
    const [accounts,detail,archive,verification]=await Promise.all([
      supabase.from('customers').select('id,user_id,business_name,contact_name,email,contact_email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
-     read(orderDetails+',square_invoice_id').then(result=>result.error?read(orderDetails):result),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness')
+     read(orderDetails+',square_invoice_id,xm_invoice_records(id,reference,recorded_at,undone_at)').then(result=>result.error?read(orderDetails+',square_invoice_id').then(r=>r.error?read(orderDetails):r):result),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness')
    ])
    readyStatus(verification?.data||{})
    if(verification?.error)setError('Unable to verify account emails. Refresh Accounts.')

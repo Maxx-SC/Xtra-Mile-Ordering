@@ -156,3 +156,8 @@ html .desk .order-status-stages.order-stages button[aria-pressed=true]{backgroun
 .desk .orders-board .delivery-stop>.desk-category{display:flex;align-items:center;gap:12px;margin:0;justify-content:space-between}
 .desk .orders-board .delivery-stop>.desk-category select{width:min(75%,255px);background:var(--soft);color:var(--ink2)}
 .desk .delivery-stop .order-card{border:0;padding:12px 0;border-block:1px solid var(--edge);border-radius:0;margin-bottom:12px}
+
+.manual-invoice{margin-block:.6rem;max-width:100%;overflow-wrap:anywhere}
+.manual-invoice summary{cursor:pointer;font-weight:650;padding-block:.5rem}
+.manual-invoice input{display:block;box-sizing:border-box;width:100%;min-width:0;margin:.35rem 0 .65rem;font-size:16px}
+.order-inbox input[type=checkbox]{width:auto}

@@ -1,3 +1,5 @@
+import ManualInvoice from './ManualInvoice.jsx'
+import {reconcile} from './manualInvoice.js'
 import DeliveryBoard from './DeliveryBoard.jsx'
 import {Category,useCategories,names} from './DeskCategory.jsx'
 import MobileFold from './MobileFold.jsx'
@@ -16,10 +18,11 @@ import './orders.css'
 import EmailOrders from './EmailOrders.jsx'
 import {InvoiceWatcher,publishedInvoice,invoiceLabels,realInvoice,verifiedStatus,loadInvoiceStage} from './invoiceReview.jsx'
 
-const invoiced=o=>realInvoice(o)&&publishedInvoice.has(o.square_invoice_status)
+const invoiced=o=>!!o.manual||realInvoice(o)&&publishedInvoice.has(o.square_invoice_status)
 const automatic=o=>fulfillment(o,invoiced(o))
 const orderStages=['Upcoming','Pending','Past','All']
 function stageLabel(o,today){
+ if(o.manual)return o.conflict?'Check both invoices':'Invoiced separately'
  const stage=automatic(o)
  if(stage==='Upcoming')return !o.confirmed_delivery_date?'Confirmed · Set delivery date':o.confirmed_delivery_date<today?'Past due · Check fulfillment':o.confirmed_delivery_date===today?'Due today':'Scheduled'
  if(stage==='Pending')return o.requires_quote?'Quote needed':'Pending confirmation'
@@ -36,7 +39,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   },[])
   const [section,view]=useState('Upcoming')
   const categories=useCategories(orders)
-  const orderQueue=o=>categories.values?.['order:'+o.id]||automatic(o)
+  const orderQueue=o=>o.manual?'Past':categories.values?.['order:'+o.id]||automatic(o)
   const [emailCounts,countMail]=useState(null)
   const [invoiceFeed,syncInvoices]=useState({byOrder:{},at:null,unverified:0})
   const [query,search]=useState('')
@@ -75,11 +78,11 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const all=orders.map(order=>{
    const invoice=realInvoice(order)?verifiedStatus(invoiceFeed,order.id,order.square_invoice_id):null
    const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true}:order
-   return {...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown retailer'}
+   return reconcile({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown retailer'})
   })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
-  const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
-  const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Invoiced':invoiced,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>o.square_invoice_status==='DRAFT'}
+  const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number,o.manual?.reference].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
+  const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Invoiced':invoiced,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>!o.manual&&o.square_invoice_status==='DRAFT'}
   const active=rows.filter(o=>!archive?.has(o.id)).sort((a,b)=>section==='Upcoming'?byDelivery(a,b):Date.parse(b.created_at)-Date.parse(a.created_at))
   const visible=active.filter(o=>section==='All'||orderQueue(o)===section)
   const selectSection=name=>{view(name);choose('All Orders')}
@@ -90,7 +93,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const tracking=section==='Upcoming'&&filter!=='Archived'
   const addresses=new Map(customers.map(c=>[c.id,c.delivery_address]))
   const report=summarize(shown,group)
-  const loadCandidates=shown.filter(o=>o.live&&!o.internal&&!o.requires_quote&&o.confirmed_delivery_date&&realInvoice(o)&&!/cancel|void|reject|refund/i.test(o.order_status||''))
+  const loadCandidates=shown.filter(o=>!o.manual&&o.live&&!o.internal&&!o.requires_quote&&o.confirmed_delivery_date&&realInvoice(o)&&!/cancel|void|reject|refund/i.test(o.order_status||''))
   const loadStage=o=>loadInvoiceStage(o.square_invoice_status,o.invoice_verified)
   const loading=loadCandidates.filter(o=>loadStage(o)==='Load')
   const delivered=loadCandidates.filter(o=>loadStage(o)==='Delivered')
@@ -118,26 +121,27 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const Report='details'
   const renderOrder=o=><OrderRow key={o.id} {...{phone:phone&&!tracking,o,money,stage:stageLabel(o,today)}}>
       <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · <b>{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
-      {!tracking&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
+      {!tracking&&!o.manual&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
-      <div><b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>
+      <div>{filter!=='Archived'&&<ManualInvoice {...{o,refresh,lock,say,fail}} disabled={busy||working||!archive}/>}
+      {(!o.manual||o.conflict)&&<b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>}
 
-      {o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
+      {!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
       
       {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
-      <p>Sync · {o.invoice_sync_status||'Unknown'}</p>
+      <p>{o.manual?'Original sync':'Sync'} · {o.invoice_sync_status||'Unknown'}</p>
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
       {filter!=='Archived'&&o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
         {!o.accepted_at&&o.is_test===false&&(!o.square_environment||o.live)&&!o.internal&&o.subtotal>0&&o.invoice_sync_status==='pending'&&!o.square_invoice_id&&<button type="button" disabled={busy||working} onClick={()=>confirmDelivery(o.id,null)}>Confirm Order</button>}
 
         <input aria-label={'Delivery for '+o.account} type="date" value={deliveryDates[o.id]||''} onChange={e=>setDeliveryDates(old=>({...old,[o.id]:e.target.value}))}/>
-        <button className="outline" disabled={busy||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
+        <button className="outline" disabled={busy||working||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
       </div>
       <div className="order-actions">
-       {filter!=='Archived'&&!o.accepted_at&&!o.xm_order_stops&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
+       {filter!=='Archived'&&!o.manual&&!o.accepted_at&&!o.xm_order_stops&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
@@ -166,6 +170,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
       <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
     </details>
+    {orders.some(o=>!Array.isArray(o.xm_invoice_records))&&<p role="alert">Manual invoice records unavailable. Check Square before processing orders.</p>}
     {failure&&<p role="alert">{failure}</p>}
     {!tracking&&<h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>}
     {notice&&<p role="status">{notice}</p>}
