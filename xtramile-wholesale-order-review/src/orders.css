@@ -157,7 +157,51 @@ html .desk .order-status-stages.order-stages button[aria-pressed=true]{backgroun
 .desk .orders-board .delivery-stop>.desk-category select{width:min(75%,255px);background:var(--soft);color:var(--ink2)}
 .desk .delivery-stop .order-card{border:0;padding:12px 0;border-block:1px solid var(--edge);border-radius:0;margin-bottom:12px}
 
-.manual-invoice{margin-block:.6rem;max-width:100%;overflow-wrap:anywhere}
-.manual-invoice summary{cursor:pointer;font-weight:650;padding-block:.5rem}
-.manual-invoice input{display:block;box-sizing:border-box;width:100%;min-width:0;margin:.35rem 0 .65rem;font-size:16px}
-.order-inbox input[type=checkbox]{width:auto}
+
+/* Use the active palette for order cards, email requests and their actions. */
+.desk .order-home{font-family:var(--bodyfont);color:var(--ink2)}
+.desk .order-home :is(.order-card,.phone-order,.delivery-stop,.order-stages button){
+ border-radius:var(--corner,12px);background:var(--paper);color:var(--ink2)
+}
+.desk .order-home :is(.order-list>.order-card,.email-request,.phone-order){box-shadow:var(--depth,none)}
+.desk .order-home .email-request{margin-top:12px}
+.desk .order-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.desk .order-heading strong{font:700 17px/1.35 var(--headfont)}
+.desk .order-heading .order-origin,.desk .order-state,.desk .order-home .po-footer em[data-alert=true]{
+ display:inline-flex;align-items:center;margin:0;padding:4px 9px;border-radius:var(--corner,8px);
+ color:var(--accent2);background:var(--soft);font-size:12px;font-weight:700
+}
+.desk .order-home .order-card :is(a,summary){color:var(--accent2);font-weight:600;cursor:pointer}
+.desk .order-billing>a{display:block;margin-top:6px}
+.desk .order-home .order-card .order-actions{grid-template-columns:minmax(0,1fr);gap:9px}
+.desk .order-home .order-actions:not(:has(>*)){display:none}
+.desk .order-home .order-actions .mail-actions{margin:0}
+.desk .order-home .order-actions p{margin:0}
+.desk .order-home .order-card button{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;
+ font:650 14px/1.35 var(--bodyfont);border-radius:min(12px,var(--corner,10px));padding:11px 12px
+}
+html .desk .order-home .order-card button.order-primary{
+ background:var(--accent2);border:1px solid var(--accent2);color:var(--paper)
+}
+html .desk .order-home .order-card button.outline{
+ background:var(--paper);color:var(--ink2);border:1px solid var(--edge)
+}
+.desk .order-home .order-card button:not(:disabled):hover{filter:brightness(.94)}
+.desk .order-home .order-card button:focus-visible{outline:3px solid var(--accent2);outline-offset:3px}
+.desk .order-home .order-card button:disabled{opacity:.55;cursor:not-allowed}
+.desk .order-home .manual-invoice form{display:grid;gap:10px;margin:10px 0 0;padding:12px;background:var(--soft);color:var(--ink2);border-radius:var(--corner,10px)}
+.desk .order-home .manual-invoice form p{font-size:13px;color:var(--ink2)}
+.desk .order-home .manual-invoice input{font-size:16px;margin:0}
+.desk .order-home .order-inbox>label{display:flex;align-items:center;gap:8px;margin-block:12px}
+.desk .order-inbox input[type=checkbox]{width:auto;accent-color:var(--accent2)}
+@media(min-width:761px){
+ .desk .order-home .order-card{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(185px,.85fr);gap:20px}
+ .desk .order-home .order-card:not(:has(>.order-actions>*)){grid-template-columns:1.2fr 1fr}
+ .desk .order-home .order-card>div:nth-child(2){border-inline-start:1px solid var(--edge);padding-inline-start:18px}
+}
+@media(max-width:760px){
+ .desk .order-home .order-card{grid-template-columns:minmax(0,1fr)}
+ .desk .order-home .phone-order .order-card{border-radius:0 0 var(--corner,12px) var(--corner,12px)}
+ .desk .order-home .order-card>div:nth-child(2){padding-top:12px;border-top:1px solid var(--edge)}
+}
