@@ -82,3 +82,25 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  background:var(--paper);color:var(--ink);border:1px solid var(--edge);font:inherit;font-size:16px
 }
 .desk .route-event .tools{display:flex;justify-content:flex-end;gap:10px}
+
+.route-calendar [data-route-day][data-advancing] {
+ box-shadow:inset -6px 0 0 #4285df;
+ background:var(--route-date-current)!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ .route-calendar .route-week-enter{animation:route-week-slide 180ms ease-out}
+ @keyframes route-week-slide{from{transform:translateX(14px);opacity:.65}}
+}
+.desk .route-calendar .route-batch{
+ display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;
+ border-radius:12px;background:var(--soft);margin-top:12px;position:sticky;top:56px;z-index:4
+}
+.desk .route-batch label{display:flex;align-items:center;gap:8px}
+.desk .route-batch input{font-size:16px;background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:8px;padding:8px}
+.desk .route-batch :is(input,button){min-height:44px;box-sizing:border-box}
+@media(max-width:600px){
+ .desk .route-calendar .route-batch{position:static;gap:6px}
+ .desk .route-batch label{flex:1 1 180px}
+ .desk .route-batch input{min-width:0;flex:1;width:0}
+ .desk .route-batch button{flex:auto}
+}
