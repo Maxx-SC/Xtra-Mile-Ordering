@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {terms,affectedPrices,planTierChange} from '../src/deals.js'
 import {priceRows,caseTier} from '../src/catalog.js'
 const products=[12,24].map(n=>{
- const p={id:'p'+n,active:true,sku:'test'+n,brand:'Test',units_per_case:n}
+ const p={id:'p'+n,active:true,sku:'test'+n,brand:'HY.Q',units_per_case:n}
  return {...p,pricing_tiers:priceRows(p.id,[30,26,24],p)}
 })
 const input={customer:'retailer',product:products[0],scope:'brand',type:'percentage_discount',value:'13.33',min:1,max:10}
@@ -16,7 +16,7 @@ test('all tiers calculate independently across mixed pack sizes and stop at quot
  const rows=affectedPrices(products,all,[])
  assert.equal(rows.length,2)
  for(const {p,values} of rows){
-  const width=p.units_per_case===12?10:5
+  const width=p.units_per_case===12?8:5
   assert.deepEqual(values.map(v=>v.value),[2600,2253,2080])
   assert.deepEqual(values.map(v=>v.end),[width,width*2,width*3])
   assert.equal(caseTier(p,width*3+1),null)

@@ -1,6 +1,10 @@
 export const tiers=[[1,5],[6,10],[11,15]]
+const naTwelve=[[1,8],[9,16],[17,24]]
 const twelve=[[1,10],[11,20],[21,30]]
-export const tiersFor=p=>Number(p?.units_per_case)===12?twelve:tiers
+export function tiersFor(p){
+ if(Number(p?.units_per_case)!==12)return tiers
+ return ['HY.Q','Lovely Bunch'].includes(p.brand)?naTwelve:twelve
+}
 export const limitFor=p=>tiersFor(p)[2][1]
 export const groupFor=p=>JSON.stringify([p.brand,limitFor(p)])
 export const caseTier=(p,n)=>tiersFor(p).findIndex(([lo,hi])=>n>=lo&&n<=hi)+1||null

@@ -23,13 +23,13 @@ Deno.serve(async (req:Request)=>{
        typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)||
        typeof sku!=='string'||!sku.trim()||sku!==sku.trim()||/[\x00-\x1f\x7f]/.test(sku)||
        ![variation,parent].every(v=>typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)))return reply({error:'Invalid SKU or product link.'},400)
-    const path='products?id=eq.'+id+'&square_variation_id=eq.'+variation+'&square_product_id=eq.'+parent+'&select=units_per_case,id,sku,active,pricing_tiers(tier_number,min_cases,max_cases,price_per_case)'
+    const path='products?id=eq.'+id+'&square_variation_id=eq.'+variation+'&square_product_id=eq.'+parent+'&select=brand,units_per_case,id,sku,active,pricing_tiers(tier_number,min_cases,max_cases,price_per_case)'
     const read=async()=>{
       const rows=await db(path)
       const p=rows[0]
       const tiers=p?.pricing_tiers?.filter((t:any)=>t.tier_number===1)
       if(rows.length!==1||p.sku!==sku||!p.active||tiers?.length!==1||
-         tiers[0].min_cases!==1||tiers[0].max_cases!==(p.units_per_case===12?10:5)||Math.round(Number(tiers[0].price_per_case)*100)!==amount)throw Error()
+         tiers[0].min_cases!==1||tiers[0].max_cases!==(p.units_per_case===12?(['HY.Q','Lovely Bunch'].includes(p.brand)?8:10):5)||Math.round(Number(tiers[0].price_per_case)*100)!==amount)throw Error()
     }
     issue='Refresh the catalog. Check active status, price and Square links.'
     await read()
