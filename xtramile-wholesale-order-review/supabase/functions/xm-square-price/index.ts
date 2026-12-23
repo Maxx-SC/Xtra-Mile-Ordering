@@ -26,11 +26,11 @@ Deno.serve(async (req:Request)=>{
       return reply({error:'Invalid price check.'},400)
     const product=async()=>{
       issue='Refresh the catalog and check the saved base price and Square links.'
-      const rows=await db('products?id=eq.'+id+'&select=units_per_case,sku,square_product_id,square_variation_id,pricing_tiers(tier_number,min_cases,max_cases,price_per_case)')
+      const rows=await db('products?id=eq.'+id+'&select=brand,units_per_case,sku,square_product_id,square_variation_id,pricing_tiers(tier_number,min_cases,max_cases,price_per_case)')
       const p=rows[0]
       const tiers=p.pricing_tiers.filter((t:any)=>t.tier_number===1)
       if(rows.length!==1||!p.sku||!p.square_product_id||!(/^[A-Za-z0-9_-]+$/).test(p.square_variation_id||'')||
-        tiers.length!==1||tiers[0].min_cases!==1||tiers[0].max_cases!==(p.units_per_case===12?10:5)||cents(tiers[0].price_per_case)!==amount) throw Error()
+        tiers.length!==1||tiers[0].min_cases!==1||tiers[0].max_cases!==(p.units_per_case===12?(['HY.Q','Lovely Bunch'].includes(p.brand)?8:10):5)||cents(tiers[0].price_per_case)!==amount) throw Error()
       return p
     }
     const p=await product()
