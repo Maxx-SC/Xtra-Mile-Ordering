@@ -1,3 +1,4 @@
+import {CircleCheck} from 'lucide-react'
 import {Category} from './DeskCategory.jsx'
 import {emailDay} from './orderInbox.js'
 import {matchesDate} from './orderDates.js'
@@ -145,19 +146,19 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  {shown.map((source,i)=>{
  const o=matchOrder(source.row,source.rows,customers,source.products)
  const quote=review?.key===source.key?review.quote:null
- return <article className="order-card" key={source.key+i} style={{marginTop:10,overflowWrap:'anywhere'}}>
- <div><span className="order-origin">Email</span><strong>{o.business||'Unmatched customer'}</strong><small>{o.received} · {source.handled?source.handled.outcome+' · '+day(source.handled.handled_at):o.issues.length?'Needs review':'Pending'}</small>
+ return <article className="order-card email-request" key={source.key+i}>
+ <div><div className="order-heading"><strong>{o.business||'Unmatched customer'}</strong><span className="order-origin">Email</span></div><small>{o.received} · {source.handled?source.handled.outcome+' · '+day(source.handled.handled_at):o.issues.length?'Needs review':'Pending'}</small>
  {source.handled?.outcome!=='Completed'&&<Category desk={categories} id={record(source)} automatic={automatic(source)} label={o.business||'email request'}/>}
  <p>{o.c?.business_name} {o.c?.city}</p>
  {validId(o.thread)&&<a href={'https://mail.google.com/mail/u/0/#all/'+o.thread} target="_blank" rel="noreferrer">Open email ↗</a>}</div>
  <div>{o.lines.map((l,j)=><p key={j}>{String(l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>)}
  <small>{o.date?'Requested '+o.date:'No requested date'}</small><p>{o.note}</p></div>
- <div>{source.handled?.outcome!=='Completed'&&<button type="button" disabled={busy} onClick={()=>followup(source,'Completed')}>Mark complete</button>}
+ <div className="order-actions">{source.handled?.outcome!=='Completed'&&<button type="button" className="order-primary" disabled={busy} onClick={()=>followup(source,'Completed')}><CircleCheck size={18} aria-hidden="true"/>Mark complete</button>}
  {source.handled?<button className="outline" disabled={busy} onClick={()=>followup(source,null)}>Reopen email</button>:<>{o.issues.map(m=><p key={m}>{m}</p>)}
  {o.issues.length>0&&<small>No invoice queued.</small>}
  {quote&&<><strong>{money(quote.subtotal)}</strong>{o.items.map(l=><p key={l.product_id}>{l.label} × {l.quantity_cases}</p>)}</>}
- {!o.issues.length&&<button disabled={busy} onClick={()=>act(source,o)}>{quote?'Create pending order':'Review pricing'}</button>}
- {quote&&<button disabled={busy} onClick={()=>show(null)}>Cancel</button>}
+ {!o.issues.length&&<button className="outline" disabled={busy} onClick={()=>act(source,o)}>{quote?'Create pending order':'Review pricing'}</button>}
+ {quote&&<button className="outline" disabled={busy} onClick={()=>show(null)}>Cancel</button>}
  <div className="mail-actions"><small>Record follow-up only</small>
  <button className="outline" disabled={busy} onClick={()=>followup(source,'Sent')}>Mark sent</button>
  <button className="outline" disabled={busy} onClick={()=>followup(source,'Confirmed')}>Mark confirmed</button></div></>}</div>

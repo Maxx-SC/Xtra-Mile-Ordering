@@ -120,12 +120,12 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     </div>
   const Report='details'
   const renderOrder=o=><OrderRow key={o.id} {...{phone:phone&&!tracking,o,money,stage:stageLabel(o,today)}}>
-      <div><span className="order-origin">{o.channel}</span><strong>{o.account}</strong><small>{o.city}</small><p>#{o.id.slice(0,8)} · {o.date} · <b>{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
+      <div><div className="order-heading"><strong>{o.account}</strong><span className="order-origin">{o.channel}</span></div><small>{o.city} · #{o.id.slice(0,8)} · {o.date}</small><p><b className="order-state">{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
       {!tracking&&!o.manual&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
       <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
       {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
       {!o.order_items?.length&&<p>No items available</p>}</details></div>
-      <div>{filter!=='Archived'&&<ManualInvoice {...{o,refresh,lock,say,fail}} disabled={busy||working||!archive}/>}
+      <div className="order-billing">
       {(!o.manual||o.conflict)&&<b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>}
 
       {!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
@@ -135,12 +135,13 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
       {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
       {filter!=='Archived'&&o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
-        {!o.accepted_at&&o.is_test===false&&(!o.square_environment||o.live)&&!o.internal&&o.subtotal>0&&o.invoice_sync_status==='pending'&&!o.square_invoice_id&&<button type="button" disabled={busy||working} onClick={()=>confirmDelivery(o.id,null)}>Confirm Order</button>}
+        {!o.accepted_at&&o.is_test===false&&(!o.square_environment||o.live)&&!o.internal&&o.subtotal>0&&o.invoice_sync_status==='pending'&&!o.square_invoice_id&&<button type="button" className="order-primary" disabled={busy||working} onClick={()=>confirmDelivery(o.id,null)}>Confirm Order</button>}
 
         <input aria-label={'Delivery for '+o.account} type="date" value={deliveryDates[o.id]||''} onChange={e=>setDeliveryDates(old=>({...old,[o.id]:e.target.value}))}/>
         <button className="outline" disabled={busy||working||!deliveryDates[o.id]} onClick={()=>confirmDelivery(o.id,deliveryDates[o.id])}>Approve Delivery Date</button></>}
       </div>
       <div className="order-actions">
+       {filter!=='Archived'&&<ManualInvoice {...{o,refresh,lock,say,fail}} disabled={busy||working||!archive}/>}
        {filter!=='Archived'&&!o.manual&&!o.accepted_at&&!o.xm_order_stops&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
