@@ -5,6 +5,7 @@ import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
 import {ShoppingBag,Menu,ChevronDown,Settings,PackageOpen,Headphones,Truck,ArrowUpRight,ChartNoAxesCombined,Sparkles,LayoutDashboard,ShoppingCart} from 'lucide-react'
 import {caseTarget,performance,monthlySales,salesTotals,groupProducts,brandKey} from './partner.js'
+import {tiersFor} from './catalog.js'
 import './partner.css'
 const usd=n=>n==null?'—':(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
 const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
@@ -94,6 +95,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  const [saved,notify]=useState(''),[added,mention]=useState('')
  function update(next){set(next);try{localStorage.setItem(key,JSON.stringify(next));notify('Saved on this browser')}catch{notify('Changes are temporary. Storage unavailable.')}}
  function edit(id,k,v){update({...prefs,entries:{...prefs.entries,[id]:{...prefs.entries[id],[k]:v}}})}
+ const [previewCases,setPreviewCases]=useState({})
  const [filterBrand,setFilterBrand]=useState('')
  const targetGroups=groupProducts(products.filter(p=>p.active),'brand')
  const own=orders.filter(o=>o.customer_id===profile.id&&!o.is_test)
@@ -137,7 +139,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {tab==='money'&&<>
  <article className="pc defaults pr"><label>Default margin (%)<input aria-label="Default target margin" type="number" min="0" max="99.99" step="0.01" placeholder="e.g. 40" value={prefs.margin} onChange={e=>update({...prefs,margin:e.target.value})}/></label><small role="status">{saved||'Saved only on this browser'}</small><details><summary>How Pricing Works</summary>
  <p>Margins: 0–99.99% · Product overrides brand, then default.</p>
- <p>Wholesale prices unchanged.</p></details></article>
+ <p>Compare quantity discounts by brand and case size. Tier previews leave your cart and purchase history unchanged.</p></details></article>
  {targetGroups.length>0&&<><details className="pc defaults" style={{marginTop:8}}><summary>Brand Margins · {targetGroups.length} brands</summary>
  <p className="note">Blank fields use the default.</p>
  <div className="pr">{targetGroups.map(({name,items})=>{
@@ -148,14 +150,44 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  <PurchaseCharts rows={rows}/>
  <div className="pr heading"><h3>Target Margins</h3>
  <select aria-label="Filter target margins by brand" value={filterBrand} onChange={e=>setFilterBrand(e.target.value)}><option value="">All Brands</option>{targetGroups.map(({name})=><option key={name}>{name}</option>)}</select></div>
- <p className="note">Standard single-case pricing · Full sell-through · Discounts excluded</p>
+ <p className="note">Choose a case range to preview pricing per case. Estimates assume full sell-through.</p>
  <div className="pgrid">{targetGroups.filter(g=>!filterBrand||g.name===filterBrand).flatMap(g=>g.items).map(p=>{
- const c=caseTarget(p,priceFor(p,1),prefs)
+ const ranges=tiersFor(p)
+ const quantity=previewCases[p.id]||1
+ const selectCases=n=>setPreviewCases(prev=>({...prev,[p.id]:n}))
+ const bands=ranges.map(([low,high],i)=>{
+  const prices=Array.from({length:high-low+1},(_,offset)=>{
+   const value=Number(priceFor(p,i+1,low+offset))
+   return Number.isFinite(value)&&value>0?Math.round(value*100):null
+  })
+  const valid=prices.filter(price=>price!=null)
+  const min=Math.min(...valid),max=Math.max(...valid)
+  return {low,high,prices,first:low+prices.findIndex(price=>price!=null),
+   display:!valid.length?'Unavailable':min===max?usd(min):'From '+usd(min)}
+ })
+ const selected=bands.find(b=>quantity>=b.low&&quantity<=b.high)||bands[0]
+ const count=selected.prices[quantity-selected.low]!=null?quantity:selected.first
+ const cost=selected.prices[count-selected.low]
+ const c=caseTarget(p,cost/100,prefs)
+ const base=caseTarget(p,bands[0].prices[0]/100,prefs)
  return <article key={p.id} className="pc caseTarget">
  <div className="pr"><div><small>{p.brand} · {p.units_per_case||'—'} units per case</small><h3>{label(p)}</h3></div>
  <label>Target Margin (%)<input type="number" aria-label={label(p)+' target margin'} min="0" max="99.99" step="0.01" placeholder={String(c.inherited??'')||'Default'} value={prefs.entries[p.id]?.margin??''} onChange={e=>edit(p.id,'margin',e.target.value)}/></label></div>
- {c.shelf==null?<p>{c.available?'Enter a margin from 0% to under 100%.':'Case size or standard pricing unavailable.'}</p>:
- <div className="caseFigures" aria-live="polite">{[['Shelf Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>}
+ <div className="qdBands" role="group" aria-label={label(p)+' case pricing'}>
+ {bands.map(b=><button type="button" key={b.low} aria-pressed={b===selected} disabled={b.first<b.low} onClick={()=>selectCases(b.first)}>
+ <span>{b.low}–{b.high} cases</span><strong>{b.display}</strong>
+ </button>)}
+ </div>
+ {new Set(selected.prices).size>1&&<label className="qdCount">Cases at this tier
+ <select value={count} onChange={e=>selectCases(Number(e.target.value))}>
+ {selected.prices.map((price,i)=><option key={i} value={selected.low+i} disabled={price==null}>{selected.low+i} · {usd(price)} / case</option>)}
+ </select></label>}
+ {c.shelf==null?<p>{c.available?'Enter a margin from 0% to under 100%.':'Case size or pricing unavailable.'}</p>:
+ <div aria-live="polite"><div className="caseFigures">{[['Shelf Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>
+ {base.shelf!=null&&<div className="qdCompare">
+ <span>Margin at {usd(base.shelf)} / unit <b>{count>1&&<>{pct(base.profit/base.revenue)} → </>}{pct((base.revenue-cost)/base.revenue)}</b></span>
+ <span>Shelf change vs. 1 case <b>{c.shelf>base.shelf?'+':''}{usd(c.shelf-base.shelf)}</b></span>
+ </div>}</div>}
  </article>})}</div>{!targetGroups.length&&<p>No active products available.</p>}</>}
  {['home','picks'].includes(tab)&&<><div className="pgrid">{picks.map(({a,match:p,kind})=><article key={p.id} className="pc"><small>{kind} · {p.brand}</small><h3>{label(p)}</h3>
  <p>{a.repeats} orders of {label(a)}</p>

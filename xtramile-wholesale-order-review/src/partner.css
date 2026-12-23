@@ -97,3 +97,14 @@ body:has(.partner){background:var(--page,#f5f6f8);color:var(--ink2);font-family:
 .partner .heading button.partner-shop:hover{background:color-mix(in srgb,var(--accent2) 80%,var(--ink2))}
 .partner .heading button.partner-shop:focus-visible{outline:3px solid var(--ink2);outline-offset:4px}
 @media(max-width:680px){.partner .heading button.partner-shop{width:100%;margin-top:6px}}
+
+.partner .qdBands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px}
+.partner .qdBands button{flex-direction:column;justify-content:center;gap:3px;padding:10px 2px;border:1px solid var(--edge);border-radius:10px;color:var(--ink2);font-size:12px;overflow-wrap:anywhere}
+.partner .qdBands button strong{font-size:14px}
+.partner .qdBands button[aria-pressed=true]{background:var(--ink2);color:var(--paper);border-color:var(--ink2)}
+.partner .qdBands button:disabled{opacity:.55}
+.partner .qdBands button:enabled:hover{border-color:var(--accent2)}
+.partner .qdCount,.partner .qdCompare{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.partner .qdCompare{font-size:13px;color:var(--quiet)}
+.partner .qdCompare b{color:var(--ink2);white-space:nowrap}
+.partner .caseFigures strong{overflow-wrap:anywhere}
