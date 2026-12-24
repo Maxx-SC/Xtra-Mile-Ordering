@@ -1,3 +1,4 @@
+import './economics.css'
 import {Stock,useStock,StockEditor} from './Stock.jsx'
 import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
@@ -301,19 +302,11 @@ export function UnitEconomics({refresh,standalone=false}){
   .desk .ue .ue-brand[open]>summary{background:var(--accent2);color:var(--paper);border-radius:11px 11px 0 0}
   .desk .ue .ue-item{padding:16px;overflow-wrap:anywhere;border-bottom:1px solid var(--edge)}
   .desk .ue .ue-item h4{font-size:17px;margin:0}
-  .desk .ue .ue-scroll{max-width:100%;overflow:auto}
-  .desk .ue table{width:100%;border-collapse:collapse;table-layout:auto;font-size:14px;font-variant-numeric:tabular-nums}
-  .desk .ue table :is(th,td){padding:9px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--edge);background:var(--paper);color:var(--ink2)}
-  .desk .ue table th:first-child{text-align:left;position:sticky;left:0}
-  .desk .ue table tr.ue-band th{background:var(--soft);color:var(--ink2)}
-  .desk .ue table td.ue-loss{color:var(--bad,#b42318);font-weight:bold}
   .desk .ue .ue-save{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
   .desk .ue .ue-save button{background:var(--accent2);color:var(--paper);border-radius:9px;padding:10px 16px;font-weight:bold;min-height:44px}
   @media(max-width:700px){
    .desk .ue .ue-item{padding:10px}
    .desk .ue .ue-grid{grid-template-columns:1fr}
-   .desk .ue table{font-size:13px}
-   .desk .ue table :is(th,td){padding:8px 6px}
   }
   `}</style>
   {!standalone&&<h3>Unit Economics</h3>}
@@ -321,10 +314,10 @@ export function UnitEconomics({refresh,standalone=false}){
    <details className="ue-help">
     <summary>How to use Unit Econ</summary>
     <ol>
-     <li>Search by brand, flavor or SKU. Open a brand and check the units per case.</li>
-     <li>Enter your acquisition cost per case and the shelf price per unit before tax. Leave the shelf price blank to estimate a 40% retailer margin at Tier 1.</li>
-     <li>Enter an optional preferred case price to compare it with the standard catalog tiers. Retail profit assumes every unit sells. Xtra-Mile profit excludes overhead.</li>
-     <li>Choose <strong>Save inputs</strong> on each product to keep your planning figures. Customer prices and Square stay unchanged.</li>
+     <li>Open a product’s brand. Select a case range to see Xtra-Mile’s wholesale price and profit per case.</li>
+     <li>Gross margin subtracts acquisition cost from sales. Contribution margin also subtracts variable costs such as delivery or processing fees. Both percentages use the selling price.</li>
+     <li>Enter extra costs per case only once. They start at $0. Use a selling price override to model a different price for each volume.</li>
+     <li>Save inputs keeps your planning figures separate from the live catalog, partner pricing and Square. Clear a price override to follow the catalog again.</li>
     </ol>
    </details>
    {standalone&&<button type="button" className="plain" onClick={reload}>Refresh data</button>}
@@ -345,50 +338,80 @@ function EconomicsItem({p}){
  const [draft,setDraft]=useState(null),[busy,lock]=useState(false),[msg,say]=useState('')
  const base=remote?.pack===pack?remote:{}
  const data=draft||base
- const cost=amount(data.cost),preferred=amount(data.preferred)
+ const [tier,selectTier]=useState(0)
  const ranges=tiersFor(p)
- const prices=ranges.map((_,i)=>amount(p.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case)).concat(preferred)
- const guess=prices[0]>0&&pack>0?Math.round(prices[0]*100/(pack*0.6))/100:null
- const shelf=amount(data.shelf)??guess
- const retail=shelf>0?shelf*pack:null
- const valid=pack>0&&cost!==null&&[cost,preferred,amount(data.shelf)].every((n,i)=>n===null||Number.isFinite(n)&&n<10000000&&(i?n>0:n>=0)&&Math.abs(n*100-Math.round(n*100))<1e-6)
+ const cost=amount(data.cost)
+ const variable=amount(data.variable_cost??0)
+ const preferred=amount(data.preferred)
+ const catalog=ranges.map((_,i)=>amount(p.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case))
+ const overrides=ranges.map((_,i)=>amount(data['volume_'+(i+1)]))
+ const prices=catalog.map((price,i)=>overrides[i]??price)
+ const price=prices[tier]
+ const volume='Vol. '+(tier+1)
+ const gross=price>0&&cost!=null&&cost>=0?price-cost:null
+ const contribution=gross!=null&&variable!=null&&variable>=0?gross-variable:null
+ const validMoney=n=>Number.isFinite(n)&&n>=0&&n<10000000&&Math.abs(n*100-Math.round(n*100))<1e-6
+ const valid=pack>0&&validMoney(cost)&&validMoney(variable)&&
+   [preferred,amount(data.shelf),...overrides].every(n=>n===null||(n>0&&validMoney(n)))
  async function save(){
   if(!valid||busy)return
   lock(true)
   try{
-   const result=await supabase.from('xm_unit_econ').upsert({product_id:p.id,pack,cost,preferred,shelf:amount(data.shelf),normalized:!!data.normalized}).select().single()
+   const result=await supabase.from('xm_unit_econ').upsert({
+    product_id:p.id,pack,cost,preferred,shelf:amount(data.shelf),normalized:!!data.normalized,
+    variable_cost:variable,volume_1:overrides[0],volume_2:overrides[1],volume_3:overrides[2]
+   }).select().single()
    if(result.error||!result.data)throw Error()
    setDraft(result.data);say('Saved')
   }catch{say('Save failed. Please retry.')}finally{lock(false)}
  }
- const row=(label,calc,fmt=dollars,band=false)=><tr className={band?'ue-band':''}><th scope="row">{label}</th>{prices.map((v,i)=>{
-  const n=v>0?calc(v):null
-  return <td key={i} className={parseFloat(n)<0?'ue-loss':''}>{n==null?'—':fmt(n)}</td>
- })}</tr>
- const input=(key,label)=><label>{label}<input type="number" inputMode="decimal" min={key==='cost'?0:0.01} step="0.01" disabled={busy} placeholder={key==='shelf'&&guess?'Est. '+dollars(guess):'Enter price'} value={data[key]??''} onChange={e=>{setDraft({...data,[key]:e.target.value,normalized:key==='preferred'?false:data.normalized});say('Unsaved changes')}}/></label>
- return <article className="ue-item" style={{minWidth:0}}>
+ function input(key,label,placeholder='Optional'){
+  const isCost=key==='cost'||key==='variable_cost'
+  return <label key={key}>{label}<input type="number" inputMode="decimal" min={isCost?0:0.01} step="0.01" disabled={busy}
+    placeholder={placeholder} value={data[key]??(key==='variable_cost'?0:'')}
+    onChange={e=>{setDraft({...data,[key]:e.target.value,normalized:key==='preferred'?false:data.normalized});say('Unsaved changes')}}/></label>
+ }
+ const figures=[
+  ['Selling Price ('+volume+')',dollars(price),overrides[tier]!=null?'Override / case':'Catalog / case'],
+  ['Selling Price/Can',dollars(price>0&&pack>0?price/pack:null),pack+' per case'],
+  ['Acquisition Costs',dollars(cost),cost!=null&&pack>0?dollars(cost/pack)+' / can':'Per case'],
+  ['Gross Margin ('+volume+')',gross==null?'—':margin(price,cost),dollars(gross)+' / case',gross],
+  ['Contribution Margin ('+volume+')',contribution==null?'—':margin(price,cost+variable),dollars(contribution)+' / case',contribution]
+ ]
+ const shelf=amount(data.shelf)
+ return <article className="ue-item">
   <h4>{[p.product_name,p.flavor].filter(Boolean).join(' · ')}</h4>
   <small>{p.sku} · {pack} units per case</small>
   {remote&&remote.pack!==pack&&<p>Pack size changed. Review cost and pricing before saving.</p>}
-  <div className="ue-grid">{input('cost','Acquisition / case ($)')}{input('shelf','Retail / unit ($)')}{input('preferred','Preferred / case ($)')}</div>
-  {data.normalized&&<small>Preferred estimate scaled from 12 to 24 units. Verify before quoting.</small>}
-  <div className="ue-save"><button type="button" disabled={!valid||busy||!draft||msg==='Saved'} onClick={save}>{busy?'Saving…':'Save inputs'}</button>
-  <span role="status">{cost==null?'Enter acquisition cost for Xtra-Mile margins.':!valid?'Check prices and use up to two decimal places.':msg}</span></div>
-  <p>{amount(data.shelf)==null?'Estimated shelf price':'Shelf price'} · {dollars(shelf)} per unit · {dollars(retail)} retail revenue per case</p>
-  <div className="ue-scroll" tabIndex={0} role="region" aria-label={p.sku+' margins by tier'}>
-   <table><thead><tr className="ue-band"><th scope="col">Cases</th>{ranges.map(([a,b])=><th scope="col" key={a}>{a}–{b}</th>)}<th scope="col">Preferred</th></tr></thead>
-   <tbody>
-    {row('Wholesale / case',v=>v)}
-    {row('Wholesale / unit',v=>pack?v/pack:null)}
-    {row('Cost / unit',()=>cost!=null&&pack?cost/pack:null)}
-    {row('XM margin',v=>margin(v,cost),String,true)}
-    {row('XM profit / case',v=>cost==null?null:v-cost)}
-    {row('Above cost?',v=>cost==null?null:v>cost?'Yes':v===cost?'Break-even':'No',String)}
-    {row('XM profit / unit',v=>cost==null||!pack?null:(v-cost)/pack)}
-    {row('Retail margin',v=>margin(retail,v),String,true)}
-    {row('Retail profit / case',v=>retail==null?null:retail-v)}
-    {row('Retail profit / unit',v=>retail==null||!pack?null:(retail-v)/pack)}
-   </tbody></table>
+  <div className="ue-tiers" role="group" aria-label={p.sku+' volume pricing'}>
+   {ranges.map(([lo,hi],i)=><button type="button" key={lo} aria-pressed={tier===i} onClick={()=>selectTier(i)}>
+    <span>{lo}–{hi} cases</span><strong>{dollars(prices[i])}</strong>
+    {overrides[i]!=null&&<small>Override</small>}
+   </button>)}
   </div>
+  <dl className="ue-figures" aria-live="polite">
+   {figures.map(([title,value,detail,profit])=><div key={title} data-loss={profit<0}>
+    <dt>{title}</dt><dd>{value}<small>{detail}</small></dd>
+   </div>)}
+  </dl>
+  <details className="ue-plan" open={base.cost==null}>
+   <summary>Adjust inputs · {dollars(variable)} extra cost per case</summary>
+   <div className="ue-grid">
+    {input('cost','Acquisition / case ($)','Enter cost')}
+    {input('variable_cost','Variable costs / case ($)')}
+    {input('volume_'+(tier+1),volume+' price override ($)',dollars(catalog[tier]))}
+   </div>
+   <details>
+    <summary>Preferred pricing &amp; retail comparison</summary>
+    <div className="ue-grid">{input('preferred','Preferred / case ($)')}{input('shelf','Shelf price / can ($)')}</div>
+    {data.normalized&&<small>Preferred estimate scaled from 12 to 24 units. Verify before quoting.</small>}
+    {preferred>0&&cost!=null&&<p>Preferred gross margin {margin(preferred,cost)} · Contribution {variable!=null?margin(preferred,cost+variable):'—'}</p>}
+    {shelf>0&&price>0&&<p>Retail margin {margin(shelf*pack,price)} · {dollars(shelf*pack-price)} profit per case</p>}
+   </details>
+  </details>
+  {(draft||cost==null)&&<div className="ue-save">
+   <button type="button" disabled={!valid||busy||!draft||msg==='Saved'} onClick={save}>{busy?'Saving…':'Save inputs'}</button>
+   <span role="status">{cost==null?'Enter acquisition cost for Xtra-Mile margins.':!valid?'Check prices and use up to two decimal places.':msg}</span>
+  </div>}
  </article>
 }
