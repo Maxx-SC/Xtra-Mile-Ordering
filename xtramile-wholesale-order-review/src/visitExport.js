@@ -5,13 +5,15 @@ export function visits(days,items,addresses,accounts,fixes={}){
   const stops=new Map()
   for(const r of items){
    if(r.hidden||r.saved?.stage!=='planned'||r.saved.due!==date)continue
-   const id=r.accountKey||r.item
+   const links=accounts.filter(c=>r.accountKey&&c.square_customer_id===r.accountKey&&c.is_test===false)
+   const c=links.length===1?links[0]:null
+   const portal=c&&[c.delivery_address,c.city,c.state,c.zip_code]
+   const source=portal&&portal.every(Boolean)?portal:addresses.get(r.accountKey)||portal||['',r.city,'','']
+   const location=r.stopAddress||source
+   const alternate=r.stopAddress&&location.some((v,i)=>clean(v).toLowerCase()!==clean(source[i]).toLowerCase())
+   const id=alternate&&r.accountKey?JSON.stringify([r.accountKey,...location]):r.accountKey||r.item
    if(!stops.has(id)){
-    const links=accounts.filter(c=>r.accountKey&&c.square_customer_id===r.accountKey&&c.is_test===false)
-    const c=links.length===1?links[0]:null
-    const portal=c&&[c.delivery_address,c.city,c.state,c.zip_code]
-    const source=portal&&portal.every(Boolean)?portal:addresses.get(r.accountKey)||portal||['',r.city,'','']
-    const address=(fixes[id]||source).map(clean)
+    const address=(fixes[id]||location).map(clean)
     const ready=address.length===4&&address.every(Boolean)&&/^\d{5}(-\d{4})?$/.test(address[3])
     stops.set(id,{id,name:r.name,address,ready,notes:new Set()})
    }
