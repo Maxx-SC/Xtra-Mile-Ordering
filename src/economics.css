@@ -1,0 +1,39 @@
+.desk .ue .ue-item{container-type:inline-size;min-width:0}
+.desk .ue .ue-item small{color:var(--quiet);font-size:13px;font-weight:500}
+.desk .ue .ue-tiers{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0 12px
+}
+.desk .ue .ue-tiers button{
+ display:grid;align-content:center;justify-items:center;gap:3px;
+ min-width:0;min-height:64px;white-space:normal;padding:9px 3px;
+ border:1px solid var(--edge);border-radius:11px;background:var(--paper);
+ color:var(--ink2);font-size:13px;font-weight:550;line-height:1.3;box-shadow:none
+}
+.desk .ue .ue-tiers button:hover{border-color:var(--accent2)}
+.desk .ue .ue-tiers button[aria-pressed=true]{background:var(--accent2);color:var(--paper);border-color:var(--accent2)}
+.desk .ue .ue-tiers button :is(strong,small){color:inherit}
+.desk .ue .ue-tiers strong{font-size:17px;font-variant-numeric:tabular-nums}
+.desk .ue .ue-figures{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 14px;
+ background:var(--edge);gap:1px;border:1px solid var(--edge);border-radius:12px;overflow:hidden
+}
+.desk .ue .ue-figures>div{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:14px;background:var(--paper)}
+.desk .ue .ue-figures dt{font-size:13px;color:var(--quiet);font-weight:600;line-height:1.35}
+.desk .ue .ue-figures dd{margin:0;font-size:clamp(18px,2.4cqi,24px);font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.desk .ue .ue-figures small{display:block;letter-spacing:normal}
+.desk .ue .ue-figures>div:nth-last-child(-n+2){background:var(--soft);color:var(--accent2)}
+.desk .ue .ue-figures [data-loss=true] dd,.desk .ue .ue-figures [data-loss=true] small{color:var(--bad,#b42318)}
+.desk .ue .ue-plan,.desk .ue .ue-plan details{padding:0;margin:0;background:transparent;border:0}
+.desk .ue .ue-plan summary{cursor:pointer;color:var(--accent2);font-weight:650;font-size:14px;padding:10px 0}
+.desk .ue .ue-plan details summary{color:var(--quiet);font-weight:500}
+.desk .ue .ue-plan label{font-size:13px;font-weight:600;min-width:0}
+.desk .ue .ue-plan input{box-sizing:border-box;margin-top:6px;min-height:44px}
+.desk .ue .ue-save span{font-size:14px}
+@container(max-width:740px){
+ .desk .ue .ue-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .desk .ue .ue-figures>div{padding:12px;gap:4px}
+ .desk .ue .ue-figures>div:first-child{grid-column:1/-1;flex-direction:row;align-items:center}
+ .desk .ue .ue-figures>div:first-child dd{text-align:right}
+ .desk .ue .ue-tiers button{font-size:12px}
+ .desk .ue .ue-tiers strong{font-size:16px}
+}
