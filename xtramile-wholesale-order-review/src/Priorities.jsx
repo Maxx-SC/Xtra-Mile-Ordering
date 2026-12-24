@@ -1,3 +1,4 @@
+import {readRoute} from './routePlaces.js'
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
 import React,{useState,useEffect} from 'react'
@@ -76,14 +77,13 @@ export function usePriorities(data,directory,archiveControl){
   return [all[0].filter(r=>r.na===true||(r.hidden&&eligible.has(r.accountKey))),all[1],all[2]]
  },[all,data])
  // Standalone stops have independent IDs so they never replace a sales follow-up.
- const routeEvents=React.useMemo(()=>Object.entries(records).flatMap(([item,saved])=>{
-  if(saved.stage!=='planned')return []
-  let k
-  try{k=JSON.parse(item)}catch{return []}
-  if(!Array.isArray(k)||k[0]!=='route'||k.length!==5)return []
-  return [{item,saved,accountKey:k[2]||null,name:k[3],city:k[4],category:saved.category,stage:saved.stage}]
+ const stops=React.useMemo(()=>Object.entries(records).flatMap(([item,saved])=>{
+  const route=readRoute(item)
+  return route?[{item,saved,...route,category:saved.category,stage:saved.stage}]:[]
  }),[records])
- return {addresses,all,routeEvents,visible,attentionReady:Array.isArray(data?.attention),busy,message,lastChange,sync,visibility,archiveControl,groups:visible.map(rows=>rows.filter(r=>r.stage==='open'))}
+ const routeEvents=stops.filter(stop=>stop.stage==='planned')
+ const customPlaces=stops.filter(stop=>!stop.accountKey&&stop.stopAddress&&stop.stage!=='open')
+ return {addresses,all,customPlaces,routeEvents,visible,attentionReady:Array.isArray(data?.attention),busy,message,lastChange,sync,visibility,archiveControl,groups:visible.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],

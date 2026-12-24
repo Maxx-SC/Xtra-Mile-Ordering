@@ -104,3 +104,23 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-batch input{min-width:0;flex:1;width:0}
  .desk .route-batch button{flex:auto}
 }
+
+.desk .route-event .place-options {
+ display:grid;max-height:190px;overflow-y:auto;overscroll-behavior:contain;
+ border:1px solid var(--edge);border-radius:10px;margin-top:5px;
+}
+.desk .route-event .place-options button {
+ display:grid;gap:4px;background:var(--paper);color:var(--ink);text-align:left;
+ border:0;border-bottom:1px solid var(--edge);border-radius:0;padding:10px;overflow-wrap:anywhere;
+}
+.desk .route-event .place-options button:is(:hover,:focus-visible) {
+ background:var(--ink);color:var(--paper);
+}
+.desk .route-event .place-options button small {color:inherit;font-weight:400}
+.desk .route-event .place-options>small {padding:10px}
+.desk .route-event .stop-fields {display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(65px,1fr) minmax(92px,1.3fr)}
+.desk .route-event .stop-fields label:first-child {grid-column:1/-1}
+@media(max-width:440px){
+ .desk .route-event .stop-fields {grid-template-columns:1fr 1.5fr}
+ .desk .route-event .stop-fields label:nth-child(2){grid-column:1/-1}
+}
