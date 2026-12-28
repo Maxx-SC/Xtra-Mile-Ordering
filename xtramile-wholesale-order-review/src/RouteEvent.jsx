@@ -1,5 +1,7 @@
 import {blankAddress,findPlaces,routePlaces,splitAddress,validAddress} from './routePlaces.js'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useId,useRef,useState} from 'react'
+import {mapQuery} from './mapPlaces.js'
+import {supabase} from './main.jsx'
 import {isFollowUpDate} from './FollowUpDate.jsx'
 
 export function DateButton({add,open,disabled,children,...props}){
@@ -49,19 +51,60 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
   return ()=>el.close()
  },[])
  const [query,search]=useState(''),[showPlaces,setShowPlaces]=useState(false)
+ const [mapMatches,setMapMatches]=useState([]),[mapStatus,setMapStatus]=useState(''),[retryMap,retrySearch]=React.useReducer(n=>n+1,0)
+ const [highlight,setHighlight]=useState(-1)
+ const chosen=useRef(false),suggestionsId=useId(),lookupCache=useRef(new Map()),lookupSequence=useRef(0)
  const [address,setAddress]=useState(blankAddress)
  const places=React.useMemo(()=>event?[]:routePlaces(model,accounts),[event,model,accounts])
- const matches=showPlaces?findPlaces(places,query):[]
+ const matches=showPlaces&&query.trim().length>=2?findPlaces(places,query).slice(0,6):[]
+ const mapTerm=mapQuery(query)
+ const pasted=splitAddress(query)
+ const options=[...mapMatches,...matches.map(p=>({...p,source:'saved'})),...(query.trim()?[{id:'manual',key:'',name:pasted?pasted[0]:query.trim().slice(0,120),address:pasted||address,source:'manual'}]:[])]
+ useEffect(()=>{
+  const run=++lookupSequence.current
+  setMapMatches([]);setHighlight(-1);setMapStatus('')
+  if(event||!showPlaces||!mapTerm)return
+  const saved=lookupCache.current.get(mapTerm.toLowerCase())
+  if(saved){setMapMatches(saved);setMapStatus(saved.length?'':'No map matches. Try adding a city or ZIP.');return}
+  setMapStatus('Searching the map…')
+  const ctl=new AbortController()
+  const timer=setTimeout(async()=>{
+   try{
+    const {data:{session}}=await supabase.auth.getSession()
+    if(!session)throw Error('Sign in to search maps.')
+    if(ctl.signal.aborted)return
+    const response=await fetch('/api/places',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({query:mapTerm}),cache:'no-store',redirect:'error',signal:ctl.signal})
+    const result=await response.json()
+    if(!response.ok||!Array.isArray(result.places))throw Error(response.status===429?'Map search is busy. Try again.':'Map search unavailable. Enter the address manually.')
+    if(run!==lookupSequence.current||ctl.signal.aborted)return
+    const rows=result.places.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.address)&&p.address.length===4&&p.address.every(v=>typeof v==='string'))
+    lookupCache.current.set(mapTerm.toLowerCase(),rows)
+    if(lookupCache.current.size>20)lookupCache.current.delete(lookupCache.current.keys().next().value)
+    setMapMatches(rows);setMapStatus(rows.length?'':'No map matches. Try adding a city or ZIP.')
+   }catch(e){if(run===lookupSequence.current&&!ctl.signal.aborted){setMapMatches([]);setMapStatus(e.message||'Map search unavailable.')}}
+  },950)
+  return ()=>{clearTimeout(timer);ctl.abort()}
+ },[mapTerm,showPlaces,retryMap,event])
+ useEffect(()=>{if(showPlaces&&highlight>=0)document.getElementById(suggestionsId+'-'+highlight)?.scrollIntoView({block:'nearest'})},[highlight,showPlaces,suggestionsId])
+ function changeName(value){
+  if(chosen.current){chosen.current=false;link('');setAddress(blankAddress)}
+  setName(value);search(value);setShowPlaces(true);setMapMatches([]);setHighlight(-1)
+ }
+ function useTyped(){selectPlace({key:'',name:pasted?pasted[0]:query.trim().slice(0,120),address:pasted||address,source:'manual'})}
+
  function selectPlace(place){
   link(place.key)
   setName(place.name)
-  setAddress(place.address)
+  setAddress([...place.address])
+  chosen.current=place.source!=='manual'
+  setMapMatches([]);setHighlight(-1)
   search('')
   setShowPlaces(false)
  }
  function changeField(index,value){
-  const pasted=index===0&&splitAddress(value)
-  setAddress(pasted||address.map((field,i)=>i===index?value:field))
+  const parsed=index===0&&splitAddress(value)
+  if(query.trim()){setName(name.trim().slice(0,120));search('');setShowPlaces(false)}
+  setAddress(parsed||address.map((field,i)=>i===index?value:field))
  }
  const title=event?.name||name.trim()
  const fields=address.map(value=>value.trim())
@@ -71,7 +114,7 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
  const tooLong=!event&&item.length>512
  const untouched=event&&step===(known?first:'Other')&&notes===(known?prior.slice(first.length+1):prior)
  const note=untouched?prior:[step==='Other'?'':step,notes.trim()].filter(Boolean).join('\n')
- const valid=(!event||due!==date||note!==prior)&&!query.trim()&&title&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
+ const valid=(!event||due!==date||note!==prior)&&!query.trim()&&title&&title.length<=120&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
  async function save(e){
   e.preventDefault()
   if(!valid||pending.current||model.busy)return
@@ -89,28 +132,31 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
    {event&&<strong>{event.name}</strong>}
    <label>Date<input type="date" required value={due} onChange={e=>setDue(e.target.value)}/></label>
    {!event&&<>
-    <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}
-     onKeyDown={e=>{
-      if(e.key==='Escape'&&showPlaces){e.preventDefault();setShowPlaces(false)}
-      if(e.key==='Enter'&&e.target.type==='search'){e.preventDefault();e.currentTarget.querySelector('button')?.focus()}
-     }}>
-     <label>Find a saved stop<input type="search" autoComplete="off" placeholder="Business name or address"
-      value={query} onClick={()=>setShowPlaces(true)} onFocus={()=>setShowPlaces(true)} onChange={e=>{search(e.target.value);setShowPlaces(true)}}/></label>
-     {showPlaces&&<div className="place-options">
-      {matches.slice(0,40).map(place=><button key={place.id} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>selectPlace(place)}>
-       <strong>{place.name}</strong><small>{place.address.filter(Boolean).join(', ')||'Address needed'}</small>
-      </button>)}
-      {matches.length>40&&<small>Type more to narrow the list.</small>}
-      {query.trim()&&<button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>{
-       const pasted=splitAddress(query)
-       selectPlace({key:'',name:pasted?'':query.trim().slice(0,120),address:pasted||blankAddress})
-      }}>{splitAddress(query)?'Use this address':'Use as a new business name'}</button>}
+    <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}>
+     <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Search any business or street address"
+      aria-autocomplete="list" aria-expanded={showPlaces&&!!query.trim()} aria-controls={showPlaces&&query.trim()?suggestionsId:undefined}
+      aria-activedescendant={showPlaces&&highlight>=0&&options[highlight]?suggestionsId+'-'+highlight:undefined}
+      value={name} onFocus={()=>{if(query.trim())setShowPlaces(true)}} onChange={e=>changeName(e.target.value)}
+      onKeyDown={e=>{
+       if(e.key==='Escape'&&showPlaces){e.preventDefault();e.stopPropagation();setShowPlaces(false);setHighlight(-1)}
+       if(e.key==='ArrowDown'&&options.length){e.preventDefault();setShowPlaces(true);setHighlight(n=>(n+1)%options.length)}
+       if(e.key==='ArrowUp'&&options.length){e.preventDefault();setHighlight(n=>(n<=0?options.length-1:n-1))}
+       if(e.key==='Enter'&&query.trim()){e.preventDefault();if(highlight>=0&&options[highlight])selectPlace(options[highlight]);else setShowPlaces(true)}
+      }}/></label>
+     {showPlaces&&query.trim()&&<div className="place-options map-place-options" id={suggestionsId} role="listbox" aria-label="Business and address matches">
+      {mapStatus&&<small role="status">{mapStatus}</small>}
+      {mapStatus.startsWith('Map search')&&<button type="button" className="outline" onClick={retrySearch}>Retry Map Search</button>}
+      {options.map((place,i)=><React.Fragment key={place.id}>
+       {(i===0||place.source!==options[i-1]?.source)&&place.source!=='manual'&&<small className="map-source-label">{place.source==='map'?'Map Results':'Saved Stops'}</small>}
+       <button id={suggestionsId+'-'+i} type="button" role="option" aria-selected={highlight===i} onMouseDown={e=>e.preventDefault()} onClick={()=>selectPlace(place)}>
+        <strong>{place.source==='manual'?(pasted?'Use this pasted address':'Use entered name / enter address manually'):place.name}</strong>
+        {place.source!=='manual'&&<small>{place.displayAddress||place.address.filter(Boolean).join(', ')||'Address needed'}{!validAddress(place.address)?' · Address needs review':''}</small>}
+       </button></React.Fragment>)}
      </div>}
-     {!showPlaces&&query.trim()&&<small>Select a stop or clear your search to continue.</small>}
+     {!showPlaces&&query.trim()&&<button type="button" className="outline" onClick={useTyped}>Use entered name/address</button>}
+     <small className="map-attribution">Map search: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>. Verify the selected address.</small>
     </div>
-    <label>Event or business name<input required maxLength={120} placeholder="Name of your stop" value={name}
-     readOnly={!!key} onChange={e=>setName(e.target.value)}/></label>
-    {key&&<button type="button" className="outline" onClick={()=>selectPlace({key:'',name:'',address:blankAddress})}>Clear linked account</button>}
+    {key&&<button type="button" className="outline" onClick={()=>{link('');chosen.current=false}}>Unlink saved account (keep address)</button>}
     <div className="stop-fields">
      {['Street and suite','City','State','ZIP Code'].map((field,i)=><label key={field}>{field}
       <input autoComplete="off" value={address[i]} maxLength={[240,80,40,10][i]}

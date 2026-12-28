@@ -205,3 +205,9 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  }
  .desk .route-calendar button.route-touch-grip:disabled{opacity:.4;cursor:default}
 }
+.desk .route-event .map-place-options{max-height:min(310px,40dvh);background:var(--paper);border:1px solid var(--edge);overflow:auto;scrollbar-width:thin}
+.desk .route-event .map-place-options button[role=option][aria-selected=true]{background:var(--soft);color:var(--ink2);box-shadow:inset 0 0 0 2px var(--accent2)}
+.desk .route-event .map-place-options button[role=option]{min-height:48px;cursor:pointer}
+.desk .route-event .map-place-options .map-source-label{font-weight:750;color:var(--quiet);background:var(--soft);padding:7px 10px}
+.desk .route-event .map-attribution{display:block;margin-top:6px;font-size:11px;line-height:1.4;color:var(--quiet);overflow-wrap:anywhere}
+.desk .route-event .map-attribution a{color:inherit;text-decoration:underline}
