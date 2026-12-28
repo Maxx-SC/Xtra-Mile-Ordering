@@ -4,8 +4,8 @@ import {tiersFor} from './catalog.js'
 const validPrice=v=>v===''||(/^\d+(\.\d{1,2})?$/.test(String(v))&&Number(v)>0)
 const valid=f=>f.brand.trim()&&Number.isSafeInteger(Number(f.units))&&Number(f.units)>0&&Number(f.units)<=10000&&f.confirm_case_price&&validPrice(f.tier2)&&validPrice(f.tier3)
 const dollars=c=>'$'+(c/100).toFixed(2)
-export default function SquareImport({disabled,lock,onImported}){
- const [scan,setScan]=useState(null),[draft,setDraft]=useState({}),[status,say]=useState(''),[working,setWorking]=useState(false)
+export default function SquareImport({disabled,lock,onImported,onReview}){
+ const [scan,setScan]=useState(null),[draft,setDraft]=useState({}),[status,say]=useState(''),[working,setWorking]=useState(false),[reviewIds,setReviewIds]=useState([])
  const selected=(scan?.missing||[]).filter(p=>draft[p.id]?.selected)
  function change(id,patch){setDraft(old=>({...old,[id]:{...old[id],...patch}}))}
  async function call(body){
@@ -19,7 +19,7 @@ export default function SquareImport({disabled,lock,onImported}){
   try{await fn()}catch(e){say(e.message||'Catalog request failed. Rescan before trying again.')}finally{lock(false);setWorking(false)}
  }
  async function scanSquare(){
-  setScan(null);setDraft({})
+  setScan(null);setDraft({});setReviewIds([])
   const data=await call({action:'scan'})
   if(!Array.isArray(data?.missing)||!Array.isArray(data?.review))throw Error('Square scan was not verified.')
   setDraft(Object.fromEntries(data.missing.map(p=>[p.id,{selected:false,brand:p.brand||'',units:p.units??'',tier2:'',tier3:'',confirm_case_price:false}])))
@@ -39,17 +39,17 @@ export default function SquareImport({disabled,lock,onImported}){
    say(good.length+' imported as deactivated.'+(review.length?' Review '+review.map(r=>r.sku).join(', ')+'; import or prices unconfirmed.':'')+(data.not_attempted?' '+data.not_attempted+' not attempted. Rescan.':''))
   })
  }
- return <div className="xm-square-import">
+ return <div className="xm-square-controls">
   <div className="xmbar"><button type="button" disabled={disabled||working} onClick={()=>run(scanSquare)}>{working?'Working…':'Sync from Square'}</button></div>
   {status&&<p role="status">{status}</p>}
-  {scan&&<section className="xmpanel" aria-label="Missing Square products">
+  {scan&&<section className="xm-square-panel" aria-label="Missing Square products">
    <h3>Missing Square Products ({scan.missing.length})</h3>
    <small>{scan.existing} already linked · {scan.review.length} need review · {scan.ignored} skipped</small>
    {scan.missing.map(p=>{
     const f=draft[p.id]
     if(!f)return null
     const ranges=tiersFor({brand:f.brand,units_per_case:f.units})
-    return <div key={p.id} className="xmpanel" style={{marginTop:8}}>
+    return <div key={p.id} className="xm-square-panel" style={{marginTop:8}}>
      <label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={f.selected} onChange={e=>change(p.id,{selected:e.target.checked})}/><span><strong>{p.name}{p.flavor?' · '+p.flavor:''}</strong><br/><small>{p.sku} · Square {dollars(p.cents)}</small></span></label>
      {f.selected&&<><div className="xmfields">
       <label>Brand<input value={f.brand} onChange={e=>change(p.id,{brand:e.target.value})}/></label>
@@ -60,7 +60,7 @@ export default function SquareImport({disabled,lock,onImported}){
      </div><label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={f.confirm_case_price} onChange={e=>change(p.id,{confirm_case_price:e.target.checked})}/>Confirm Square price is per case</label></>}
     </div>
    })}
-   {!!scan.review.length&&<details><summary>Needs review ({scan.review.length})</summary><ul>{scan.review.map((r,i)=><li key={i}>{r.label} {r.sku?'· '+r.sku:''} · {r.reason}</li>)}</ul></details>}
+   {!!scan.review.length&&<details className="xm-square-row"><summary><b>Needs review ({scan.review.length})</b><span>{reviewIds.length} selected</span></summary><div className="xm-square-body">{scan.review.map((r,i)=><div key={r.id||i} className="xm-square-tier"><div><b>{r.label}</b><small>{r.sku?r.sku+' · ':''}{r.reason}</small></div>{r.id&&<select aria-label={'Review '+r.label} value={reviewIds.includes(r.id)?'review':'skip'} onChange={e=>setReviewIds(old=>e.target.value==='review'?[...new Set([...old,r.id])]:old.filter(id=>id!==r.id))}><option value="skip">Skip</option><option value="review">Reconcile</option></select>}</div>)}</div><div className="xmbar"><button type="button" disabled={!reviewIds.length} onClick={()=>{onReview(reviewIds);setScan(null);setReviewIds([])}}>Select for reconciliation ({reviewIds.length})</button></div></details>}
    <div className="xmbar"><button type="button" disabled={!selected.length||selected.length>20||selected.some(p=>!valid(draft[p.id]))} onClick={importProducts}>Import selected ({selected.length})</button><button type="button" onClick={()=>{setScan(null);setDraft({})}}>Close</button></div>
   </section>}
  </div>
