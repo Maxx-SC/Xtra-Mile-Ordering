@@ -67,7 +67,7 @@ export default function SquareReconcile({disabled,lock,onReconciled,focusIds}){
     </div>
    </details>)}
    {!!scan.review.length&&<details className="xm-square-row"><summary><b>Needs review ({scan.review.length})</b></summary><div className="xm-square-body">{scan.review.map(r=><div className="xm-square-tier" key={r.id}><div><b>{r.label}</b><small>{r.sku} · {r.reason}</small></div></div>)}</div></details>}
-   <div className="xmbar"><button type="button" disabled={!count||selected.length>20} onClick={apply}>Apply selected ({count})</button><button type="button" onClick={()=>{setScan(null);choose({})}}>Close</button></div>
+   <div className="xmbar"><button className="plain" type="button" disabled={!count||selected.length>20} onClick={apply}>Apply selected ({count})</button><button type="button" onClick={()=>{setScan(null);choose({})}}>Close</button></div>
   </section>}
  </div>
 }

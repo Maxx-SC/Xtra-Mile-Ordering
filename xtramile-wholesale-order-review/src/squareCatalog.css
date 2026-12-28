@@ -1,30 +1,168 @@
-/* Catalog controls use the same surface, accent, border and text as the active dashboard theme. */
-:root .desk .xm-square-controls{min-width:0;max-width:100%}
-:root .desk .xm-square-controls .xmbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-:root .desk .xm-square-controls .xmbar button,:root .desk .xm-square-controls .xmbar select,
-:root .desk .xm-square-controls .xm-square-body select {
- background:var(--accent2,var(--blue,#205cc3));color:var(--paper,#fff);border:1px solid var(--edge,var(--line,#d9e2ee));border-radius:9px;
- min-height:44px;min-width:0;max-width:100%;padding:10px 13px;font-weight:650;font-size:16px;white-space:normal;flex:1 1 150px
+/* One catalog design language across Original, Coast, Grove, Midnight and monochrome themes.
+   Keep color, type and radius sourced from the currently selected theme. */
+.desk :is(.xm-catalog.xmhistory,.xm-stock-editor){
+ --catalog-ink:var(--ink2);
+ --catalog-muted:var(--quiet);
+ --catalog-surface:var(--paper);
+ --catalog-soft:var(--soft);
+ --catalog-edge:var(--edge);
+ --catalog-accent:var(--accent2);
+ --catalog-radius:var(--corner,10px);
+ --catalog-control-radius:min(var(--catalog-radius),12px);
+ --catalog-title:var(--headfont,inherit);
+ font-family:var(--bodyfont,inherit);
+ color:var(--catalog-ink);
+ font-size:14px;line-height:1.45;
+ min-width:0;max-width:100%;
 }
-:root .desk .xm-square-controls .xmbar select,:root .desk .xm-square-controls .xm-square-body select{
- background:var(--paper,#fff);color:var(--ink2,#122744)
+.desk .xm-catalog.xmhistory :is(.xmedit,.xmfields,.xmbar,.xm-square-controls,.xm-square-body,.xm-square-panel,.deal,.ue,.picture){min-width:0;max-width:100%}
+.desk .xm-catalog.xmhistory :is(h3,h4),.desk .xm-stock-editor h3{
+ font-family:var(--catalog-title);line-height:1.3;font-weight:750;color:var(--catalog-ink);overflow-wrap:anywhere
 }
-:root .desk .xm-square-controls button:disabled{opacity:.45;cursor:not-allowed}
-:root .desk .xm-square-controls :is(button,select,summary):focus-visible{outline:2px solid var(--viz1,var(--accent2,#3779bf));outline-offset:2px}
-:root .desk .xm-square-panel{
- background:var(--paper,#fff);color:var(--ink2,#122744);border:1px solid var(--edge,var(--line,#d9e2ee));border-radius:10px;padding:14px;margin:12px 0;
- overflow-wrap:anywhere
+.desk .xm-catalog.xmhistory h3,.desk .xm-stock-editor h3{font-size:18px;margin:0 0 10px}
+.desk .xm-catalog.xmhistory h4{font-size:16px;margin:14px 0 8px}
+.desk .xm-catalog.xmhistory :is(small,.xm-stock-summary),.desk .xm-stock-editor small{font:500 13px/1.4 var(--bodyfont,inherit);color:var(--catalog-muted);overflow-wrap:anywhere}
+.desk .xm-catalog.xmhistory label,.desk .xm-stock-editor label{color:var(--catalog-ink);font:650 13px/1.4 var(--bodyfont,inherit);min-width:0}
+.desk .xm-catalog.xmhistory :is(p,[role=status],[role=alert]),.desk .xm-stock-editor :is(p,[role=status],[role=alert]){
+ font-family:var(--bodyfont,inherit);font-size:14px;line-height:1.45;overflow-wrap:anywhere
 }
-:root .desk .xm-square-panel h3{margin:0 0 4px}
-:root .desk .xm-square-panel small{display:block;color:var(--quiet,var(--muted,#586a82));font-size:13px;line-height:1.4}
-:root .desk .xm-square-row{border:1px solid var(--edge,var(--line,#d9e2ee));border-radius:9px;margin:8px 0;overflow:hidden;background:var(--paper,#fff)}
-:root .desk .xm-square-row>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;min-height:44px;background:var(--soft,#eaf0f8);color:var(--ink2,#122744);font-weight:600}
-:root .desk .xm-square-row>summary::-webkit-details-marker{display:none}
-:root .desk .xm-square-row>summary::after{content:'▾';margin-left:auto}
-:root .desk .xm-square-row[open]>summary::after{content:'▴'}
-:root .desk .xm-square-row>summary>span{min-width:0}
-:root .desk .xm-square-row>summary>span:nth-child(2){font-size:13px;white-space:nowrap}
-:root .desk .xm-square-body{padding:12px;display:grid;gap:8px}
-:root .desk .xm-square-tier{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,160px);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--edge,var(--line,#d9e2ee))}
-:root .desk .xm-square-controls input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent2,#205cc3);flex:none}
-@media(max-width:600px){:root .desk .xm-square-tier{grid-template-columns:minmax(0,1fr)}:root .desk .xm-square-controls .xmbar>*{flex:1 1 100%}:root .desk .xm-square-panel{padding:10px}}
+.desk .xm-catalog.xmhistory [role=status]:empty{display:none}
+.desk .xm-catalog.xmhistory [role=status]:not(:empty){color:var(--catalog-muted);padding:8px 0;margin:4px 0}
+.desk .xm-catalog.xmhistory [role=alert],.desk .xm-stock-editor [role=alert]{color:var(--bad,var(--catalog-ink));border-left:3px solid var(--bad,var(--catalog-accent));padding-left:10px}
+/* All catalog action controls share the same border, surface and text weight.
+   Accent is reserved for the main action or current selection. */
+:root .desk .xm-catalog.xmhistory :is(button,input,select,textarea),:root .desk dialog.xm-stock-editor :is(button,input,select,textarea){
+ font:inherit;line-height:1.25;min-height:44px;min-width:0;max-width:100%;box-sizing:border-box;
+ border:1px solid var(--catalog-edge);border-radius:var(--catalog-control-radius);
+ background:var(--catalog-surface);color:var(--catalog-ink);padding:10px 12px;margin:0;
+}
+:root .desk .xm-catalog.xmhistory button,:root .desk dialog.xm-stock-editor button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal;
+ text-align:center;font-weight:650;background:var(--catalog-soft);color:var(--catalog-ink);cursor:pointer;
+}
+:root .desk .xm-catalog.xmhistory :is(button.plain,button.primary,button[aria-pressed=true]),:root .desk dialog.xm-stock-editor button.primary{
+ background:var(--catalog-accent);color:var(--catalog-surface);border-color:var(--catalog-accent)
+}
+:root .desk .xm-catalog.xmhistory button:hover:not(:disabled),:root .desk dialog.xm-stock-editor button:hover:not(:disabled){border-color:var(--catalog-accent)}
+:root .desk .xm-catalog.xmhistory :is(button,input,select,summary,textarea):focus-visible,:root .desk dialog.xm-stock-editor :is(button,input,select,textarea,summary):focus-visible{
+ outline:2px solid var(--viz1,var(--catalog-accent));outline-offset:2px
+}
+:root .desk .xm-catalog.xmhistory :disabled,:root .desk dialog.xm-stock-editor :disabled{opacity:.55;cursor:not-allowed}
+:root .desk .xm-catalog.xmhistory :is(input,select,textarea),:root .desk dialog.xm-stock-editor :is(input,select,textarea){width:100%;font-weight:500;min-width:0}
+:root .desk .xm-catalog.xmhistory input[type=search]{font-weight:450}
+:root .desk .xm-catalog.xmhistory input:read-only:not([type=file]){background:var(--catalog-soft);color:var(--catalog-ink)}
+:root .desk .xm-catalog.xmhistory :is(input,textarea)::placeholder,:root .desk dialog.xm-stock-editor input::placeholder{color:var(--catalog-muted);opacity:1}
+:root .desk .xm-catalog.xmhistory input[type=checkbox]{
+ width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--catalog-accent);padding:0
+}
+:root .desk .xm-catalog.xmhistory input[type=file]{padding:5px;line-height:1.6;overflow:hidden}
+:root .desk .xm-catalog.xmhistory input[type=file]::file-selector-button{
+ font:inherit;font-weight:650;color:var(--catalog-ink);background:var(--catalog-soft);border:1px solid var(--catalog-edge);
+ border-radius:var(--catalog-control-radius);margin-right:8px;padding:7px 10px;cursor:pointer
+}
+/* Product editor, filters, account pricing and Square sync. */
+:root .desk .xm-catalog.xmhistory .xmbar{
+ display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center;
+}
+:root .desk .xm-catalog.xmhistory .xmbar>:is(button,select,input){flex:1 1 140px}
+:root .desk .xm-catalog.xmhistory .xmbar>span{flex:1 1 100%;color:var(--catalog-muted);font-size:13px}
+:root .desk .xm-catalog.xmhistory .xm-catalog-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+:root .desk .xm-catalog.xmhistory .xm-catalog-tabs button{width:100%}
+:root .desk .xm-catalog.xmhistory .xm-catalog-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:root .desk .xm-catalog.xmhistory .xm-catalog-actions>button{width:100%}
+:root .desk .xm-catalog.xmhistory .xm-filters{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(180px,1.5fr) minmax(140px,.9fr);align-items:stretch}
+:root .desk .xm-catalog.xmhistory .xm-filters>*{width:100%;min-width:0}
+:root .desk .xm-catalog.xmhistory .xmfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:14px 0}
+:root .desk .xm-catalog.xmhistory .xmfields label{display:grid;gap:6px;align-content:start;min-width:0}
+:root .desk .xm-catalog.xmhistory :is(.xmpanel,.xm-square-panel,.picture,.fixed-tiers){
+ background:var(--catalog-surface);color:var(--catalog-ink);
+ border:1px solid var(--catalog-edge);border-radius:var(--catalog-radius);padding:14px;margin:12px 0;overflow-wrap:anywhere
+}
+:root .desk .xm-catalog.xmhistory .picture>span{background:var(--catalog-soft);color:var(--catalog-muted);border-radius:var(--catalog-control-radius)}
+:root .desk .xm-catalog.xmhistory .picture img{background:var(--catalog-soft);border-radius:var(--catalog-control-radius)}
+:root .desk .xm-catalog.xmhistory .picture>div{flex:1 1 200px;min-width:0}
+:root .desk .xm-catalog.xmhistory .xm-square-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:root .desk .xm-catalog.xmhistory .xm-square-pair>.xm-square-controls:has(.xm-square-panel){grid-column:1/-1}
+:root .desk .xm-catalog.xmhistory .xm-square-controls>.xmbar{margin:0}
+:root .desk .xm-catalog.xmhistory .xm-square-panel .xm-square-panel{background:var(--catalog-soft);margin:9px 0}
+:root .desk .xm-catalog.xmhistory .xm-square-panel small{display:block}
+:root .desk .xm-catalog.xmhistory .xm-square-row{
+ border:1px solid var(--catalog-edge);border-radius:var(--catalog-control-radius);
+ margin:8px 0;overflow:hidden;background:var(--catalog-surface);color:var(--catalog-ink)
+}
+:root .desk .xm-catalog.xmhistory .xm-square-row>summary{
+ list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;min-height:44px;
+ color:var(--catalog-ink);background:var(--catalog-soft);font-weight:650;
+}
+:root .desk .xm-catalog.xmhistory .xm-square-row>summary::-webkit-details-marker{display:none}
+:root .desk .xm-catalog.xmhistory .xm-square-row>summary::after{content:'▾';margin-left:auto;color:var(--catalog-muted)}
+:root .desk .xm-catalog.xmhistory .xm-square-row[open]>summary::after{content:'▴'}
+:root .desk .xm-catalog.xmhistory .xm-square-row>summary>span{min-width:0;overflow-wrap:anywhere}
+:root .desk .xm-catalog.xmhistory .xm-square-row>summary>span:nth-child(2){font-size:13px;text-align:right;color:var(--catalog-muted);flex:0 0 auto}
+:root .desk .xm-catalog.xmhistory .xm-square-body{padding:12px;display:grid;gap:8px}
+:root .desk .xm-catalog.xmhistory .xm-square-tier{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,160px);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--catalog-edge)}
+:root .desk .xm-catalog.xmhistory .xm-square-tier>div{min-width:0;overflow-wrap:anywhere}
+/* Catalog list: responsive columns without horizontal scrolling. */
+.desk .xm-catalog .xm-stock-summary{border-bottom:1px solid var(--catalog-edge)}
+.desk .xm-catalog .xm-sku-list{container-type:inline-size;max-height:540px;overflow-y:auto;overflow-x:hidden}
+.desk .xm-catalog .xm-sku-line{
+ display:grid;grid-template-columns:minmax(0,1.4fr) minmax(90px,.65fr) minmax(72px,.45fr) minmax(152px,.9fr) minmax(104px,.65fr);
+ gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--catalog-edge);font:inherit;overflow-wrap:anywhere
+}
+.desk .xm-catalog .xm-sku-line>*{min-width:0;max-width:100%}
+.desk .xm-catalog .xm-sku-line small{display:block;margin-top:3px}
+.desk .xm-catalog .xm-sku-name{display:flex;align-items:center;gap:9px;min-width:0}
+.desk .xm-catalog .xm-sku-name img{object-fit:contain;flex:none;border-radius:var(--catalog-control-radius);background:var(--catalog-soft)}
+.desk .xm-catalog .xm-sku-name>div{min-width:0}
+.desk .xm-catalog .xm-sku-cost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font-variant-numeric:tabular-nums}
+.desk .xm-catalog .xm-sku-cost>div{min-width:0;text-align:center;background:var(--catalog-soft);border-radius:calc(var(--catalog-control-radius)/2);padding:5px 2px;color:var(--catalog-ink);font-weight:650}
+.desk .xm-catalog .xm-sku-cost small{margin:0 0 2px;font-size:12px}
+.desk .xm-catalog .xm-sku-state,.desk .xm-catalog .xm-count[data-empty=true] strong{
+ border:1px solid var(--catalog-edge);background:var(--catalog-soft);color:var(--catalog-muted);
+ border-radius:var(--catalog-control-radius);padding:3px 7px;font-size:12px;display:inline-block;line-height:1.3;max-width:100%
+}
+.desk .xm-catalog .xm-sku-state[data-state=Synced],.desk .xm-catalog .xm-sku-state[data-state=Linked]{
+ color:var(--good,var(--catalog-accent));border-color:var(--good,var(--catalog-accent));background:var(--catalog-surface)
+}
+.desk .xm-catalog .xm-sku-state:is([data-state=Mismatch],[data-state=Review]),.desk .xm-catalog .xm-count[data-empty=true] strong{
+ color:var(--bad,var(--catalog-ink));border-color:var(--bad,var(--catalog-edge));background:var(--catalog-soft)
+}
+/* Account pricing and planning data remain readable without unrelated colors. */
+.desk .xm-catalog .deal .tier-choice{display:flex;align-items:flex-start;gap:9px;padding:12px;background:var(--catalog-soft);border-radius:var(--catalog-radius)}
+.desk .xm-catalog .deal .tier-choice small{display:block}
+.desk .xm-catalog .deal .xmtable{max-width:100%;overflow:auto}
+.desk .xm-catalog .deal .xmtable :is(th,td),.desk .xm-catalog .deal .record{border-color:var(--catalog-edge);font-size:13px}
+.desk .xm-catalog .deal .xmtable th{background:var(--catalog-soft);color:var(--catalog-ink)}
+.desk .xm-catalog .deal .record{display:flex;flex-wrap:wrap;gap:8px}
+:root .desk .xm-catalog .ue .ue-tiers{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root .desk .xm-catalog .ue .ue-tiers button{display:grid;gap:3px;font-size:13px;min-height:64px;padding:8px 4px}
+:root .desk .xm-catalog .ue .ue-tiers button[aria-pressed=true] small{color:inherit}
+:root .desk .xm-catalog .ue .ue-brand{border-radius:var(--catalog-radius)}
+:root .desk .xm-catalog .ue .ue-brand>summary{background:var(--catalog-soft);color:var(--catalog-ink);border-radius:var(--catalog-control-radius)}
+:root .desk .xm-catalog .ue .ue-brand[open]>summary{background:var(--catalog-accent);color:var(--catalog-surface)}
+:root .desk .xm-catalog .ue .ue-save button{background:var(--catalog-accent);color:var(--catalog-surface);border-color:var(--catalog-accent)}
+:root .desk .xm-stock-editor{background:var(--catalog-surface);color:var(--catalog-ink);border:1px solid var(--catalog-edge);border-radius:var(--catalog-radius)}
+@container(max-width:850px){
+ .desk .xm-catalog .xm-sku-line{grid-template-columns:minmax(0,1fr) minmax(110px,.5fr);gap:9px;padding:12px 2px}
+ .desk .xm-catalog .xm-sku-name,.desk .xm-catalog .xm-sku-cost{grid-column:1/-1}
+ .desk .xm-catalog .xm-sku-line select{grid-column:1/-1}
+}
+@container(max-width:680px){
+ :root .desk .xm-catalog.xmhistory .xm-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :root .desk .xm-catalog.xmhistory .xm-filters input[type=search]{grid-column:1/-1;grid-row:1}
+ :root .desk .xm-catalog.xmhistory .xm-square-tier{grid-template-columns:minmax(0,1fr)}
+ :root .desk .xm-catalog.xmhistory .xmfields{grid-template-columns:1fr}
+ :root .desk .xm-catalog.xmhistory :is(input,select,textarea),:root .desk dialog.xm-stock-editor :is(input,select,textarea){font-size:16px}
+}
+@container(max-width:420px){
+ :root .desk .xm-catalog.xmhistory .xmbar>:is(button,select,input){flex:1 1 100%}
+ :root .desk .xm-catalog.xmhistory .xm-catalog-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :root .desk .xm-catalog.xmhistory .xm-catalog-tabs button:last-child{grid-column:1/-1}
+ :root .desk .xm-catalog.xmhistory .xm-square-pair{grid-template-columns:1fr}
+ :root .desk .xm-catalog.xmhistory .xm-filters{grid-template-columns:1fr}
+ :root .desk .xm-catalog.xmhistory .xm-square-panel{padding:10px}
+ :root .desk .xm-catalog.xmhistory .xm-square-row>summary{padding:10px}
+}
+@media(max-width:850px),(hover:none) and (pointer:coarse){
+ :root .desk .xm-catalog.xmhistory :is(input,select,textarea),:root .desk dialog.xm-stock-editor :is(input,select,textarea){font-size:16px}
+}
