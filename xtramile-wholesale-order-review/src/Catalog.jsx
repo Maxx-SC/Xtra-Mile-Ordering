@@ -227,15 +227,23 @@ export default function Catalog({accounts}){
 
   {adjustment&&<StockEditor {...adjustment} close={()=>adjust(null)} refresh={refreshStock}/>}
   <fieldset disabled={busy} className="xmedit">
-   <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button><button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>{!econ&&deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
+   <div className="xm-catalog-tabs" role="group" aria-label="Catalog sections">
+    <button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button>
+    <button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button>
+    <button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>
+   </div>
+   <div className="xmbar xm-catalog-actions"><button onClick={()=>run(load)}>Refresh Catalog</button>
+    {!econ&&deal===null&&<button className="plain" onClick={()=>{preview([]);open(empty)}}>Add Product</button>}
+   </div>
+
    {econ?<UnitEconomics refresh={list}/>:deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
-   {!form&&<><SquareImport disabled={busy} lock={lock} onImported={async()=>{switchList(false);await load()}} onReview={setFocusIds}/><SquareReconcile disabled={busy} lock={lock} focusIds={focusIds} onReconciled={load}/></>}
+   {!form&&<div className="xm-square-pair"><SquareImport disabled={busy} lock={lock} onImported={async()=>{switchList(false);await load()}} onReview={setFocusIds}/><SquareReconcile disabled={busy} lock={lock} focusIds={focusIds} onReconciled={load}/></div>}
    {form&&<div className="xmpanel">
     <h3>{form.id?'Edit Product':form.duplicateFrom?'Duplicate Product':'New Deactivated Product'}</h3>
     <Photo key={form.id||form.duplicateFrom||"add"} {...{form,edit,lock}}/>
     <div className="xmfields">{Object.entries({sku:'SKU',brand:'Brand',product_name:'Product',flavor:'Flavor',units_per_case:'Units per case',description:'Description'}).map(([k,label])=><label key={k}>{label}<input readOnly={Boolean(form.id&&k==='sku')} value={form[k]??''} onChange={e=>edit({...form,[k]:e.target.value})}/></label>)}
     {tiersFor(form).map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
-    <div className="xmbar"><button className="plain" type="button" onClick={()=>run(()=>save(false,true))}>Save &amp; Sync to Square</button>{form.active===false&&<button type="button" onClick={()=>run(()=>save(true,true))}>Save, Sync &amp; Activate</button>}<button type="button" onClick={()=>run(()=>save(false))}>Save product &amp; prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
+    <div className="xmbar"><button className="plain" type="button" onClick={()=>run(()=>save(false,true))}>Save &amp; Sync to Square</button>{form.active===false&&<button type="button" onClick={()=>run(()=>save(true,true))}>Save, Sync &amp; Activate</button>}<button type="button" onClick={()=>run(()=>save(false))}>Save Product &amp; Prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
    </div>}
    {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
    <p role="status">{busy?(progress||'Working…'):message}</p>
@@ -251,7 +259,7 @@ export default function Catalog({accounts}){
       {[...new Set(products.map(p=>p.brand).concat(filter?[filter]:[]))].map(b=><option key={b}>{b}</option>)}
      </select>
      {filter&&!q&&visible.length>0&&<button disabled={!!form} onClick={()=>run(()=>availability(visible,!activeList))}>{activeList?'Deactivate':'Activate'} brand</button>}
-     {(filter||q)&&<button onClick={()=>switchList(activeList)}>Clear filters</button>}
+     {(filter||q)&&<button onClick={()=>switchList(activeList)}>Clear Filters</button>}
     </div>
     {activeList&&!form&&<div className="xmbar">
      <button disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'check'))}>Check {filter||q?'visible':'all'} POS ({visible.length})</button>
@@ -268,35 +276,13 @@ export default function Catalog({accounts}){
     <div className="xm-stock-summary" aria-live="polite"><span>{visible.length} of {products.length} {activeList?'active':'deactivated'} products</span>
      {stock===false?<strong>Inventory unavailable · Retrying</strong>:counts.length>0&&<span><strong>{counts.reduce((n,p)=>n+Math.max(0,stock.get(p.id)),0)} cases available</strong> · {counts.length} tracked SKUs</span>}
     </div>
-    <style>{`
-      .xm-sku-list{container-type:inline-size;max-height:540px;overflow-y:auto;overflow-x:hidden}
-      .xm-sku-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr) 108px 180px 112px;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #8899aa44;font-size:14px;overflow-wrap:anywhere}
-      .xm-sku-line small{display:block;font-size:12px;margin-top:3px;line-height:1.35}
-      .xm-sku-name{display:flex;align-items:center;gap:8px;min-width:0}
-      .xm-sku-name img{object-fit:contain;flex:none}
-      .xm-sku-cost{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;gap:5px}
-      .xm-sku-line select{width:100%;min-width:0;padding:9px 6px;font-size:14px;border-radius:9px}
-      .xm-sku-state{border-radius:6px;background:#e8edf2;color:#344156;padding:3px 7px;font-size:12px;display:inline-block}
-      .xm-sku-state[data-state=Synced]{background:#dcfce7;color:#116237}
-      .xm-sku-state[data-state=Mismatch]{background:#fee2e2;color:#991b1b}
-      .xm-sku-state[data-state=Review]{background:#fff0cb;color:#774509}
-      @container(max-width:850px){
-        .xm-sku-line{grid-template-columns:minmax(0,1fr) 112px;gap:10px}
-        .xm-sku-name{grid-column:1/-1}
-        .xm-sku-cost{max-width:220px;flex-wrap:wrap}
-        .xm-sku-line select{min-height:44px;font-size:16px}
-      }
-      @container(max-width:360px){
-        .xm-sku-line{grid-template-columns:minmax(0,1fr)}
-      }
-    `}</style>
     <div className="xm-sku-list">{visible.map(p=>{
      const r=results[p.id]
      return <div className="xm-sku-line" key={p.id}>
       <div className="xm-sku-name">{p.image_url&&<img src={p.image_url} width="36" height="52" alt=""/>}
        <div><strong>{p.product_name} {p.flavor}</strong><small>{p.brand} · {p.sku}</small></div>
       </div>
-      <div><b className="xm-sku-state" data-state={r?.state}>{r?.state||(linked(p)?'Linked':'Unlinked')}</b>{r&&<small>{r.state==='Review'?'':'POS · '}{r.detail}</small>}</div>
+      <div><b className="xm-sku-state" data-state={r?.state||(linked(p)?'Linked':'Unlinked')}>{r?.state||(linked(p)?'Linked':'Unlinked')}</b>{r&&<small>{r.state==='Review'?'':'POS · '}{r.detail}</small>}</div>
       <Stock stock={stock} id={p.id}/>
       <div className="xm-sku-cost">{tiersFor(p).map(([lo,hi],i)=>{
         const t=p.pricing_tiers.find(t=>t.tier_number===i+1)
