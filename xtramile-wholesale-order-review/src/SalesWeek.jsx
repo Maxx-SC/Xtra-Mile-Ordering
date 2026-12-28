@@ -387,11 +387,14 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   if(change.due)revealDate(change.due)
   return true
  }
- async function complete(r){
-  if(locked)return false
+ async function complete(r,fromQuickEdit=false){
+  // Only the open Quick Edit dialog may complete its own event while it locks the calendar.
+  if(inFlight.current||model.busy||moving||editing||adding||
+     (fromQuickEdit?quickEvent?.item!==r.item||quickEvent.saved.changed!==r.saved.changed:locked))return false
   const current=items.find(item=>item.item===r.item)
   if(!current||current.saved.changed!==r.saved.changed)return false
-  return update(completionChange(current))
+  inFlight.current=true
+  try{return await update(completionChange(current))}finally{inFlight.current=false}
  }
  function remove(r){
   if(window.confirm('Remove '+r.name+' from the calendar for '+full(r.saved.due)+'? The account and saved notes will be kept.'))update(clearDate(r))
@@ -562,7 +565,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
  <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={model} accounts={accounts}
-  close={()=>quickEdit(null)} preview={()=>{quickEdit(null);setPreview(quickEvent)}} saved={d=>{quickEdit(null);revealDate(d)}}/>}
+  close={()=>quickEdit(null)} complete={r=>complete(r,true)} preview={()=>{quickEdit(null);setPreview(quickEvent)}} saved={d=>{quickEdit(null);revealDate(d)}}/>}
  {batch&&<div className="route-batch">
   <strong aria-live="polite">{batch.size} selected</strong>
   <label>Move to <input type="date" disabled={locked} value={destination} onChange={e=>setDestination(e.target.value)}/></label>
