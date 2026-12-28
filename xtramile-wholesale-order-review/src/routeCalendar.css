@@ -124,3 +124,84 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-event .stop-fields {grid-template-columns:1fr 1.5fr}
  .desk .route-event .stop-fields label:nth-child(2){grid-column:1/-1}
 }
+
+/* Full month: compact at a glance, each date opens its entire list in place. */
+.desk .route-calendar .route-month{display:grid;gap:6px;margin-top:14px;min-width:0}
+.desk .route-calendar .route-month-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;min-width:0;align-items:stretch}
+.desk .route-calendar .route-month-weekdays{text-align:center;font-size:12px;color:var(--quiet);padding:4px 0}
+.desk .route-calendar .route-month-day,.desk .route-calendar .route-month-empty{
+ min-width:0;min-height:138px;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);padding:5px;
+}
+.desk .route-calendar .route-month-empty{background:var(--soft);opacity:.38}
+.desk .route-calendar .route-month-day[data-today=true]{border-color:var(--accent2)}
+.desk .route-calendar .route-month-day[data-expanded=true]{box-shadow:inset 0 0 0 1px var(--accent2);background:var(--route-date-tint)}
+.desk .route-calendar .route-month-day[data-drop=true]{outline:2px dashed var(--accent2);outline-offset:-3px;background:var(--route-date-current)}
+.desk .route-calendar .route-month-date.month-day{
+ display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;
+ min-height:34px;width:100%;font:inherit;font-size:12px;line-height:1.15;padding:3px;
+ color:var(--ink2);background:transparent;border:0;box-shadow:none;cursor:pointer;text-align:left;
+}
+.desk .route-calendar .route-month-date .route-calendar-date{align-self:auto}
+.desk .route-calendar .route-month-count{font-size:11px;color:var(--quiet);font-variant-numeric:tabular-nums;font-weight:700}
+.desk .route-calendar .route-month-picked{font-size:10px;font-weight:750;color:var(--accent2)}
+.desk .route-calendar .route-month-previews{display:grid;gap:4px;min-width:0;margin-top:4px}
+.desk .route-calendar button.route-month-event,.desk .route-calendar .route-month-external.compact-event{
+ display:block;min-width:0;width:100%;height:auto;min-height:27px;line-height:1.15;
+ box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:650;
+}
+.desk .route-calendar button.route-month-event strong,.desk .route-calendar .route-month-external.compact-event strong{font-size:inherit;font-weight:inherit}
+.desk .route-calendar .route-month-external{
+ display:grid;gap:3px;min-width:0;padding:7px 8px;border:1px solid var(--edge);border-left:4px solid #8b98a9;
+ border-radius:7px;background:var(--paper);overflow-wrap:anywhere;color:var(--ink2)
+}
+.desk .route-calendar .route-month-external.compact-event{padding:5px}
+.desk .route-calendar .route-month-external small{color:var(--quiet)}
+.desk .route-calendar button.route-month-more{
+ min-height:28px;width:100%;border:1px solid var(--edge);background:var(--soft);color:var(--ink2);
+ font-size:11px;font-weight:700;padding:3px;border-radius:6px;white-space:normal;cursor:pointer
+}
+.desk .route-calendar .route-month-dots{display:none}
+.desk .route-calendar .route-month-expanded{
+ display:grid;gap:10px;min-width:0;border:1px solid var(--accent2);border-radius:var(--corner,12px);
+ padding:14px;background:var(--soft);scroll-margin-top:90px;
+}
+.desk .route-calendar .route-month-expanded-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.desk .route-calendar .route-month-expanded-head h4{margin:0 0 4px;font-size:16px;color:var(--ink2)}
+.desk .route-calendar .route-month-expanded-head small,.desk .route-month-readonly{color:var(--quiet)}
+.desk .route-calendar .route-month-day-actions{display:flex;flex-wrap:wrap;gap:7px}
+.desk .route-calendar .route-month-day-actions button{min-height:44px;padding:8px 12px;font:inherit;white-space:normal}
+.desk .route-calendar .route-month-expanded-events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px;min-width:0}
+.desk .route-calendar .route-month-expanded-events>button{margin:0!important;min-height:44px}
+.desk .route-calendar .route-month-readonly{grid-column:1/-1}
+.desk .route-calendar .route-calendar-week-move{display:contents}
+.desk .route-calendar .route-calendar-month-move{flex:1 1 260px;min-width:0}
+.desk .route-calendar .route-calendar-month-move .route-calendar-quick-move{display:grid;gap:7px}
+.desk .route-calendar .route-calendar-month-move .route-calendar-move-confirm{width:100%;min-height:44px}
+.desk .route-calendar :is(.route-month-date,.route-month-event,.route-month-more,.route-month-day-actions button):focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media(max-width:800px){
+ .desk .route-calendar .route-month{gap:5px}
+ .desk .route-calendar .route-month-week{gap:3px}
+ .desk .route-calendar .route-month-day,.desk .route-calendar .route-month-empty{min-height:65px;padding:2px}
+ .desk .route-calendar .route-month-date.month-day{min-height:44px;flex-direction:column;justify-content:center;gap:2px;padding:2px}
+ .desk .route-calendar .route-month-date .route-calendar-date{min-width:20px;min-height:20px;padding:2px 3px;font-size:12px}
+ .desk .route-calendar .route-month-weekdays{font-size:11px}
+ .desk .route-calendar .route-month-previews{display:none}
+ .desk .route-calendar .route-month-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;padding:2px}
+ .desk .route-calendar .route-month-dots i{display:block;width:5px;height:5px;border-radius:50%}
+ .desk .route-calendar .route-month-expanded{padding:10px;gap:8px}
+ .desk .route-calendar .route-month-expanded-events{grid-template-columns:minmax(0,1fr)}
+ .desk .route-calendar .route-month-day-actions{width:100%}
+ .desk .route-calendar .route-month-day-actions button{flex:1 1 auto}
+}
+.desk .route-calendar .route-month-draggable{min-width:0;display:flex;gap:5px;align-items:stretch}
+.desk .route-calendar .route-month-draggable>button:first-child{margin:0!important;min-width:0;min-height:44px;flex:1 1 0}
+.desk .route-calendar .route-touch-grip{display:none}
+.desk .route-calendar .route-month-day-actions button:not(.outline){background:var(--accent2);color:var(--paper);border:1px solid var(--accent2);border-radius:var(--corner,8px);font-weight:700}
+@media(any-pointer:coarse){
+ .desk .route-calendar button.route-touch-grip{
+  display:flex;justify-content:center;align-items:center;min-width:44px;min-height:44px;flex:0 0 44px;
+  background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:8px;
+  padding:0;font-size:20px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab
+ }
+ .desk .route-calendar button.route-touch-grip:disabled{opacity:.4;cursor:default}
+}

@@ -110,7 +110,7 @@ const attentionMobileCss=`
 const followupDate=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
 const followupClock=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'})
 const followupSync=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:'America/New_York'})
-const salesTabs=[[-1,'Sales Follow-Ups'],[1,'Expected Reorders'],[0,'Account Review'],[3,'Route Calendar']]
+const salesTabs=[[3,'Route Calendar'],[-1,'Sales Follow-Ups'],[1,'Expected Reorders'],[0,'Account Review']]
 const salesSplitCss=`
  .desk .sales-source-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
  .desk .sales-source-tabs button{min-height:44px;white-space:normal;padding:9px 8px}
@@ -368,7 +368,7 @@ Xtra-Mile Beverage Company`}})
 export default function Workspace({inboxOrders,openOrder,archiveControl,orders,children,refresh,accounts:directory}){
  const [campaign,compose]=useState(false)
  const tickets=useTickets()
- const [page,go]=useState(()=>new URLSearchParams(location.search).has('review')?11:new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(-1)
+ const [page,go]=useState(()=>new URLSearchParams(location.search).has('review')?11:new URLSearchParams(location.search).get('view')==='notifications'?10:supportStart()?7:0),[index,setIndex]=useState(3)
  const report=useReport(),{data,state,load}=report
  const accounts=directory.filter(c=>!c.archive)
  const alerts=inbox(accounts,archiveControl.readiness,inboxOrders||[],tickets.rows)
@@ -384,8 +384,8 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  React.useLayoutEffect(()=>{bump(n=>n+1)},[data])
  const total=data?.Period.find(r=>r.type==='Lifetime')
  const overdue=data?.invoices?.filter(r=>r.days>0)
- function navigate(n){if(n===9)archiveControl.refreshPreview();go(n);window.scrollTo({top:0,behavior:'instant'})}
- function sales(i){setIndex(i);navigate(1)}
+ function navigate(n,salesSection=3){if(n===1)setIndex(salesSection);if(n===9)archiveControl.refreshPreview();go(n);window.scrollTo({top:0,behavior:'instant'})}
+ function sales(i){navigate(1,i)}
  if(page===9)return <>
  <section className="xm desk">
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
@@ -405,13 +405,13 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <MobileFold title="Sales charts" className="no-desktop-heading oversight"><div className="graphs"><Trends data={data}/><Mix data={data}/></div></MobileFold>
- <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(-1)}>Open sales <ArrowRight size={16}/></button></div>
+ <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(3)}>Open sales <ArrowRight size={16}/></button></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{i===1?'Expected Reorders':label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
  {page===1&&<>
   <style>{salesSplitCss}</style>
   <nav className="sales-source-tabs" aria-label="Sales sections">{salesTabs.map(([value,title])=><button type="button" key={value} aria-pressed={value===index||(value===0&&index===2)} onClick={()=>setIndex(value)}>{title}</button>)}</nav>
-  {index===-1?<CalendarFollowUps/>:data&&(index===3?<SalesPlanner {...{model,accounts}}/>:<Sales key={index===1?'reorders':'review'} {...{model,accounts,index,setIndex}}/>)}
+  {index===-1?<CalendarFollowUps/>:index===3?<SalesPlanner {...{model,accounts}}/>:data&&(<Sales key={index===1?'reorders':'review'} {...{model,accounts,index,setIndex}}/>)}
  </>}
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
  <div hidden={page!==6||!campaign}><Campaigns/></div>
