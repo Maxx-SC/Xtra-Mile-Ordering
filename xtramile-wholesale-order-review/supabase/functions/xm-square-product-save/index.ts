@@ -1,3 +1,4 @@
+import {commitVerifiedMapping} from './mapping.mjs'
 import {buildProductPlan,verifyProduct,mapIds,pagedSquare} from './model.mjs'
 const cors={'Access-Control-Allow-Origin':'https://xtra-mile-ordering.vercel.app','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(body:unknown,status=200)=>Response.json(body,{headers:cors,status})
@@ -74,11 +75,12 @@ Deno.serve(async(req:Request)=>{
   const latest=fresh?.[0]
   if(fresh?.length!==1||!latest||latest.sku!==product.sku||latest.brand!==product.brand||latest.product_name!==product.product_name||latest.flavor!==product.flavor||latest.description!==product.description||latest.units_per_case!==product.units_per_case||latest.updated_at!==product.updated_at||latest.active!==product.active||latest.square_product_id!==product.square_product_id||latest.square_variation_id!==product.square_variation_id||latest.pricing_tiers?.length!==3||
    plan.rows.some((r:any)=>!latest.pricing_tiers.some((t:any)=>t.tier_number===r.tier&&t.min_cases===r.min&&t.max_cases===r.max&&Math.round(Number(t.price_per_case)*100)===r.cents)))throw Error()
-  // No activation, stock count, economics, or historical identity change.
-  const where='products?id=eq.'+body.id+'&sku=eq.'+encodeURIComponent(plan.sku)+'&active=eq.'+product.active+'&updated_at='+(plan.updated_at?'eq.'+encodeURIComponent(plan.updated_at):'is.null')+
-   '&square_product_id='+(product.square_product_id?'eq.'+product.square_product_id:'is.null')+'&square_variation_id='+(product.square_variation_id?'eq.'+product.square_variation_id:'is.null')+'&select=id,sku,active,square_product_id,square_variation_id,updated_at'
-  const saved=await db(where,'PATCH',{square_product_id:ids.parent,square_variation_id:ids.variations[0],square_product_sync_status:'linked',square_last_synced_at:new Date().toISOString()})
-  if(saved.length!==1||saved[0].id!==body.id||saved[0].square_product_id!==ids.parent||saved[0].square_variation_id!==ids.variations[0]||saved[0].active!==product.active)throw Error()
-  return reply({verified:true,sku:plan.sku,mode:plan.mode,id:body.id,active:saved[0].active,parent:ids.parent,base:ids.variations[0],updated_at:saved[0].updated_at})
+  // Persist only through the service-only audited workflow; direct product
+  // mapping changes are deliberately forbidden by the database trigger.
+  const tiers=plan.rows.map((r:any,i:number)=>({tier_number:r.tier,min_cases:r.min,max_cases:r.max,cents:r.cents,sku:plan.sku,square_variation_id:ids.variations[i]}))
+  let saved
+  try{saved=await commitVerifiedMapping(authorization,plan,ids,product,tiers)}catch(e){return reply({error:issue+' '+(e instanceof Error?e.message:'')})}
+  return reply({verified:true,sku:plan.sku,mode:plan.mode,id:body.id,active:saved.active,parent:ids.parent,base:ids.variations[0],updated_at:saved.updated_at})
+
  }catch{return reply({error:issue+squareProblem})}
 })
