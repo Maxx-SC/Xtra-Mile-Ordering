@@ -4,7 +4,7 @@ import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
-import {tiers,tiersFor,productFields,priceRows,ready} from './catalog.js'
+import {tiers,tiersFor,productFields,priceRows,ready,duplicateDraft,duplicateSku} from './catalog.js'
 const empty={sku:'',brand:'',product_name:'',flavor:'',description:'',units_per_case:24,active:false}
 export default function Catalog({accounts}){
  const [econ,setEcon]=useState(false)
@@ -36,6 +36,10 @@ export default function Catalog({accounts}){
  }
  function open(p){
    edit({...p});price(tiers.map((_,i)=>p.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case??''));say('')
+ }
+ function duplicate(p){
+   const draft=duplicateDraft(p)
+   preview([]);edit({...draft.form,duplicateFrom:p.sku});price(draft.prices);say('')
  }
  const base=p=>Math.round(100*Number(p.pricing_tiers?.find(t=>t.tier_number===1)?.price_per_case))
  async function square(id,amount,action='check',version){
@@ -91,6 +95,7 @@ export default function Catalog({accounts}){
  function choose(p,action){
    if(action==='stock')adjust({product:p,before:stock.get(p.id)??null})
    if(action==='edit')open(p)
+   if(action==='duplicate')duplicate(p)
    if(action==='sku')run(()=>changeSku(p))
    if(action==='check')run(()=>reconcile([p],'check'))
    if(action==='sync')run(()=>reconcile([p],'preview'))
@@ -118,6 +123,7 @@ export default function Catalog({accounts}){
  }
  async function save(){
    const fields={...productFields(form),image_url:form.image_url||null}
+   if(!form.id&&duplicateSku(list||[],fields.sku))throw Error('That SKU is already in the catalog. Enter a unique SKU.')
    const rows=priceRows(form.id,prices,fields)
    const amount=Math.round(rows[0].price_per_case*100)
    const linked=form.square_product_id&&form.square_variation_id
@@ -168,8 +174,8 @@ export default function Catalog({accounts}){
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button><button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>{!econ&&deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {econ?<UnitEconomics refresh={list}/>:deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
    {form&&<div className="xmpanel">
-    <h3>{form.id?'Edit Product':'New Deactivated Product'}</h3>
-    <Photo key={form.id||"add"} {...{form,edit,lock}}/>
+    <h3>{form.id?'Edit Product':form.duplicateFrom?'Duplicate Product':'New Deactivated Product'}</h3>
+    <Photo key={form.id||form.duplicateFrom||"add"} {...{form,edit,lock}}/>
     <div className="xmfields">{Object.entries({sku:'SKU',brand:'Brand',product_name:'Product',flavor:'Flavor',units_per_case:'Units per case',description:'Description'}).map(([k,label])=><label key={k}>{label}<input readOnly={Boolean(form.id&&k==='sku')} value={form[k]??''} onChange={e=>edit({...form,[k]:e.target.value})}/></label>)}
     {tiersFor(form).map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
     <div className="xmbar"><button onClick={()=>run(save)}>Save product &amp; prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
@@ -242,6 +248,7 @@ export default function Catalog({accounts}){
       <select aria-label={'Actions for '+labelFor(p)+' '+p.sku} value="" disabled={!!form||review.length>0} onChange={e=>choose(p,e.target.value)}>
        <option value="" disabled>Actions</option>
        <option value="edit">Edit</option>
+       <option value="duplicate">Duplicate Product</option>
        {p.active&&<option value="stock" disabled={!stock}>Adjust inventory</option>}
        {linked(p)&&<option value="sku" disabled={!!pending}>Change SKU</option>}
        {p.active&&linked(p)&&<option value="check">Check POS</option>}
