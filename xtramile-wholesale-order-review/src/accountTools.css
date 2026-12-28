@@ -14,3 +14,15 @@
 .xm-setup-heading p{margin:0;color:var(--muted);font-size:.94rem;line-height:1.5}
 .xm-partner-setup .auth input{width:100%;font-size:16px;min-height:44px}
 .xm-partner-setup .auth button{min-height:44px}
+
+.xmassist input,.xmassist select{box-sizing:border-box}
+.xm-order-review{display:grid;gap:10px;padding:14px;border:1px solid var(--line,currentColor);border-radius:12px;margin:12px 0;min-width:0}
+.xm-order-review h3{margin:0}
+.xm-review-lines{display:grid;gap:8px}
+.xm-review-lines>div,.xm-review-total{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.xm-review-lines>div>span{min-width:0;overflow-wrap:anywhere}
+.xm-review-lines small{display:block}
+.xm-review-lines strong,.xm-review-total strong:last-child{white-space:nowrap}
+.xm-review-total{border-top:1px solid var(--line,currentColor);padding-top:10px}
+.xmassist .xmbar{display:flex;flex-wrap:wrap;gap:8px}
+.xmassist .xmbar button{max-width:100%;white-space:normal}
