@@ -23,8 +23,9 @@ export function classifyCatalog(objects,products){
   if(v.is_deleted||parent?.is_deleted||item.is_archived||d.sellable===false){ignored++;continue}
   const sku=text(d.sku),name=text(item.name),flavor=text(d.name),label=[name,flavor].filter(Boolean).join(' · ')||sku||id
   if(byVariation.has(id)){existing++;continue}
-  const reject=reason=>review.push({sku,label,reason})
+  const reject=reason=>review.push({id,parent_id:d.item_id,sku,label,reason})
   if(!name||!parent||!validId(parent.id)||!Number.isSafeInteger(parent.version)||!Number.isSafeInteger(v.version)){reject('Item identity or version unavailable');continue}
+  if(byParent.has(parent.id)&&/\(\s*(?:volume\s*[12]|tier\s*[23])(?:\s*[·•]\s*\d+\s*[-–—]\s*\d+\s*cases)?\s*\)\s*$/i.test(flavor)){reject('Existing product tier · use Reconcile with Square');continue}
   if(!sku){reject('SKU missing in Square');continue}
   if(bySku.has(normalized(sku))){reject('SKU already exists in portal; link needs review');continue}
   if(squareSkus.get(normalized(sku))!==1){reject('Duplicate SKU in Square');continue}
