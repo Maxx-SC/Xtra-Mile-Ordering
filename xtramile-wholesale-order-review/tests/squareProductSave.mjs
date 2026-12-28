@@ -83,3 +83,63 @@ test('new product response maps all four IDs, verifies price tiers and links wit
  o.item_data.variations[2].item_variation_data.sku='WRONG'
  assert(!verifyProduct(a.plan,o,ids))
 })
+test('Square food-and-beverage item with options: preserve existing option IDs, names and parent and update only SKU/prices',()=>{
+ const food=structuredClone(item)
+ food.item_data.product_type='FOOD_AND_BEV'
+ food.item_data.item_options=[{item_option_id:'pack'}]
+ food.item_data.variations.forEach((v,i)=>v.item_variation_data.item_option_values=[{item_option_id:'pack',item_option_value_id:'value'+i}])
+ const a=buildProductPlan([food],[peach],id)
+ assert.equal(a.plan.mode,'link');assert.equal(a.plan.variation_only,true);assert.equal(a.plan.option_backed,true)
+ assert.deepEqual(a.updates.map(v=>v.id),['base','t2','t3'])
+ assert(a.updates.every(v=>v.type==='ITEM_VARIATION'&&v.item_variation_data.sku===peach.sku&&v.item_variation_data.item_option_values.length===1&&!('name' in v.item_variation_data)&&v.item_variation_data.track_inventory))
+ assert.deepEqual(a.plan.rows.map(r=>r.name),food.item_data.variations.map(v=>v.item_variation_data.name))
+ const square=structuredClone(food)
+ square.item_data.variations.forEach((v,i)=>{v.item_variation_data.sku=peach.sku;v.item_variation_data.price_money.amount=a.plan.rows[i].cents})
+ assert(verifyProduct(a.plan,square,mapIds(a.plan,{})))
+})
+test('food and beverage without options is also safe, but services or incomplete options are rejected',()=>{
+ const food=structuredClone(item);food.item_data.product_type='FOOD_AND_BEV'
+ const a=buildProductPlan([food],[peach],id)
+ assert.equal(a.plan.variation_only,true);assert.equal(a.plan.option_backed,false);assert.equal(a.updates[1].item_variation_data.name,food.item_data.variations[1].item_variation_data.name)
+ food.item_data.variations.pop()
+ assert.throws(()=>buildProductPlan([food],[peach],id),/three existing/)
+ food.item_data.product_type='APPOINTMENTS_SERVICE'
+ assert.throws(()=>buildProductPlan([food],[peach],id),/not a supported/)
+})
+test('edge apply for food/options writes existing variations only; links base after Square verification',async()=>{
+ const food=structuredClone(item)
+ food.item_data.product_type='FOOD_AND_BEV';food.item_data.item_options=[{item_option_id:'case'}]
+ food.item_data.variations.forEach((v,i)=>v.item_variation_data.item_option_values=[{item_option_id:'case',item_option_value_id:'tier'+i}])
+ let handler,row=structuredClone(peach),object=food,writes=0
+ const original=globalThis.fetch
+ globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test',SQUARE_PRODUCTION_ACCESS_TOKEN:'fake'}[k])},serve:fn=>handler=fn}
+ globalThis.fetch=async(input,init={})=>{
+  const u=new URL(input),method=init.method||'GET'
+  if(u.pathname.endsWith('/rpc/is_admin'))return Response.json(true)
+  if(u.pathname.endsWith('/products')){
+   if(method==='GET')return Response.json([row])
+   row={...row,...JSON.parse(init.body)};return Response.json([row])
+  }
+  if(u.pathname.endsWith('/list'))return Response.json({objects:[object]})
+  if(u.pathname.endsWith('/object/peach'))return Response.json({object})
+  if(u.pathname.endsWith('/batch-upsert')){
+   const os=JSON.parse(init.body).batches[0].objects;writes++
+   assert.deepEqual(os.map(v=>v.id),['base','t2','t3'])
+   assert(os.every(v=>v.type==='ITEM_VARIATION'&&!('name' in v.item_variation_data)&&v.item_variation_data.item_option_values.length===1))
+   object={...object,version:101,item_data:{...object.item_data,variations:object.item_data.variations.map(old=>{
+    const changed=os.find(v=>v.id===old.id)
+    return changed?{...changed,version:101,item_variation_data:{...changed.item_variation_data,name:old.item_variation_data.name}}:old
+   })}}
+   return Response.json({objects:os})
+  }
+  throw Error('unexpected')
+ }
+ try{
+  await import('../supabase/functions/xm-square-product-save/index.ts?options-test')
+  const call=async body=>{const r=await handler(new Request('https://test.example',{method:'POST',headers:{Authorization:'Bearer test','Content-Type':'application/json'},body:JSON.stringify(body)}));return r.json()}
+  const preview=(await call({action:'preview',id})).plan
+  assert(preview.variation_only);assert.equal(preview.mode,'link');assert.equal(writes,0)
+  const result=await call({action:'apply',id,preview})
+  assert.equal(result.verified,true);assert.equal(row.active,false);assert.equal(row.square_variation_id,'base');assert.equal(writes,1)
+ }finally{globalThis.fetch=original;delete globalThis.Deno}
+})
