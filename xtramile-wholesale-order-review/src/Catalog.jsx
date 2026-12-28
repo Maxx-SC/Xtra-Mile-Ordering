@@ -4,7 +4,7 @@ import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
-import {tiers,tiersFor,productFields,priceRows,ready,duplicateDraft,duplicateSku} from './catalog.js'
+import {tiers,tiersFor,productFields,priceRows,ready,duplicateDraft,duplicateSku,savedActivationReady} from './catalog.js'
 const empty={sku:'',brand:'',product_name:'',flavor:'',description:'',units_per_case:24,active:false}
 export default function Catalog({accounts}){
  const [econ,setEcon]=useState(false)
@@ -109,7 +109,8 @@ export default function Catalog({accounts}){
      await square(job.id,job.amount,'sync',job.version)
      retry(null)
      say(job.sku+' saved · Square POS verified at $'+(job.amount/100).toFixed(2))
-   }catch(e){say(job.sku+' saved in portal. Square sync unconfirmed. '+e.message)}
+     return true
+   }catch(e){say(job.sku+' saved in portal. Square sync unconfirmed. '+e.message);return false}
  }
  async function changeSku(p){
    const sku=window.prompt('Enter the SKU for '+p.brand+' '+p.product_name+' '+(p.flavor||'')+'. This updates the portal and linked Square variation.',p.sku)?.trim()
@@ -121,10 +122,13 @@ export default function Catalog({accounts}){
    if(error||!data?.verified||data.sku!==sku)throw Error(data?.error||'SKU sync unconfirmed. Check both catalogs before continuing.')
    search('');say(sku+' saved and verified in Square POS.')
  }
- async function save(){
+ async function save(activate=false){
    const fields={...productFields(form),image_url:form.image_url||null}
    if(!form.id&&duplicateSku(list||[],fields.sku))throw Error('That SKU is already in the catalog. Enter a unique SKU.')
    const rows=priceRows(form.id,prices,fields)
+   if(activate&&(!form.id||form.active!==false||!ready({...form,...fields,pricing_tiers:rows})))
+     throw Error('Activation requires Square product and variation links plus all three price tiers.')
+   if(activate&&pending?.id===form.id)throw Error('Verify the pending Square price update before activating.')
    const amount=Math.round(rows[0].price_per_case*100)
    const linked=form.square_product_id&&form.square_variation_id
    const changed=form.id&&base(form)!==amount
@@ -132,8 +136,8 @@ export default function Catalog({accounts}){
    if(changed&&linked&&(fields.sku!==form.sku||fields.units_per_case!==Number(form.units_per_case)))throw Error('Review SKU and pack changes separately before editing price.')
    const before=changed&&linked?await square(form.id,base(form)):null
    const note=before?'Square POS base price: $'+(before.amount/100).toFixed(2)+' → $'+(amount/100).toFixed(2)+' per case.':'Square prices will stay unchanged.'
-   if(!window.confirm('Save '+fields.sku+' in wholesale? '+note))return
-   let id=form.id
+   if(!window.confirm((activate?'Save changes and activate ':'Save ')+fields.sku+' in wholesale? '+note))return
+   let id=form.id,savedVersion
    if(!id){
      const r=await supabase.from('products').insert({...fields,active:false}).select('id').single()
      if(r.error)throw r.error
@@ -142,8 +146,9 @@ export default function Catalog({accounts}){
    }else{
      let update=supabase.from('products').update({...fields,updated_at:new Date().toISOString()}).eq('id',id)
      update=form.updated_at?update.eq('updated_at',form.updated_at):update.is('updated_at',null)
-     const r=await update.select('id').single()
+     const r=await update.select('id,updated_at').single()
      if(r.error)throw Error('Product update rejected or changed elsewhere. Refresh and review.')
+     savedVersion=r.data?.updated_at
    }
    const existing=form.pricing_tiers||[]
    const payload=rows.map(row=>{
@@ -152,8 +157,20 @@ export default function Catalog({accounts}){
    })
    const result=await supabase.from('pricing_tiers').upsert(payload,{onConflict:'id'}).select('id')
    if(result.error||result.data?.length!==3)throw Error('Product details saved, but prices were not verified. Reopen the SKU and check all tiers.')
-   if(before)await sync({id,amount,version:before.version,sku:fields.sku})
-   else say(fields.sku+' saved. Square catalog unchanged.')
+   const synced=before?await sync({id,amount,version:before.version,sku:fields.sku}):true
+   if(activate&&synced){
+     try{
+       const current=await supabase.from('products').select('id,active,brand,units_per_case,square_product_id,square_variation_id,updated_at,pricing_tiers(tier_number,min_cases,max_cases,price_per_case)').eq('id',id).single()
+       if(current.error||!savedVersion||!savedActivationReady(current.data,savedVersion,rows))throw Error('Saved product or prices changed. Refresh and review before activating.')
+       const activated=await supabase.from('products').update({active:true,updated_at:new Date().toISOString()}).eq('id',id).eq('active',false).eq('updated_at',savedVersion).select('id,active').single()
+       if(activated.error||activated.data?.id!==id||activated.data?.active!==true)throw Error('Activation unconfirmed. Refresh and check product status.')
+       switchList(true);say(fields.sku+' saved and activated.')
+     }catch(e){
+       await load()
+       throw Error('Product details saved. '+e.message)
+     }
+   }else if(activate) say(fields.sku+' saved but not activated. Verify Square sync before activating.')
+   else if(!before) say(fields.sku+' saved. Square catalog unchanged.')
    if(!form.id)switchList(false)
    await load()
  }
@@ -178,7 +195,7 @@ export default function Catalog({accounts}){
     <Photo key={form.id||form.duplicateFrom||"add"} {...{form,edit,lock}}/>
     <div className="xmfields">{Object.entries({sku:'SKU',brand:'Brand',product_name:'Product',flavor:'Flavor',units_per_case:'Units per case',description:'Description'}).map(([k,label])=><label key={k}>{label}<input readOnly={Boolean(form.id&&k==='sku')} value={form[k]??''} onChange={e=>edit({...form,[k]:e.target.value})}/></label>)}
     {tiersFor(form).map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
-    <div className="xmbar"><button onClick={()=>run(save)}>Save product &amp; prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
+    <div className="xmbar"><button onClick={()=>run(save)}>Save product &amp; prices</button>{form.id&&form.active===false&&<button type="button" onClick={()=>run(()=>save(true))}>Activate Product</button>}<button onClick={()=>edit(null)}>Cancel</button></div>
    </div>}
    {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
    <p role="status">{busy?(progress||'Working…'):message}</p>

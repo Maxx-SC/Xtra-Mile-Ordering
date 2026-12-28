@@ -42,3 +42,12 @@ export function duplicateSku(products,sku,id){
  const normalized=sku.trim().toLowerCase()
  return products.some(p=>p.id!==id&&String(p.sku??'').trim().toLowerCase()===normalized)
 }
+
+// Activation is based on the saved, unchanged product and its verified price tiers.
+export function savedActivationReady(product,version,expectedRows){
+ return Boolean(product?.active===false&&product.updated_at===version&&ready(product)&&
+  expectedRows.length===3&&expectedRows.every(expected=>
+   product.pricing_tiers?.some(t=>t.tier_number===expected.tier_number&&
+    t.min_cases===expected.min_cases&&t.max_cases===expected.max_cases&&
+    Number(t.price_per_case)===Number(expected.price_per_case))))
+}
