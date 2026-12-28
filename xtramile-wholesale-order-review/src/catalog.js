@@ -25,3 +25,20 @@ export function priceRows(id,prices,p){
 export function ready(p){
  return Boolean(p.square_variation_id&&p.square_product_id&&tiersFor(p).every(([min,max],i)=>p.pricing_tiers?.some(t=>t.tier_number===i+1&&t.min_cases===min&&t.max_cases===max&&Number(t.price_per_case)>0)))
 }
+
+// A duplicate is a new, inactive product, not another reference to the source.
+export function duplicateDraft(source){
+ return {
+  form:{
+   sku:'',brand:source.brand??'',product_name:source.product_name??'',
+   flavor:source.flavor??'',description:source.description??'',
+   units_per_case:source.units_per_case??24,image_url:source.image_url??null,
+   active:false
+  },
+  prices:tiers.map((_,i)=>source.pricing_tiers?.find(t=>t.tier_number===i+1)?.price_per_case??'')
+ }
+}
+export function duplicateSku(products,sku,id){
+ const normalized=sku.trim().toLowerCase()
+ return products.some(p=>p.id!==id&&String(p.sku??'').trim().toLowerCase()===normalized)
+}
