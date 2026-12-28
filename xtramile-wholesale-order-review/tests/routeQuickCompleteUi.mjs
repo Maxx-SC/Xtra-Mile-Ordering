@@ -1,0 +1,53 @@
+import {build} from 'esbuild'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+import React from 'react'
+import {create,act} from 'react-test-renderer'
+import assert from 'node:assert/strict'
+import {day} from '../src/insights.js'
+const temp=await mkdtemp('node_modules/.quick-complete-test-'),fixture=temp+'/bundle.mjs'
+try{
+ await build({entryPoints:['src/SalesWeek.jsx'],outfile:fixture,format:'esm',bundle:true,platform:'node',external:['react','react-dom','lucide-react'],loader:{'.css':'empty'},plugins:[{name:'mock-main',setup(b){b.onResolve({filter:/\.\/main\.jsx$/},()=>({path:'main',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`export const supabase={auth:{getSession:async()=>({data:{session:{access_token:'mock'}}})}}`,loader:'js'}))}}]})
+ const {default:SalesWeek}=await import(pathToFileURL(fixture))
+ const today=day(Date.now())
+ globalThis.window={matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),addEventListener(){},removeEventListener(){},confirm:()=>true}
+ globalThis.fetch=async()=>({ok:true,json:async()=>({events:[]})})
+ const initial=[{item:'route:event',name:'Koko’s',saved:{due:today,changed:'v1',stage:'planned',note:'Send Email\nKeep this note',category:'Follow up'}}]
+ let updateRows,resolveWrite,changes=[],rejectWrite=false
+ function Fixture(){const [rows,setRows]=React.useState(initial);updateRows=setRows;return React.createElement(SalesWeek,{model:{all:[rows],addresses:new Map(),routeEvents:[],busy:false,message:'',sync:async change=>{
+  if(!change)return true
+  changes.push(change)
+  if(rejectWrite)throw Error('offline')
+  const ok=await new Promise(resolve=>{resolveWrite=resolve})
+  if(ok)setRows(rs=>rs.map(r=>r.item===change.item?{...r,saved:{...r.saved,...change,changed:'v3'}}:r))
+  return ok
+ }},accounts:[],Outreach:()=>null})}
+ let ui;await act(async()=>{ui=create(React.createElement(Fixture),{createNodeMock:()=>({showModal(){},close(){},scrollIntoView(){}})})})
+ const button=t=>ui.root.findAllByType('button').find(b=>b.props.children===t)
+ const dialog=()=>ui.root.findAllByType('dialog').find(d=>d.props.className==='route-event')
+ const tile=()=>ui.root.findAllByType('button').find(b=>b.props['aria-label']==='Koko’s · Email')
+ const open=()=>act(async()=>tile().props.onDoubleClick())
+ await open();assert.ok(dialog());assert.equal(button('Task Complete').props.type,'button');assert.equal(button('Task Complete').props.disabled,false)
+ assert.ok(dialog().findAllByType('button').some(b=>b.props.onClick===button('Task Complete').props.onClick))
+ await act(async()=>dialog().findByType('textarea').props.onChange({target:{value:'Unsaved note'}}))
+ assert.equal(button('Task Complete').props.disabled,true)
+ await act(async()=>button('Task Complete').props.onClick());assert.equal(changes.length,0)
+ await act(async()=>dialog().findByType('textarea').props.onChange({target:{value:'Keep this note'}}))
+ assert.equal(button('Task Complete').props.disabled,false)
+ // A changed server-side version never completes the stale modal event.
+ await act(async()=>updateRows(rs=>rs.map(r=>({...r,saved:{...r.saved,changed:'v2'}}))))
+ await act(async()=>button('Task Complete').props.onClick());assert.equal(changes.length,0);assert.ok(dialog().findByProps({role:'alert'}))
+ await act(async()=>button('Cancel').props.onClick());assert.equal(dialog(),undefined)
+ await open();rejectWrite=true;await act(async()=>button('Task Complete').props.onClick());assert.equal(changes.length,1);assert.ok(dialog().findByProps({role:'alert'}));rejectWrite=false
+ // The request is versioned and only submitted once even if activated twice before React renders.
+ let first,second;await act(async()=>{const fn=button('Task Complete').props.onClick;first=fn();second=fn()})
+ assert.equal(changes.length,2);assert.deepEqual(changes.at(-1),{item:'route:event',stage:'done',category:'Follow up',note:'Send Email\nKeep this note',due:null,version:'v2'})
+ assert.ok(button('Completing…').props.disabled);assert.ok(button('Cancel').props.disabled)
+ await act(async()=>dialog().props.onCancel({preventDefault(){}}));assert.ok(dialog())
+ await act(async()=>{resolveWrite(false);await first;await second});assert.ok(dialog());assert.ok(dialog().findByProps({role:'alert'}))
+ // A confirmed completion closes Quick Edit and removes the completed event from the calendar.
+ await act(async()=>{first=button('Task Complete').props.onClick()});assert.equal(changes.length,3)
+ await act(async()=>{resolveWrite(true);await first});assert.equal(dialog(),undefined);assert.equal(tile(),undefined)
+ await act(async()=>ui.unmount())
+ console.log('Quick Edit Task Complete: direct themed action, dirty guard, stale version, failed and uncertain writes, duplicate clicks and confirmed close passed.')
+}finally{await rm(temp,{recursive:true,force:true})}

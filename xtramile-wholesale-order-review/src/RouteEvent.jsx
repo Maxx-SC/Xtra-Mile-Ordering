@@ -37,11 +37,12 @@ export function DateButton({add,open,disabled,children,...props}){
 
 const steps=['Visit Account','Drop Off Samples','Follow Up On Samples','Schedule Tasting','Check Shelf Stock','Reorder Check-In','Follow Up On Payment','Review Product Fit','Send Email','Call Buyer','Other']
 
-export default function RouteEvent({date,model,accounts,close,saved,event,preview}){
+export default function RouteEvent({date,model,accounts,close,saved,event,preview,complete}){
  const prior=event?.saved.note||''
  const first=prior.split('\n')[0]
  const known=steps.includes(first)&&first!=='Other'
  const dialog=useRef(null),pending=useRef(false)
+ const [completing,setCompleting]=useState(false)
  const [id]=useState(()=>event?null:crypto.randomUUID())
  const [due,setDue]=useState(date),[name,setName]=useState(''),[key,link]=useState('')
  const [step,choose]=useState(event?(known?first:'Other'):'Visit Account'),[notes,write]=useState(known?prior.slice(first.length+1):prior),[error,fail]=useState('')
@@ -115,6 +116,17 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
  const untouched=event&&step===(known?first:'Other')&&notes===(known?prior.slice(first.length+1):prior)
  const note=untouched?prior:[step==='Other'?'':step,notes.trim()].filter(Boolean).join('\n')
  const valid=(!event||due!==date||note!==prior)&&!query.trim()&&title&&title.length<=120&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
+ const completeReady=!!event&&!!complete&&untouched&&date===due
+ async function finish(){
+  if(!completeReady||pending.current||model.busy)return
+  pending.current=true
+  setCompleting(true);fail('')
+  try{
+   if(await complete(event)){close();return}
+   fail('Could not mark this task complete. Refresh the calendar before retrying.')
+  }catch{fail('Could not mark this task complete. Refresh the calendar before retrying.')}
+  finally{pending.current=false;setCompleting(false)}
+ }
  async function save(e){
   e.preventDefault()
   if(!valid||pending.current||model.busy)return
@@ -130,7 +142,11 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
   <form onSubmit={save}>
    <h3 id="route-add-title">{event?'Quick Edit':'Add Event'}</h3>
    {event&&<strong>{event.name}</strong>}
-   <label>Date<input type="date" required value={due} onChange={e=>setDue(e.target.value)}/></label>
+   {event&&complete&&<>
+    <div className="tools"><button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={model.busy||completing||!completeReady} onClick={finish}>{completing?'Completing…':'Task Complete'}</button></div>
+    {!completeReady&&<small>Save or revert changes before completing this task.</small>}
+   </>}
+   <label>Date<input type="date" required disabled={completing} value={due} onChange={e=>setDue(e.target.value)}/></label>
    {!event&&<>
     <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}>
      <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Search any business or street address"
@@ -167,15 +183,15 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
      hasAddress?'Complete the address with a 5-digit ZIP or ZIP+4, or clear it for a calendar-only event.':'Add an address to include this stop in Zeo.'}</small>
     {hasAddress&&!ready&&<button type="button" className="outline" onClick={()=>setAddress(blankAddress)}>Clear address</button>}
    </>}
-   <label>Next step<select value={step} onChange={e=>choose(e.target.value)}>
+   <label>Next step<select disabled={completing} value={step} onChange={e=>choose(e.target.value)}>
     {steps.map(s=><option key={s}>{s}</option>)}
    </select></label>
-   <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
+   <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={completing} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
    {note.length>1200&&<small>Shorten notes by {note.length-1200} characters.</small>}
    {error&&<span role="alert">{error}</span>}
-   {event&&<button type="button" className="plain" disabled={model.busy||!untouched||date!==due} onClick={preview}>View details &amp; completion</button>}
-   <div className="tools"><button type="button" disabled={model.busy} onClick={close}>Cancel</button>
-    <button type="submit" disabled={!valid||model.busy}>{model.busy?'Saving…':event?'Save changes':'Add Event'}</button></div>
+   {event&&<button type="button" className="plain" disabled={model.busy||completing||!untouched||date!==due} onClick={preview}>View details &amp; completion</button>}
+   <div className="tools"><button type="button" disabled={model.busy||completing} onClick={close}>Cancel</button>
+    <button type="submit" disabled={!valid||model.busy||completing}>{model.busy?'Saving…':event?'Save changes':'Add Event'}</button></div>
   </form>
  </dialog>
 }
