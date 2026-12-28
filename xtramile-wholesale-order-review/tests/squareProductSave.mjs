@@ -40,13 +40,20 @@ test('multiple matches/archived products/foreign SKU and linked ownership never 
 test('admin-only preview, uncertain/conflicting state stops before writes; existing match is verified and linked inactive',async()=>{
  let handler,admin=false,writes=0,dbWrites=0,object=structuredClone(item),row=structuredClone(peach)
  const originalFetch=globalThis.fetch
- globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test',SQUARE_PRODUCTION_ACCESS_TOKEN:'fake'}[k])},serve:fn=>handler=fn}
+ globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server-only',SQUARE_PRODUCTION_ACCESS_TOKEN:'fake'}[k])},serve:fn=>handler=fn}
  globalThis.fetch=async(input,init={})=>{
   const u=new URL(input),method=init.method||'GET'
   if(u.pathname.endsWith('/rpc/is_admin'))return Response.json(admin)
+  if(u.pathname.endsWith('/auth/v1/user'))return Response.json({id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'})
+  if(u.pathname.endsWith('/rpc/xm_commit_verified_product_mapping')){
+   assert.equal(init.headers.authorization,'Bearer server-only')
+   const b=JSON.parse(init.body);assert.equal(b.p_performed_by,'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa');assert.equal(b.p_verification_details.tiers.length,3)
+   dbWrites++;row={...row,square_product_id:b.p_square_product_id,square_variation_id:b.p_square_variation_id}
+   return Response.json({...row,audit_id:'audit',verified:true})
+  }
   if(u.pathname.endsWith('/products')){
    if(method==='GET')return Response.json([row])
-   dbWrites++;const patch=JSON.parse(init.body);assert(!('active' in patch));row={...row,...patch};return Response.json([row])
+   throw Error('Direct browser mapping writes prohibited')
   }
   if(u.pathname.endsWith('/list'))return Response.json({objects:[object]})
   if(u.pathname.endsWith('/object/peach'))return Response.json({object})
@@ -112,13 +119,20 @@ test('edge apply for food/options writes existing variations only; links base af
  food.item_data.variations.forEach((v,i)=>v.item_variation_data.item_option_values=[{item_option_id:'case',item_option_value_id:'tier'+i}])
  let handler,row=structuredClone(peach),object=food,writes=0
  const original=globalThis.fetch
- globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test',SQUARE_PRODUCTION_ACCESS_TOKEN:'fake'}[k])},serve:fn=>handler=fn}
+ globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_ANON_KEY:'test',SUPABASE_SERVICE_ROLE_KEY:'server-only',SQUARE_PRODUCTION_ACCESS_TOKEN:'fake'}[k])},serve:fn=>handler=fn}
  globalThis.fetch=async(input,init={})=>{
   const u=new URL(input),method=init.method||'GET'
   if(u.pathname.endsWith('/rpc/is_admin'))return Response.json(true)
+  if(u.pathname.endsWith('/auth/v1/user'))return Response.json({id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'})
+  if(u.pathname.endsWith('/rpc/xm_commit_verified_product_mapping')){
+   assert.equal(init.headers.authorization,'Bearer server-only')
+   const b=JSON.parse(init.body);assert.equal(b.p_verification_details.tiers.length,3)
+   row={...row,square_product_id:b.p_square_product_id,square_variation_id:b.p_square_variation_id}
+   return Response.json({...row,audit_id:'audit',verified:true})
+  }
   if(u.pathname.endsWith('/products')){
    if(method==='GET')return Response.json([row])
-   row={...row,...JSON.parse(init.body)};return Response.json([row])
+   throw Error('Direct browser mapping writes prohibited')
   }
   if(u.pathname.endsWith('/list'))return Response.json({objects:[object]})
   if(u.pathname.endsWith('/object/peach'))return Response.json({object})

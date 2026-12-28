@@ -1,3 +1,4 @@
+import {commitVerifiedMapping} from './mapping.mjs'
 import {reconcileCatalog,preparePlans,pagedSquare} from './model.mjs'
 const cors={'Access-Control-Allow-Origin':'https://xtra-mile-ordering.vercel.app','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(data:unknown,status=200)=>Response.json(data,{headers:cors,status})
@@ -55,11 +56,13 @@ Deno.serve(async(req:Request)=>{
      if(v?.type!=='ITEM_VARIATION'||v.id!==r.id||v.is_deleted||d?.item_id!==p.parent_id||d.sku!==p.sku||d.name!==r.name||d.price_money?.amount!==r.cents||d.price_money?.currency!=='USD')throw Error()
     }
     if(p.link){
-     // Link only an exact reviewed existing item and its base variation; never activate it.
-     const product=job.product
-     const path='products?id=eq.'+p.id+'&square_product_id=is.null&square_variation_id=is.null&active=eq.'+product.active+'&sku=eq.'+encodeURIComponent(p.sku)+'&updated_at='+(p.updated_at?'eq.'+encodeURIComponent(p.updated_at):'is.null')+'&select=id,square_product_id,square_variation_id,active'
-     const rows=await db(path,'PATCH',{square_product_id:p.parent_id,square_variation_id:p.rows[0].id,square_product_sync_status:'linked',square_last_synced_at:new Date().toISOString()})
-     if(rows.length!==1||rows[0].id!==p.id||rows[0].square_product_id!==p.parent_id||rows[0].square_variation_id!==p.rows[0].id||rows[0].active!==product.active)throw Error()
+     // Unlinked items require all three reviewed and remotely verified tiers.
+     const ids={parent:p.parent_id,variations:p.rows.map((r:any)=>r.id)}
+     const tiers=p.rows.map((r:any)=>{
+      const [min,max]=r.range.split('–').map(Number)
+      return {tier_number:r.tier,min_cases:min,max_cases:max,cents:r.cents,sku:p.sku,square_variation_id:r.id}
+     })
+     await commitVerifiedMapping(authorization,p,ids,job.product,tiers)
     }
     results.push({id:p.id,sku:p.sku,status:'verified',count:job.selected.length,linked:p.link})
    }catch{results.push({id:p.id,sku:p.sku,status:'unconfirmed',count:job.selected.length})}
