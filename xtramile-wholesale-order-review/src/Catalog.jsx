@@ -2,6 +2,7 @@ import './economics.css'
 import {Stock,useStock,StockEditor} from './Stock.jsx'
 import Photo from './Photo.jsx'
 import Deals from './Deals.jsx'
+import SquareImport from './SquareImport.jsx'
 import React,{useState} from 'react'
 import {supabase} from './main.jsx'
 import {tiers,tiersFor,productFields,priceRows,ready,duplicateDraft,duplicateSku,savedActivationReady} from './catalog.js'
@@ -190,6 +191,7 @@ export default function Catalog({accounts}){
   <fieldset disabled={busy} className="xmedit">
    <div className="xmbar"><button onClick={()=>run(load)}>Refresh catalog</button><button aria-pressed={!econ&&deal===null} onClick={()=>{setEcon(false);showDeal(null)}}>Products &amp; Tiers</button><button disabled={!list} aria-pressed={!econ&&deal!==null} onClick={()=>{setEcon(false);preview([]);showDeal('')}}>Account Pricing</button><button type="button" aria-pressed={econ} onClick={()=>setEcon(true)}>Unit Economics</button>{!econ&&deal===null&&<button onClick={()=>{preview([]);open(empty)}}>Add product</button>}</div>
    {econ?<UnitEconomics refresh={list}/>:deal!==null&&list?<Deals accounts={accounts} products={list} initial={deal}/>:<>
+   {!form&&<SquareImport disabled={busy} lock={lock} onImported={async()=>{switchList(false);await load()}}/>}
    {form&&<div className="xmpanel">
     <h3>{form.id?'Edit Product':form.duplicateFrom?'Duplicate Product':'New Deactivated Product'}</h3>
     <Photo key={form.id||form.duplicateFrom||"add"} {...{form,edit,lock}}/>
