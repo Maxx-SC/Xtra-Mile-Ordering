@@ -22,7 +22,7 @@ export function buildProductPlan(objects,products,id){
  const p=products.find(x=>x.id===id)
  if(!p||!p.sku||p.sku!==p.sku.trim()||/[\x00-\x1f\x7f]/.test(p.sku)||products.some(x=>x.id!==id&&norm(x.sku)===norm(p.sku)))throw Error('Save a unique dashboard SKU first.')
  if(!p.brand||!p.product_name||!Number.isSafeInteger(p.units_per_case)||p.units_per_case<=0)throw Error('Save product details and units per case first.')
- const title=labels(p).join(' - '),description=String(p.description??'').trim()
+ const title=labels(p).join(' - ');let description=String(p.description??'').trim()
  if(title.length>255||description.length>4096)throw Error('Square product name or description is too long.')
  const tiers=readTiers(p),parents=new Map(),vars=new Map()
  for(const o of objects){
@@ -46,12 +46,20 @@ export function buildProductPlan(objects,products,id){
  if(parent&&products.some(x=>x.id!==id&&(x.square_product_id===parent.id||names(x).has(nameKey(parent.item_data?.name)))))throw Error('Another dashboard product owns or matches this Square item.')
  if(!parent&&products.some(x=>x.id!==id&&[...names(p)].some(n=>names(x).has(n))))throw Error('Another dashboard product has the same name. Distinguish the flavor before creating.')
  const mode=parent?(linked?'update':'link'):'create'
+ const productType=parent?.item_data?.product_type||'REGULAR'
+ // Existing food/beverage and option-backed items can have their variation SKU and price updated.
+ // Never change generated names, option definitions, parent metadata or product type on this path.
+ if(parent&&!['REGULAR','FOOD_AND_BEV'].includes(productType))throw Error('Square '+productType+' is not a supported merchandise item.')
+ const optionBacked=!!parent?.item_data?.item_options?.length
+ const preserve=!!parent&&(optionBacked||productType==='FOOD_AND_BEV')
+ if(preserve)description=''
+
  let base=null,second=null,third=null
  const siblings=parent?[...vars.values()].filter(v=>!v.is_deleted&&v.item_variation_data?.item_id===parent.id):[]
  if(parent){
   const embedded=parent.item_data?.variations||[]
   if(embedded.length!==siblings.length||siblings.some(v=>!embedded.some(e=>e.id===v.id&&e.version===v.version)))throw Error('Square returned incomplete variation details. Refresh before syncing.')
-  if(parent.item_data?.item_options?.length||parent.item_data?.product_type&&parent.item_data.product_type!=='REGULAR')throw Error('Square item options or non-regular product require manual review.')
+  if(preserve&&siblings.length!==3)throw Error('This Square food or option-backed item needs three existing identifiable price variations. No options changed.')
   if(!siblings.length||siblings.length>3||siblings.some(v=>!ver(v.version)||v.item_variation_data?.sellable===false||v.item_variation_data?.pricing_type!=='FIXED_PRICING'||v.item_variation_data?.price_money?.currency!=='USD'||!Number.isSafeInteger(v.item_variation_data?.price_money?.amount)||typeof v.item_variation_data?.name!=='string'||v.item_variation_data?.location_overrides?.some(o=>o.price_money||o.pricing_type)))throw Error('Review existing fixed USD prices, options and location overrides.')
   for(const v of siblings){
    if(products.some(x=>x.id!==id&&x.square_variation_id===v.id))throw Error('A different dashboard product owns a Square variation.')
@@ -62,17 +70,18 @@ export function buildProductPlan(objects,products,id){
    if(tier===2){if(second)throw Error('Multiple tier 2 variations.');second=v}
    if(tier===3){if(third)throw Error('Multiple tier 3 variations.');third=v}
   }
+  if(preserve&&(!base||!second||!third))throw Error('Square option-backed tiers could not be uniquely identified. No options changed.')
   if(!base||(linked&&base.id!==p.square_variation_id))throw Error('Original base variation not found. No changes made.')
  }
  const old=[base,second,third]
  // Keep exact ID and all existing variation properties. New tier names show precise ranges.
  const rows=tiers.map((t,i)=>({tier:t.tier,min:t.min,max:t.max,cents:t.cents,id:old[i]?.id??null,version:old[i]?String(old[i].version):null,
   old_sku:old[i]?.item_variation_data?.sku??'',old_cents:old[i]?.item_variation_data?.price_money?.amount??null,old_name:old[i]?.item_variation_data?.name??null,
-  name: i===0?(old[i]?.item_variation_data?.name||'(Tier 1 · '+t.min+'–'+t.max+' cases)'):
+  name: preserve?old[i]?.item_variation_data?.name:i===0?(old[i]?.item_variation_data?.name||'(Tier 1 · '+t.min+'–'+t.max+' cases)'):
    old[i]?.item_variation_data?.name?.replace(/(?:^|\()\s*(volume\s*[12]|tier\s*[23])(?:\s*[·•]\s*\d+\s*[-–—]\s*\d+\s*cases)?\s*\)?\s*$/i,(_,label)=>'('+label+' · '+t.min+'–'+t.max+' cases)')||'(Tier '+t.tier+' · '+t.min+'–'+t.max+' cases)'}))
  // Maintain existing recognizable parent name when it already matches. Sync changed product names explicitly.
- const name=parent&&names(p).has(nameKey(parent.item_data?.name))?parent.item_data.name:title
- const plan={id:p.id,sku:p.sku,mode,active:p.active,updated_at:p.updated_at??null,parent_id:parent?.id??null,parent_version:parent?String(parent.version):null,old_name:parent?.item_data?.name??null,name,description,old_description:parent?.item_data?.description??'',rows}
+ const name=parent&&(preserve||names(p).has(nameKey(parent.item_data?.name)))?parent.item_data.name:title
+ const plan={id:p.id,sku:p.sku,mode,active:p.active,updated_at:p.updated_at??null,parent_id:parent?.id??null,parent_version:parent?String(parent.version):null,old_name:parent?.item_data?.name??null,name,description,old_description:parent?.item_data?.description??'',variation_only:preserve,option_backed:optionBacked,rows}
  const parentId=parent?.id??'#product'
  const item=parent?structuredClone(parent):{type:'ITEM',id:parentId,present_at_all_locations:true,item_data:{product_type:'REGULAR',variations:[]}}
  item.item_data.name=name
@@ -94,7 +103,13 @@ export function buildProductPlan(objects,products,id){
  // Preserve the existing variation order, append newly created tiers only.
  item.item_data.variations=[...(parent?.item_data?.variations||[]).map(v=>replacements.get(v.id)),...Array.from(replacements.values()).filter(v=>v.id.startsWith('#'))]
  const changed=mode==='create'||name!==plan.old_name||!!(description&&description!==plan.old_description)||rows.some(r=>r.id===null||r.old_sku!==p.sku||r.old_cents!==r.cents||r.old_name!==r.name)
- return {plan,item,changed,product:p}
+ const updates=preserve?rows.filter(r=>r.old_sku!==p.sku||r.old_cents!==r.cents).map(r=>{
+  const v=structuredClone(replacements.get(r.id))
+  // Square generates the name from item_option_values; don't send a read-only name.
+  if(optionBacked)delete v.item_variation_data.name
+  return v
+ }):[item]
+ return {plan,item,updates,changed,product:p}
 }
 export function verifyProduct(plan,object,ids){
  if(object?.type!=='ITEM'||object.id!==ids.parent||object.is_deleted||object.item_data?.is_archived||object.item_data?.name!==plan.name||(plan.description&&object.item_data?.description!==plan.description&&object.item_data?.description_plaintext!==plan.description))return false

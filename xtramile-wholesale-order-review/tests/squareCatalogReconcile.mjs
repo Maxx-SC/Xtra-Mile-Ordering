@@ -64,3 +64,13 @@ test('authorized edge preview is read-only; apply writes only selected existing 
   assert.match((await call({action:'apply',items:[input(preview,['volume1'])]})).data.error,/changed/);assert.equal(writes,1)
  }finally{globalThis.fetch=original;delete globalThis.Deno}
 })
+test('options-backed Square tiers reconcile SKU and price without changing generated names',()=>{
+ const food=structuredClone(fixtures);food[0].item_data.product_type='FOOD_AND_BEV';food[0].item_data.item_options=[{item_option_id:'pack'}]
+ food[0].item_data.variations.forEach((v,i)=>v.item_variation_data.item_option_values=[{item_option_id:'pack',item_option_value_id:'v'+i}])
+ const s=scan(food),p=s.plans[0]
+ assert.equal(p.option_backed,true);assert.equal(p.rows[1].old_name,p.rows[1].name)
+ const [job]=preparePlans(s,[input(p,['volume1'])],food,products)
+ assert.equal(job.updates[0].item_variation_data.sku,products[0].sku)
+ assert(!('name' in job.updates[0].item_variation_data))
+ assert.deepEqual(job.updates[0].item_variation_data.item_option_values,[{item_option_id:'pack',item_option_value_id:'v1'}])
+})

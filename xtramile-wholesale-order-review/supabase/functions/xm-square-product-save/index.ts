@@ -5,7 +5,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors})
  const authorization=req.headers.get('authorization')||''
  if(req.method!=='POST'||!authorization.startsWith('Bearer '))return reply({error:'Admin access required.'},403)
- let issue='Could not verify administrator access.'
+ let issue='Could not verify administrator access.',squareProblem=''
  try{
   const db=async(path:string,method='GET',body?:unknown)=>{
    const r=await fetch(Deno.env.get('SUPABASE_URL')+'/rest/v1/'+path,{method,signal:AbortSignal.timeout(12000),headers:{authorization,apikey:Deno.env.get('SUPABASE_ANON_KEY')!,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)})
@@ -20,9 +20,14 @@ Deno.serve(async(req:Request)=>{
   if(!token)throw Error()
   const square=async(path:string,data?:unknown)=>{
    const r=await fetch('https://connect.squareup.com/v2/catalog/'+path,{method:data===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'Square-Version':'2025-10-16','Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(20000)})
-   if(!r.ok)throw Error('Square request not verified.')
-   const result=await r.json()
-   if(result.errors?.length)throw Error('Square rejected the catalog request.')
+   const result=await r.json().catch(()=>null)
+   if(!r.ok||!result||result.errors?.length){
+    const error=result?.errors?.[0]
+    const code=typeof error?.code==='string'?error.code.slice(0,80):'HTTP '+r.status
+    const detail=typeof error?.detail==='string'?error.detail.slice(0,300):''
+    squareProblem=' Square: '+code+(detail?' — '+detail:'')+'.'
+    throw Error('Square request not verified.')
+   }
    return result
   }
   const objects=await pagedSquare((cursor?:string)=>square('list?types=ITEM,ITEM_VARIATION'+(cursor?'&cursor='+encodeURIComponent(cursor):'')))
@@ -37,6 +42,7 @@ Deno.serve(async(req:Request)=>{
   let built
   try{built=buildProductPlan(objects,products,body.id)}catch(e){return reply({error:e instanceof Error?e.message:'Product needs review.'})}
   const {plan,item,changed,product}=built
+  let updates=built.updates
   if(body.action==='preview')return reply({plan})
   if(JSON.stringify(plan)!==JSON.stringify(body.preview))return reply({error:'Dashboard or Square changed. Preview the saved product again.'})
   // Re-read the full parent before any upsert and reject a changed version or incomplete response.
@@ -50,6 +56,7 @@ Deno.serve(async(req:Request)=>{
    const rebuilt=buildProductPlan([...objects.filter((o:any)=>o.id!==current.id&&!current.item_data.variations.some((v:any)=>v.id===o.id)),current],products,body.id)
    if(JSON.stringify(rebuilt.plan)!==JSON.stringify(plan))throw Error()
    Object.assign(item,rebuilt.item)
+   updates=rebuilt.updates
   }
   issue='Square write not verified. Reopen the saved product and preview again; do not create a duplicate.'
   let result={}
@@ -57,7 +64,7 @@ Deno.serve(async(req:Request)=>{
    // Stable key for creation; retrying an uncertain create cannot create a second product.
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(plan)))
    const key=plan.mode==='create'?body.id:Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)
-   result=await square('batch-upsert',{idempotency_key:key,batches:[{objects:[item]}]})
+   result=await square('batch-upsert',{idempotency_key:key,batches:[{objects:updates}]})
   }
   const ids=mapIds(plan,result)
   const {object}=await square('object/'+ids.parent)
@@ -73,5 +80,5 @@ Deno.serve(async(req:Request)=>{
   const saved=await db(where,'PATCH',{square_product_id:ids.parent,square_variation_id:ids.variations[0],square_product_sync_status:'linked',square_last_synced_at:new Date().toISOString()})
   if(saved.length!==1||saved[0].id!==body.id||saved[0].square_product_id!==ids.parent||saved[0].square_variation_id!==ids.variations[0]||saved[0].active!==product.active)throw Error()
   return reply({verified:true,sku:plan.sku,mode:plan.mode,id:body.id,active:saved[0].active,parent:ids.parent,base:ids.variations[0],updated_at:saved[0].updated_at})
- }catch{return reply({error:issue})}
+ }catch{return reply({error:issue+squareProblem})}
 })

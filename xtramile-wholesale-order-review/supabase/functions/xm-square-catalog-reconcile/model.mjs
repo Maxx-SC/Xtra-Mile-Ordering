@@ -71,12 +71,15 @@ export function reconcileCatalog(objects,products){
   const vs=[base,seconds.length===1?seconds[0]:null,thirds.length===1?thirds[0]:null]
   if(tierForName(base?.item_variation_data?.name)>1||vs.some(v=>!v)||new Set(vs.map(v=>v.id)).size!==3||siblings.length!==3){reject('Needs manual review: cannot uniquely identify exactly three existing case tiers.');continue}
   if(vs.some(v=>!safeVariation(v,parent))||products.some(x=>x.id!==p.id&&vs.some(v=>v.id===x.square_variation_id))){reject('Review fixed USD pricing, location overrides or conflicting variation links.');continue}
+  const optionBacked=!!parent.item_data?.item_options?.length
+  const preserve=optionBacked||parent.item_data?.product_type==='FOOD_AND_BEV'
+  if(parent.item_data?.product_type&&!['REGULAR','FOOD_AND_BEV'].includes(parent.item_data.product_type)){reject('Unsupported Square product type.');continue}
   const rows=vs.map((v,i)=>{
-   const d=v.item_variation_data,t=tiers[i],name=adjustedName(d.name,t)
+   const d=v.item_variation_data,t=tiers[i],name=preserve?d.name:adjustedName(d.name,t)
    return {id:v.id,version:String(v.version),tier:t.tier,range:t.min+'–'+t.max,old_sku:d.sku||'',old_cents:d.price_money.amount,old_name:d.name,name,cents:t.cents,changed:d.sku!==sku||d.price_money.amount!==t.cents||name!==d.name}
   })
-  if(parent.item_data?.item_options?.length&&rows.some(r=>r.old_name!==r.name)){reject('Square item options control variation names. Review manually.');continue}
-  if(!linked||rows.some(r=>r.changed))plans.push({id:p.id,sku,label:display,active:p.active,parent_id:parent.id,parent_name:parent.item_data?.name,parent_version:String(parent.version),link:!linked,updated_at:p.updated_at??null,rows})
+
+  if(!linked||rows.some(r=>r.changed))plans.push({id:p.id,sku,label:display,active:p.active,parent_id:parent.id,parent_name:parent.item_data?.name,parent_version:String(parent.version),link:!linked,option_backed:optionBacked,updated_at:p.updated_at??null,rows})
   else matched++
  }
  plans.sort((a,b)=>Number(b.active)-Number(a.active)||a.label.localeCompare(b.label))
@@ -100,6 +103,7 @@ export function preparePlans(scan,inputs,objects,products){
    o.item_variation_data.sku=p.sku
    o.item_variation_data.price_money.amount=r.cents
    if(r.name!==r.old_name)o.item_variation_data.name=r.name
+   if(p.option_backed)delete o.item_variation_data.name
    return o
   })
   return {plan:p,selected,updates,product:products.find(x=>x.id===p.id)}
