@@ -99,7 +99,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  {choices?.length>0&&!wait&&<Compare {...{c,busy,updateCustomer}} rows={choices} allowSeparate={status?.allowSeparate===true}/>}
  <div id={'xm-account-'+c.id} hidden={!expandedRow}>{expandedRow&&<div className="xm-more">
  <div>{c.contact_email||c.email||'No email on file'} · {c.phone||'No phone on file'}</div>
- {c.user_id&&c.contact_email&&c.contact_email!==c.email&&<small>Sign-in: {c.email}</small>}<p>{address(c)}</p>
+ {c.user_id&&c.contact_email&&c.contact_email!==c.email&&<small className="xm-account-signin">Sign-in: {c.email}</small>}<p>{address(c)}</p>
  {archived?<p>Previously {c.archive.previous} · Archived {new Date(c.archive.at).toLocaleDateString()}</p>:<>
  {info?.welcome&&<p>Welcome email · {info.welcome}</p>}
  <button type="button" className="xm-edit-toggle" id={'xm-edit-toggle-'+c.id} aria-expanded={editing===c.id} aria-controls={'xm-edit-'+c.id} disabled={busy} onClick={()=>edit(editing===c.id?'':c.id)}>
@@ -107,9 +107,9 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  <div id={'xm-edit-'+c.id} hidden={editing!==c.id}>{editing===c.id&&<EditAccount account={c} {...{fields,busy}} save={saveCustomerProfile} onClose={()=>{edit('');document.getElementById('xm-edit-toggle-'+c.id)?.focus()}}/>}</div>
  <ProfileRequest account={c}/>
  <MergeReview account={c} {...{busy,refresh}}/>
- <p><strong>Square sync:</strong> {c.square_customer_id?['linked','created'].includes(c.square_customer_sync_status)?'Linked · '+c.square_customer_sync_status:'Mapping needs review · '+(c.square_customer_sync_status||'unknown'):'Not linked · '+(c.square_customer_sync_status||'pending')} {c.square_customer_id&&<small> · Saved reference {c.square_customer_id.slice(-6)} (use Check Square for live verification)</small>}</p>
+ <p className="xm-square-status"><strong>Square:</strong> {c.square_customer_id?['linked','created'].includes(c.square_customer_sync_status)?'Linked':'Mapping needs review · '+(c.square_customer_sync_status||'unknown'):'Not linked · '+(c.square_customer_sync_status||'pending')}{c.square_customer_id&&<small> · Saved ID {c.square_customer_id.slice(-6)}</small>}</p>
  {c.user_id&&c.user_id!==uid&&!c.is_test&&c.approval_status!=='rejected'&&<LoginRecovery key={c.id} account={c} {...{busy,setBusy,refresh}}/>}
- <div className="xm-tools">
+ <div className="xm-tools xm-account-actions">
  <RowActivation account={c} {...{busy,setBusy,refresh}}/>
  {!c.is_test&&c.approval_status!=='rejected'&&(!wait||c.square_customer_id)&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
  {c.user_id&&<RequestReset account={c}/>}

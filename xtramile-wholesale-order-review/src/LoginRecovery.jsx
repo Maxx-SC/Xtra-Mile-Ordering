@@ -1,7 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
+import {RefreshCw,ChevronDown} from 'lucide-react'
 
-const statusText={cancelled:'Previous recovery cancelled. The original login remains unchanged.',idle:'No recovery requested.',unconfirmed:'Invitation delivery not confirmed. Refresh before retrying.',awaiting:'Waiting for the new address to confirm the invitation and set a password.',ready:'New mailbox verified. Review and finalize the login replacement.',complete:'Login replacement completed.',conflict:'Account identity changed. Refresh and review before proceeding.'}
+const statusText={cancelled:'Cancelled · Original login unchanged',idle:'No recovery requested',unconfirmed:'Invitation not confirmed · Refresh before retrying',awaiting:'Waiting for email verification and password setup',ready:'Email verified · Ready to finalize',complete:'Login updated',conflict:'Account identity changed · Refresh and review'}
 const resultText={cancelled:'Recovery cancelled. The old login is unchanged; the cancelled invitation cannot grant account access.',invited:'Invitation requested. Check the new inbox for the password setup link.',complete:'Verified login updated. The original customer and order history are unchanged.',waiting:'A recovery already exists. Refresh its status instead of sending another invitation.',conflict:'Email or account already in use. No change made.',auth_mismatch:'Portal and Auth login do not match. Review the existing identity first.',refresh:'Account changed. Refresh before retrying.',awaiting:'The new email has not been verified and signed in yet.',ineligible:'This account is not eligible for login replacement.',invalid:'Check the new email address.',unconfirmed:'The action could not be verified. Check the current recovery status before retrying.'}
 export default function LoginRecovery({account,busy,setBusy,refresh}){
  const [state,setState]=useState(null),[email,enter]=useState(''),[verified,confirm]=useState(false),[msg,say]=useState(''),[local,working]=useState(false)
@@ -31,18 +32,23 @@ export default function LoginRecovery({account,busy,setBusy,refresh}){
  }
  const open=!state||state.result==='idle'||state.result==='complete'||state.result==='cancelled'||state.result==='unconfirmed'
  return <details className="xm-login-recovery">
-  <summary>Edit Sign-in Email / Recover Login</summary>
-  <p><strong>Current sign-in:</strong> {account.email} · {state?state.verified?'Verified':'Not verified':'Verification status unavailable'}</p>
-  <p>Verify the customer's identity using an established contact method. The replacement email must be unused and the customer must accept their invitation. Contact email and the existing Square customer ID stay unchanged; if no separate contact email is set, the original contact address is preserved explicitly.</p>
-  {state?.next_email&&!['complete','cancelled'].includes(state.result)&&<p>Requested sign-in: {state.next_email}</p>}
-  <p role="status">{state?statusText[state.result]||'Review account recovery.':'Refresh to confirm recovery status.'}</p>
-  <button type="button" className="outline" disabled={busy||local} onClick={()=>read().catch(()=>setState(null))}>Refresh Recovery Status</button>
-  {state&&(open||state.result==='ready')&&<>
-   {open&&<label>New sign-in email<input type="email" autoComplete="off" maxLength={254} disabled={busy} value={email} onChange={e=>{enter(e.target.value);confirm(false)}}/></label>}
-   <label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" style={{width:20}} disabled={busy} checked={verified} onChange={e=>confirm(e.target.checked)}/>I verified this is the authorized representative of the same business and reviewed the new email.</label>
-   <button type="button" className="primary" disabled={busy||!verified||(open&&!email.trim())} onClick={()=>submit(open?'invite':'complete')}>{local?'Working…':open?'Send Verification Invitation':'Finalize Verified Login'}</button>
-  </>}
-  {state?.request_id&&!['complete','cancelled'].includes(state.result)&&<button type="button" className="outline" disabled={busy||local} onClick={()=>submit('cancel')}>Cancel Pending Recovery</button>}
-  {msg&&<p role="status">{msg}</p>}
+  <summary><ChevronDown size={17} aria-hidden="true"/> Recover sign-in email</summary>
+  <div className="xm-recovery-content">
+   <div className="xm-recovery-current"><span><small>Current sign-in</small><strong>{account.email}</strong></span><span className="xm-recovery-badge" data-verified={!!state?.verified}>{state?state.verified?'Verified':'Unverified':'Unknown'}</span></div>
+   {state?.next_email&&!['complete','cancelled'].includes(state.result)&&<div className="xm-recovery-current"><span><small>Requested sign-in</small><strong>{state.next_email}</strong></span></div>}
+   <div className="xm-recovery-status">
+    <span role="status">{state?statusText[state.result]||'Review recovery':'Status unavailable'}</span>
+    <button type="button" className="outline" aria-label="Refresh recovery status" disabled={busy||local} onClick={()=>read().catch(()=>setState(null))}><RefreshCw size={15} aria-hidden="true"/> Refresh</button>
+   </div>
+   {state&&(open||state.result==='ready')&&<>
+    {open&&<label className="xm-recovery-email">New sign-in email<input type="email" autoComplete="off" maxLength={254} disabled={busy} value={email} onChange={e=>{enter(e.target.value);confirm(false)}} placeholder="Email address"/></label>}
+    <small className="xm-recovery-note">{open?'Use an unused email. Verify identity using an established contact method.':'Finalizing grants the new login access and removes the old login.'}</small>
+    <label className="xm-recovery-identity"><input type="checkbox" disabled={busy} checked={verified} onChange={e=>confirm(e.target.checked)}/><span>I verified the authorized representative of this business and the new email.</span></label>
+    <button type="button" className="primary xm-recovery-submit" disabled={busy||!verified||(open&&!email.trim())} onClick={()=>submit(open?'invite':'complete')}>{local?'Working…':open?'Send verification invite':'Finalize verified login'}</button>
+   </>}
+   {state?.request_id&&!['complete','cancelled'].includes(state.result)&&<button type="button" className="outline xm-recovery-cancel" disabled={busy||local} onClick={()=>submit('cancel')}>Cancel recovery</button>}
+   <details className="xm-recovery-help"><summary>Recovery details</summary><p>Verify identity using an established contact method. The new email must be unused and verified by the customer before you finalize. The current login stays active until then. Contact email and Square customer ID stay unchanged; if no separate contact email exists, the original contact address is preserved.</p></details>
+   {msg&&<p className="xm-recovery-message" role="status">{msg}</p>}
+  </div>
  </details>
 }
