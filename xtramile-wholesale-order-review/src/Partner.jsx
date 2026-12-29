@@ -1,5 +1,6 @@
 import {Destinations,Manifest} from './Locations.jsx'
 import {ReorderLast,QuickStart,OrderHelp,Invoice} from './PartnerActions.jsx'
+import {readOrderLink,prioritizeOrder} from './orderLinks.js'
 import {deliveryLabel} from './partnerFlow.js'
 import Support,{useTickets,supportStart} from './Support.jsx'
 import React,{useState} from 'react'
@@ -86,7 +87,9 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
   return ()=>{clearInterval(time);window.removeEventListener('focus',tick)}
  },[])
  const [openSupport]=useState(supportStart)
- React.useLayoutEffect(()=>{if(openSupport)setTab('support')},[openSupport])
+ const [orderLink,setOrderLink]=useState(()=>demo?null:readOrderLink(window.location.search))
+ React.useLayoutEffect(()=>{if(orderLink)setTab('orders');else if(openSupport)setTab('support')},[openSupport,orderLink])
+
  const key='xm.partner.v1.'+profile.id
  const [prefs,set]=useState(()=>{
  try{const stored=JSON.parse(localStorage.getItem(key));if(stored?.entries)return stored}catch{}
@@ -104,16 +107,16 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  const sum=k=>tracked.length&&tracked.length===rows.length?tracked.reduce((n,r)=>n+r[k],0):null
  const rev=sum('revenue'),gp=sum('profit')
  const company=profile.unnamed?'':profile.business_name?.trim()
- const go=t=>{setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
+ const go=t=>{if(orderLink){setOrderLink(null);const url=new URL(window.location.href);['view','order','action'].forEach(key=>url.searchParams.delete(key));window.history.replaceState(window.history.state,'',url)}setTab(t);if(t==='orders')loadOrders();window.scrollTo(0,0)}
  const links=[['home','Overview',LayoutDashboard],['catalog','Shop Beverages',ShoppingBag],['orders','My Orders',Truck],['picks','For You',Sparkles],['money','Sales & Margins',ChartNoAxesCombined],['support','Customer Support',Headphones],['settings','Account Settings',Settings],['samples','Request Samples',PackageOpen],['cart','Cart ('+caseCount+')',ShoppingCart]]
  const trend=<article className="pc"><div className="pr"><h3>Purchased Units By Product</h3><button onClick={()=>go('money')}>Adjust margins ↗</button></div>
  {rows.length===0&&<p>Delivered orders with case costs will appear here.</p>}
  {[...rows].sort((a,b)=>b.units-a.units).map(p=><div className="barline" key={p.id}><div className="pr"><strong>{label(p)}</strong><b>{p.units} units</b></div><div className="track"><div style={{width:100*p.units/units+'%'}}/></div><small>{pct(p.units/units)} of purchases · {usd(p.profit)} estimated gross profit</small></div>)}</article>
- function order(o){return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status==='new'&&(o.accepted_at||o.confirmed_delivery_date)?'Confirmed':o.order_status}</b></div>
+ function order(o){const linked=tab==='orders'&&orderLink?.id===o.id;return <article key={o.id} className="pc"><div className="pr">{tab!=='orders'&&<strong>#{o.id.slice(0,8)}</strong>}<b className="tag">{o.order_status==='new'&&(o.accepted_at||o.confirmed_delivery_date)?'Confirmed':o.order_status}</b></div>
  <p className="order-meta">Ordered {date(o.created_at)} · {o.requires_quote?'Quote requested':o.subtotal==null?'Pending':usd(Math.round(o.subtotal*100))}</p>
  {(o.order_items||[]).map((l,i)=><div className="order-product" key={i}>{l.quantity_cases} × {label(products.find(p=>p.id===l.product_id)||l.products||{})||'Product unavailable'}</div>)}
  <p className="order-delivery"><Truck size={16}/> {deliveryLabel(o)}</p>
- <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/>{tab==='orders'&&<OrderResults o={o} rows={rows}/>}<OrderHelp {...{o,tickets,demo,now}}/></article>}
+ <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><Invoice o={o}/>{tab==='orders'&&<OrderResults o={o} rows={rows}/>}<OrderHelp {...{o,tickets,demo,now}} initialAction={linked?orderLink.action:null}/>{linked&&<button type="button" onClick={()=>go('support')}>Contact customer support</button>}</article>}
  return <section className="partner">
  <PartnerMenu {...{links,tab,go,demo}}/>
  {['catalog','cart'].includes(tab)&&<Destinations plan={plan} settings={()=>go('settings')}/>}
@@ -132,7 +135,7 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  <p className="note">Estimated full sell-through · Delivered or completed purchases only{tracked.length<rows.length?' · Missing margins':''}{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div className="latest-order"><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
- {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button><div className="order-folds">{own.map(o=><details key={o.id}>
+ {tab==='orders'&&<><button onClick={loadOrders}>Refresh orders</button>{orderLink&&!loading&&!failed&&!own.some(o=>o.id===orderLink.id)&&<p role="status">This order is not available in your account. <button type="button" onClick={()=>go('support')}>Contact customer support</button></p>}<div className="order-folds">{prioritizeOrder(own,orderLink?.id).map(o=><details key={o.id} open={orderLink?.id===o.id?true:undefined}>
   <summary><strong>Order #{o.id.slice(0,8)}{o.created_at && ` · ${date(o.created_at)}`}</strong><ChevronDown size={18} aria-hidden="true"/></summary>
   {order(o)}
  </details>)}</div>{!own.length&&<p>No orders yet.</p>}</>}

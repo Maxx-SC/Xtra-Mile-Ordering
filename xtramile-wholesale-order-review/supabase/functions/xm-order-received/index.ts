@@ -14,11 +14,11 @@ Deno.serve(async req=>{
   if(!user?.email_confirmed_at||!user.email)return reply('login',401)
   const {id}=await req.json()
   if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))return reply('invalid',400)
-  const {data:account}=await db.from('customers').select('id,email').eq('user_id',user.id).eq('approval_status','approved').eq('is_test',false).single()
+  const {data:account}=await db.from('customers').select('id,email,contact_name,business_name').eq('user_id',user.id).eq('approval_status','approved').eq('is_test',false).single()
   if(!account||account.email?.trim().toLowerCase()!==user.email.toLowerCase())return reply('held',403)
   const {data:checkout}=await db.from('checkout_requests').select('order_id').eq('customer_id',account.id).eq('order_id',id).single()
   if(!checkout)return reply('held',403)
-  const {data:order}=await db.from('orders').select('id,created_at,requires_quote').eq('id',id).eq('customer_id',account.id).eq('is_test',false).or('square_environment.is.null,square_environment.eq.production').eq('order_status','new').is('confirmed_delivery_date',null).gte('created_at',new Date(Date.now()-3600000).toISOString()).single()
+  const {data:order}=await db.from('orders').select('id,created_at,requires_quote,subtotal,order_items(quantity_cases,line_total,product_name_snapshot,products(brand,product_name,flavor))').eq('id',id).eq('customer_id',account.id).eq('is_test',false).or('square_environment.is.null,square_environment.eq.production').eq('order_status','new').is('confirmed_delivery_date',null).gte('created_at',new Date(Date.now()-3600000).toISOString()).single()
   if(!order)return reply('held',409)
   const api=env('XM_WELCOME_RESEND_KEY')
   if(!api)return reply('unavailable',503)
@@ -29,7 +29,7 @@ Deno.serve(async req=>{
    const {data}=await receipts().select('state').eq('order_id',id).single()
    return data?.state==='accepted'?reply('accepted'):reply('reserved',409)
   }
-  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[user.email],...orderEmail(order)})}).catch(()=>null)
+  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[user.email],...orderEmail(order,{contact:account.contact_name,business:account.business_name})})}).catch(()=>null)
   await receipts().update({state:sent?.ok?'accepted':'failed'}).eq('order_id',id)
   return sent?.ok?reply('accepted'):reply('failed',502)
  }catch{return reply('unavailable',503)}

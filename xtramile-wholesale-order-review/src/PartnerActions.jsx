@@ -4,8 +4,8 @@ import {route,displayDate,deliveryLabel,canEdit,lastOrder,squareLink,isLocal} fr
 import {supabase} from './main.jsx'
 import './partnerActions.css'
 
-export function OrderHelp({o,tickets,demo,now,editOnly=false}){
- const [kind,choose]=useState(''),[message,say]=useState(''),[saving,lock]=useState(false)
+export function OrderHelp({o,tickets,demo,now,editOnly=false,initialAction=null}){
+ const [kind,choose]=useState(()=>initialAction==='edit'&&canEdit(o,now)?'Request edit':initialAction==='support'?'Order help':''),[message,say]=useState(''),[saving,lock]=useState(false)
  const pending=useRef(null),working=useRef(false)
  const editable=canEdit(o,now)
  const edit='Request edit'
@@ -30,7 +30,8 @@ export function OrderHelp({o,tickets,demo,now,editOnly=false}){
  return <div className="xm-help-order"><div className="pr">
  {waiting?<small>Edit awaiting review</small>:editable&&<button disabled={saving} onClick={()=>{choose(edit);say('')}}>Request edit</button>}
  {!editOnly&&['Missing case','Order help'].map(label=><button key={label} disabled={saving} onClick={()=>{choose(label);say('')}}>{label}</button>)}</div>
- {kind&&<form onSubmit={send} key={kind}><label>{kind} · #{o.id.slice(0,8)}
+ {initialAction==='edit'&&!editable&&!waiting&&<p role="status">The edit window has closed. Please contact customer support for help.</p>}
+ {kind&&(kind!==edit||editable&&!waiting)&&<form onSubmit={send} key={kind}><label>{kind} · #{o.id.slice(0,8)}
  <textarea required maxLength={1450} rows={3} name="details" placeholder={kind===edit?'Which flavors or quantities should change?':kind==='Missing case'?'Which flavor and how many cases?':'How can we help?'}/></label>
  <div className="pr"><button className="action" disabled={saving||demo}>{demo?'Preview only':saving?'Sending…':'Send request'}</button><button type="button" disabled={saving} onClick={()=>choose('')}>Cancel</button></div></form>}
  {message&&<p role="status">{message}</p>}</div>
