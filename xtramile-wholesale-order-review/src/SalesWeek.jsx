@@ -720,7 +720,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  onDragOver={e=>dragOverDay(e,d)}
  onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget)){if(d===days[0]||d===days[6])stopWaiting();highlight(prev=>prev===d?'':prev)}}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
- style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
+ style={{outline:focus===d&&!drag?'2px solid var(--route-date-border)':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'var(--route-date-border)':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <DateButton className="route-calendar-date route-calendar-dayhead" disabled={locked||!!batch}
  add={()=>addEvent(d)} aria-label={'Add event for '+full(d)} aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]} · {label(d)}</b>{d===today&&<small>Today</small>}<span aria-hidden="true">+</span></DateButton>
  {i<visibleDays.length&&!!routes[i].stops.length&&<button type="button" className="outline" style={{width:'100%',padding:'8px 4px',marginTop:10,fontSize:12}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
