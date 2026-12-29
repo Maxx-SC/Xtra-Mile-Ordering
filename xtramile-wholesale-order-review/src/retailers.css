@@ -52,3 +52,43 @@ details.card>summary.xm-account-heading::marker{color:var(--accent2,var(--ink))}
 .xm-batch-dialog li{padding:10px 0;border-top:1px solid var(--edge);font-size:14px}
 .xm-batch-dialog small{display:block;margin-top:4px;font-weight:600}
 .xm-batch-dialog .xm-tools{justify-content:flex-end}
+
+/* Account recovery remains a disclosure, with only the actions and state visible. */
+.desk .xm-retail .xm-more{font-family:var(--bodyfont,inherit);color:var(--ink2);padding:12px}
+.desk .xm-retail .xm-more:has(.xm-login-recovery[open]) .xm-account-signin{display:none}
+.desk .xm-retail .xm-square-status{margin:8px 0;font-size:13px;color:var(--quiet)}
+.desk .xm-retail .xm-login-recovery{border:1px solid var(--edge);background:var(--paper);border-radius:var(--corner,10px);margin:8px 0 10px;min-width:0}
+.desk .xm-retail .xm-login-recovery>summary{display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;min-height:44px;padding:8px 10px;color:var(--ink2);font:650 14px/1.35 var(--bodyfont,inherit)}
+.xm-login-recovery>summary::-webkit-details-marker{display:none}
+.xm-login-recovery[open]>summary svg{transform:rotate(180deg)}
+.desk .xm-retail .xm-recovery-content{display:grid;gap:9px;padding:10px;border-top:1px solid var(--edge);min-width:0}
+.desk .xm-retail .xm-recovery-current{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0}
+.xm-recovery-current>span:first-child{min-width:0;overflow-wrap:anywhere}
+.desk .xm-retail .xm-recovery-current small{display:block;margin:0;color:var(--quiet);font-size:12px}
+.desk .xm-retail .xm-recovery-current strong{font-size:14px;font-weight:650;color:var(--ink2)}
+.desk .xm-retail .xm-recovery-badge{border-radius:var(--corner,7px);padding:4px 6px;background:var(--soft);color:var(--ink2);font-size:11px;font-weight:650;white-space:nowrap}
+.desk .xm-retail .xm-recovery-badge[data-verified=true]{color:var(--good,var(--accent2))}
+.desk .xm-retail .xm-recovery-status{display:flex;align-items:center;justify-content:space-between;gap:7px;border-block:1px solid var(--edge);padding-block:5px;color:var(--quiet);font-size:12px}
+.desk .xm-retail .xm-recovery-status button{flex:none;font-size:12px}
+.desk .xm-retail .xm-recovery-email{display:grid;margin:0;gap:4px;font:650 13px/1.4 var(--bodyfont,inherit);color:var(--ink2)}
+.desk .xm-retail .xm-recovery-email input{box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:44px;font:500 16px/1.3 var(--bodyfont,inherit)}
+.desk .xm-retail .xm-recovery-note{font-size:12px;color:var(--quiet);line-height:1.4}
+.desk .xm-retail .xm-recovery-identity{display:flex;align-items:flex-start;gap:8px;min-height:44px;cursor:pointer;margin:0;color:var(--ink2);font:500 13px/1.45 var(--bodyfont,inherit)}
+.desk .xm-retail .xm-recovery-identity input{flex:none;width:20px;height:20px;margin-top:2px}
+.desk .xm-retail .xm-recovery-help>summary{cursor:pointer;color:var(--quiet);font-size:12px;padding:6px 0;min-height:32px}
+.desk .xm-retail .xm-recovery-help p,.desk .xm-retail .xm-recovery-message{margin:3px 0;font-size:12px;line-height:1.45;color:var(--quiet)}
+html .desk .xm-retail :is(.xm-login-recovery,.xm-tools,.xm-edit-form,.xm-compare) button{display:inline-flex;justify-content:center;align-items:center;gap:5px;min-height:44px;white-space:normal;box-sizing:border-box;font:650 13px/1.3 var(--bodyfont,inherit);border-radius:var(--corner,9px);padding:8px 10px}
+html .desk .xm-retail :is(.xm-login-recovery,.xm-tools,.xm-edit-form,.xm-compare) button.primary{background:var(--accent2);color:var(--paper);border:1px solid var(--accent2)}
+html .desk .xm-retail :is(.xm-login-recovery,.xm-tools,.xm-edit-form,.xm-compare) button.outline{background:var(--paper);color:var(--ink2);border:1px solid var(--edge)}
+html .desk .xm-retail :is(.xm-login-recovery,.xm-tools,.xm-edit-form,.xm-compare) button:disabled{opacity:.55;cursor:not-allowed}
+.desk .xm-retail .xm-login-recovery :is(.xm-recovery-submit,.xm-recovery-cancel){width:100%}
+.desk .xm-retail .xm-account-actions{display:flex;gap:7px;align-items:stretch}
+.desk .xm-retail .xm-account-actions .xmreset{margin:0;flex:1 1 140px;min-width:0}
+.desk .xm-retail .xm-account-actions .xmreset button{width:100%;margin:0}
+@media(max-width:760px){
+ .desk .xm-retail .xm-account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .desk .xm-retail .xm-account-actions button{width:100%;min-width:0}
+ .desk .xm-retail .xm-account-actions .xmreset{margin:0;min-width:0}
+ .desk .xm-retail .xm-recovery-current{flex-wrap:wrap}
+ .desk .xm-retail .xm-recovery-status{flex-wrap:wrap}
+}
