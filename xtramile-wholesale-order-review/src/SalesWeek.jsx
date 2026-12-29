@@ -1,5 +1,6 @@
 import {shiftMonth,monthWeeks,monthSchedule,toggleDaySelection} from './routeMonth.js'
 import {moveSelected} from './routeMoves.js'
+import {expectedReorderDate} from './routeExpected.js'
 import RouteEvent,{DateButton} from './RouteEvent.jsx'
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import './routeCalendar.css'
@@ -155,7 +156,8 @@ function assortments(rows,products){
  return {history,missing}
 }
 
-function AccountDetails({r}){
+function AccountDetails({r,reorderSchedule,accounts}){
+ const expected=expectedReorderDate(r.accountKey,reorderSchedule,accounts)
  const [rows,setRows]=useState(r.caseRows),[products,setProducts]=useState(null)
  const [error,fail]=useState('')
  React.useEffect(()=>{
@@ -185,6 +187,7 @@ function AccountDetails({r}){
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
  return <div className="route-account-details">
    {error&&<p role="status">{error}</p>}
+   <div className="route-expected-reorder"><strong>Expected reorder (estimate)</strong><span>{expected?full(expected)+', '+expected.slice(0,4):'Unavailable'}</span></div>
    <h4 style={{margin:'8px 0'}}>Purchase History</h4>
    {(!rows||!products)&&!error&&<small>Loading purchases…</small>}
    {rows&&products&&!history.size&&<p>No purchases of active products.</p>}
@@ -295,7 +298,7 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,quickEdit
 }
 
 export {activeDetails,useActiveCatalog}
-function MonthGrid({month,today,items,events,expanded,expand,locked,addEvent,entry,drag,over,dragOverDay,leaveDay,drop,batch,toggleDay,openWeek,moveBatch,touchDrag}){
+function MonthGrid({month,today,items,events,expanded,expand,locked,addEvent,entry,drag,over,dragOverDay,leaveDay,drop,batch,toggleDay,openWeek,moveBatch}){
  const schedule=monthSchedule(month,items,events)
  function external(e,compact=false){return <div key={'google:'+e.id} className={compact?'route-month-external compact-event':'route-month-external'} title={e.time+' · '+e.name}>
   <strong>{e.name}</strong>{!compact&&<small>Google Calendar · {e.time}{e.address?.length?' · '+e.address.join(', '):''}</small>}
@@ -311,7 +314,7 @@ function MonthGrid({month,today,items,events,expanded,expand,locked,addEvent,ent
      {!batch&&<><button type="button" className="outline" disabled={locked} onClick={()=>openWeek(d)}>Open Week</button><button type="button" disabled={locked} onClick={()=>addEvent(d)}>+ Add Event</button></>}
      <button type="button" className="outline" disabled={locked} onClick={()=>expand('')}>Close</button>
     </div></div>
-   {!!rows.items.length&&<div className="route-month-expanded-events">{rows.items.map(r=><div className="route-month-draggable" key={r.item}>{entry(r)}<button type="button" className="route-touch-grip" disabled={locked||!!batch&&!batch.has(r.item)} aria-label={'Drag '+r.name+' to another date'} title="Hold and drag to a date" {...touchDrag(r)}><span aria-hidden="true">⋮⋮</span></button></div>)}</div>}
+   {!!rows.items.length&&<div className="route-month-expanded-events">{rows.items.map(r=>entry(r))}</div>}
    {!!rows.events.length&&<div className="route-month-expanded-events">{rows.events.map(e=>external(e))}<small className="route-month-readonly">Google Calendar events are displayed here; move these in Google Calendar.</small></div>}
    {!count&&<p>No events planned for this date.</p>}
   </section>
@@ -546,20 +549,6 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   if(d)return touchLive.current.drop(source.r,d)
  }
  const touchTile={start:startTouch,move:moveTouch,end:endTouch,cancel:cancelTouch}
- function touchDrag(r){
-  return {
-   onPointerDown:e=>{
-    if(e.pointerType==='mouse'||!e.isPrimary||!startTouch(r,e.clientX,e.clientY))return
-    e.preventDefault()
-    e.currentTarget.setPointerCapture(e.pointerId)
-   },
-   onPointerMove:e=>{if(touchSource.current?.r.item===r.item)moveTouch(e.clientX,e.clientY)},
-   onPointerUp:e=>{if(touchSource.current?.r.item===r.item)return endTouch(e.clientX,e.clientY)},
-   onPointerCancel:cancelTouch,
-   onLostPointerCapture:()=>{if(touchSource.current?.r.item===r.item)cancelTouch()},
-   onClick:e=>{if(e.detail===0&&!locked){if(batch)toggleEvent(r);else pick(r.item)}}
-  }
- }
  React.useEffect(()=>()=>{if(touchFrame.current!==null)window.cancelAnimationFrame?.(touchFrame.current)},[])
  async function drop(r,d,quick=false){
   reset()
@@ -657,9 +646,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  }
  const active=items.find(r=>r.item===selected)
  function jump(n){setMonth('');setExpandedDay('');setFocus('');show('');reset();move(n);pick('')}
- function entry(r,compact=false,grip=false){
-  const button=<FollowUpTile key={r.item} compact={compact} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent,touchTile,mobileWeek}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
-  return grip?<div className="route-week-draggable" key={r.item}>{button}<button type="button" className="route-touch-grip" disabled={locked||!!batch&&!batch.has(r.item)} aria-label={'Drag '+r.name+' to another date'} title="Hold and drag to a date" {...touchDrag(r)}><span aria-hidden="true">⋮⋮</span></button></div>:button
+ function entry(r,compact=false){
+  return <FollowUpTile key={r.item} compact={compact} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent,touchTile,mobileWeek}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
  }
  return <><article ref={calendarRoot} className="card route-calendar">
  <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
@@ -672,7 +660,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
  <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={{...model,sync:syncInPlace}} accounts={accounts}
-  close={()=>quickEdit(null)} complete={r=>complete(r,true)} details={<AccountDetails r={quickEvent}/>} saved={()=>quickEdit(null)}/>}
+  close={()=>quickEdit(null)} complete={r=>complete(r,true)} details={<AccountDetails r={quickEvent} reorderSchedule={model.reorderSchedule} accounts={accounts}/>} saved={()=>quickEdit(null)}/>}
  {batch&&<div className="route-batch">
   <strong aria-live="polite">{batch.size} selected</strong>
   <label>Move to <input type="date" disabled={locked} value={destination} onChange={e=>setDestination(e.target.value)}/></label>
@@ -682,7 +670,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {result&&<p role="status">{result}</p>}
  {adding&&<RouteEvent date={adding} model={{...model,sync:syncInPlace}} accounts={accounts} close={()=>addEvent('')} saved={()=>addEvent('')}/>}
  <details className="route-calendar-instructions"><summary>Route Calendar Instructions</summary>
-  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event or its drag handle and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Tap an event to quick edit. Hold an event or its drag handle and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
+  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Tap an event to quick edit. Hold an event and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
  </details>
  {((drag&&!touchPreview)||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the far left of Monday for earlier weeks or far right of Sunday for later weeks. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
  {touchPreview&&<div className="route-drag-preview" aria-hidden="true" style={{left:touchPreview.x,top:touchPreview.y}}><strong>{touchPreview.name}</strong><small>{over?'Move to '+full(over):'Drag to a date'}</small></div>}
@@ -706,7 +694,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {editing&&<Action calendar key={active.item+active.saved.changed} r={activeDetails(active,keys)} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
  </section>}
 
- {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} expanded={expandedDay} expand={expandDay} {...{entry,drag,over,dragOverDay,drop,batch,openWeek,moveBatch,touchDrag}} leaveDay={d=>highlight(prev=>prev===d?'':prev)} addEvent={addEvent} toggleDay={rows=>selectBatch(prev=>prev?toggleDaySelection(prev,rows):null)}/>:<>
+ {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} expanded={expandedDay} expand={expandDay} {...{entry,drag,over,dragOverDay,drop,batch,openWeek,moveBatch}} leaveDay={d=>highlight(prev=>prev===d?'':prev)} addEvent={addEvent} toggleDay={rows=>selectBatch(prev=>prev?toggleDaySelection(prev,rows):null)}/>:<>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-Step Colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
@@ -739,7 +727,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
  <small>Google Calendar · {e.time}</small><strong style={{display:'block',margin:'5px 0'}}>{e.name}</strong><small>{e.address.join(', ')}</small></div>)}
- {(i>=visibleDays.length?[drag]:current).filter(r=>r.saved.due===d).map(r=>entry(r,false,true))}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
+ {(i>=visibleDays.length?[drag]:current).filter(r=>r.saved.due===d).map(r=>entry(r))}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
  </div>
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue from Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(r=>entry(r))}</div></details>}

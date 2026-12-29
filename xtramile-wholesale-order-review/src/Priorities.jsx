@@ -6,6 +6,7 @@ import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
 import {opportunities} from './opportunities.js'
+import {reorderSchedule} from './routeExpected.js'
 
 const categories=['Product Fit','Nurture','First Order','Past Due','Reorder','Other']
 // A next step due today is both actionable and still on today's schedule.
@@ -84,7 +85,8 @@ export function usePriorities(data,directory,archiveControl){
  }),[records])
  const routeEvents=stops.filter(stop=>stop.stage==='planned')
  const customPlaces=stops.filter(stop=>!stop.accountKey&&stop.stopAddress&&stop.stage!=='open')
- return {addresses,all,customPlaces,routeEvents,visible,attentionReady:Array.isArray(data?.attention),busy,message,lastChange,sync,visibility,archiveControl,groups:visible.map(rows=>rows.filter(r=>r.stage==='open'))}
+ const schedule=React.useMemo(()=>reorderSchedule(data),[data])
+ return {addresses,all,customPlaces,routeEvents,visible,reorderSchedule:schedule,attentionReady:Array.isArray(data?.attention),busy,message,lastChange,sync,visibility,archiveControl,groups:visible.map(rows=>rows.filter(r=>r.stage==='open'))}
 }
 const choices={
  'Next Steps':['Call Buyer','Send Text','Send Email','Send Reorder Reminder','Visit Account','Check Shelf Stock','Drop Off Samples','Follow Up On Samples','Send Portfolio & Pricing','Review Product Fit','Suggest New Flavor Or Brand','Schedule Tasting','Follow Up On Payment'],

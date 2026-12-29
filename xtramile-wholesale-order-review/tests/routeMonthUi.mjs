@@ -20,7 +20,17 @@ globalThis.fetch=async()=>({ok:true,json:async()=>({events:[{id:'g',name:'Google
 let changes=[]
 const initial=Array.from({length:7},(_,i)=>({item:'r'+i,name:'Stop '+i,saved:{due:date,changed:'v'+i,stage:'planned',note:'Visit Account',category:'Other'}}))
 function Fixture(){const [rows,set]=React.useState(initial);return React.createElement(SalesWeek,{model:{all:[rows],addresses:new Map(),routeEvents:[],busy:false,message:'',sync:async change=>{if(change){changes.push(change);set(rs=>rs.map(r=>r.item===change.item?{...r,saved:{...r.saved,due:change.due,changed:r.saved.changed+'-saved'}}:r))}return true}},accounts:[],Outreach:()=>null})}
-let ui;await act(async()=>{ui=create(React.createElement(Fixture))})
+let ui
+const targets=new Map()
+await act(async()=>{ui=create(React.createElement(Fixture),{createNodeMock:el=>{
+ const l={}
+ if(el.props['aria-label']?.endsWith(' · Visit'))targets.set(el.props['aria-label'],l)
+ return {showModal(){},close(){},scrollIntoView(){},contains:()=>true,addEventListener:(n,f)=>{l[n]=f},removeEventListener:n=>delete l[n]}
+}})})
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const touch=(x,y)=>({identifier:1,clientX:x,clientY:y})
+const te=(x,y,ended=false)=>({touches:ended?[]:[touch(x,y)],changedTouches:[touch(x,y)],cancelable:true,preventDefault(){this.prevented=true}})
+
 const textButton=t=>ui.root.findAllByType('button').find(b=>b.props.children===t)
 const dateButton=d=>ui.root.findAllByType('section').find(x=>x.props['data-route-day']===d).findAllByType('button')[0]
 const expanded=d=>ui.root.findAllByType('section').find(x=>x.props['data-route-expanded']===d)
@@ -45,13 +55,15 @@ await act(async()=>card.props.onDragStart({dataTransfer:transfer,preventDefault(
 await act(async()=>ui.root.findAllByType('section').find(x=>x.props['data-route-day']===other).props.onDrop({preventDefault(){}}))
 assert.equal(changes.length,8);assert.equal(changes.at(-1).due,other);assert.ok(expanded(dest));assert.equal(expanded(other),undefined)
 await click(dateButton(other))
-// Touch drag via expanded grip. No press-only or canceled move.
+// Touch drag via the expanded card. No visible handles, press-only or canceled moves.
 hit=date
-let grip=expanded(other).findAllByType('button').find(b=>b.props['aria-label']==='Drag Stop 0 to another date')
-const event={pointerType:'touch',isPrimary:true,pointerId:1,clientX:10,clientY:10,preventDefault(){},currentTarget:{setPointerCapture(){}}}
-await act(async()=>grip.props.onPointerDown(event));await act(async()=>grip.props.onPointerUp(event));assert.equal(changes.length,8)
-grip=expanded(other).findAllByType('button').find(b=>b.props['aria-label']==='Drag Stop 0 to another date')
-await act(async()=>grip.props.onPointerDown(event));await act(async()=>grip.props.onPointerMove({...event,clientY:50}));await act(async()=>grip.props.onPointerUp({...event,clientY:50}));
+assert.equal(expanded(other).findAllByType('button').some(b=>b.props.className==='route-touch-grip'),false)
+let l=targets.get('Stop 0 · Visit')
+await act(async()=>{l.touchstart(te(10,10));await delay(450);l.touchend(te(10,10,true))});assert.equal(changes.length,8)
+await act(async()=>{l.touchstart(te(10,10));await delay(450);l.touchmove(te(10,50));l.touchcancel()});assert.equal(changes.length,8)
+await act(async()=>{l.touchstart(te(10,10));await delay(450)})
+await act(async()=>l.touchmove(te(10,50)))
+await act(async()=>l.touchend(te(10,50,true)))
 assert.equal(changes.length,9);assert.equal(changes.at(-1).due,date);assert.ok(expanded(other));assert.equal(expanded(date),undefined);
 console.log('Mounted month view: expanded all 7 editable + 1 imported event, select-day, native multi-drop, single drop, touch drop, no press-only write, original expanded date retained after moves passed.')
 await act(async()=>ui.unmount())
