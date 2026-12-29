@@ -13,8 +13,8 @@ const temp=await mkdtemp('node_modules/.manual-prices-test-'),fixture=temp+'/bun
 try{
  await build({entryPoints:['src/AccountTools.jsx'],outfile:fixture,format:'esm',bundle:true,platform:'node',external:['react'],loader:{'.css':'empty'},plugins:[{name:'mock-main',setup(b){b.onResolve({filter:/\.\/main\.jsx$/},()=>({path:'main',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const supabase=globalThis.mockManualSupabase',loader:'js'}))}}]})
  const account={id:'retailer',business_name:'Retailer',approval_status:'approved',is_test:false,email:'test@example.invalid',updated_at:'v1'}
- const product={id:A,brand:'Kirra',product_name:'Mango',sku:'M'}
- const quote={items:[{product_id:A,product_name:'Mango',brand:'Kirra',sku:'M',quantity_cases:2,standard_price:44,effective_price:40,line_total:80}],subtotal:80,requires_quote:false}
+ const product={id:A,brand:'Kirra',product_name:'Mango',sku:'XM-SAMPLE-SKU'}
+ const quote={items:[{product_id:A,product_name:'Mango',brand:'Kirra',sku:'XM-SAMPLE-SKU',quantity_cases:2,standard_price:44,effective_price:40,line_total:80}],subtotal:80,requires_quote:false}
  const custom={...quote,items:[{...quote.items[0],effective_price:25.5,line_total:51,custom_unit_price_cents:2550,base_effective_price:40}],subtotal:51,base_quote:quote,mapping_fingerprint:'fixture'}
  const calls=[],email=[]
  globalThis.mockManualSupabase={rpc:async(n,args)=>{calls.push({n,args});return {data:n==='xm_manual_order_access'?{enabled:true,ids:['retailer'],manual:[]}:n==='xm_admin_checkout'?quote:n==='xm_preview_manual_order_prices'?custom:{order_id:'fixture-id',draft_state:'needs_delivery_date'}}},functions:{invoke:async(n,args)=>{email.push({n,args});return {data:{result:'accepted'}}}}}
@@ -26,8 +26,14 @@ try{
  await act(async()=>ui.root.findAllByType('input').find(i=>i.props.type==='number').props.onChange({target:{value:'2'}}))
  const submit=()=>act(async()=>ui.root.findByType('form').props.onSubmit({preventDefault(){}}))
  await submit();assert.equal(calls.at(-1).n,'xm_admin_checkout')
+ const reviewed=()=>JSON.stringify(ui.toJSON())
+ assert.doesNotMatch(reviewed(),/XM-SAMPLE-SKU|Leave a field blank|Regular account price|Confirming schedules/)
+ assert.equal(ui.root.findAllByProps({role:'combobox'}).length,0)
+ assert.equal(ui.root.findAllByProps({className:'compact-review-line'}).length,1)
  const toggle=()=>ui.root.findAllByType('input').filter(i=>i.props.type==='checkbox').at(-1)
  await act(async()=>toggle().props.onChange({target:{checked:true}}))
+ assert.match(reviewed(),/Reviewed subtotal/)
+ assert.equal(ui.root.findAllByProps({className:'compact-review-line'}).length,1)
  const price=()=>ui.root.findByProps({'aria-label':'Custom case price for Mango'})
  await act(async()=>price().props.onChange({target:{value:'25.555'}}))
  await submit();assert.equal(calls.at(-1).n,'xm_admin_checkout');assert.equal(email.length,0)

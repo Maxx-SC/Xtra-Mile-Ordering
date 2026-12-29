@@ -7,7 +7,8 @@ import {fulfillment,byDelivery} from './orderInbox.js'
 import {periods,dateBounds,matchesDate} from './orderDates.js'
 import {PhoneCreate,PhoneFilters,OrderRow} from './PhoneOrders.jsx'
 import DraftLink from './DraftLink.jsx'
-import {Manifest} from './Locations.jsx'
+import OrderContents from './OrderContents.jsx'
+import {displayDate,syncAttention,invoiceLabel} from './orderPresentation.js'
 import LoadList from './LoadList.jsx'
 import Workspace from './Workspace.jsx'
 import React,{useState} from 'react'
@@ -121,22 +122,25 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     </div>
   const Report='details'
   const renderOrder=o=><OrderRow key={o.id} {...{phone:phone&&!tracking,o,money,stage:stageLabel(o,today)}}>
-      <div><div className="order-heading"><strong>{o.account}</strong><span className="order-origin">{o.channel}</span></div><small>{o.city} · #{o.id.slice(0,8)} · {o.date}</small><p><b className="order-state">{stageLabel(o,today)}</b> · {o.internal?'Internal validation':o.live?'Production':o.is_test===false&&!o.square_environment?'Awaiting scheduling':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'}</p>
-      {!tracking&&!o.manual&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}
-      <Manifest stops={o.xm_order_stops?.stops} items={o.order_items}/><details><summary>{o.requires_quote?'Custom quote':o.subtotal==null?'Unpriced':money(o.subtotal)} · View items</summary>
-      {o.order_items?.map((l,i)=><p key={i}>{phone&&<b>{[l.products?.brand,l.products?.flavor||l.products?.product_name].filter(Boolean).join(' ')} </b>}{l.quantity_cases} cases · {l.products?.sku||l.product_id} · {l.line_total==null?'Quote':money(l.line_total)}</p>)}
-      {!o.order_items?.length&&<p>No items available</p>}</details></div>
+      <div className="order-main"><OrderContents {...{o,money,tracking,phone,stage:stageLabel(o,today),address:addresses.get(o.customer_id)}}/>
+      {!tracking&&!o.manual&&filter!=='Archived'&&automatic(o)!=='Other'&&<Category desk={categories} id={'order:'+o.id} automatic={automatic(o)} label={o.account+' '+o.id.slice(0,8)}/>}</div>
       <div className="order-billing">
-      {(!o.manual||o.conflict)&&<b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>}
+      {(!o.manual||o.conflict)&&<div className="invoice-heading">
+       <b>{invoiceLabel(o,invoiceLabels)}</b>
+       {!o.invoice_mapping_issue&&o.invoice_verified&&!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)
+        ?<DraftLink id={o.square_invoice_id} number={o.square_invoice_number} label={o.square_invoice_number?'Square #'+o.square_invoice_number:'Open Square draft'}/>
+        :o.square_invoice_number&&<span>#{o.square_invoice_number}</span>}
+      </div>}
 
       {o.invoice_mapping_issue&&<p role="alert">Square recipient does not match a verified retailer link. Review in Square before issuing.</p>}
       {o.invoice_mapping==='business-name-review'&&<p>Square customer ID matches · business display name needs review.</p>}
-      {!o.invoice_mapping_issue&&o.invoice_verified&&!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
+
       
       {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
-      <p>{o.manual?'Original sync':'Sync'} · {o.invoice_sync_status||'Unknown'}</p>
-      {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {o.invoice_due_date}</p>}
-      {o.confirmed_delivery_date?<p>Scheduled · {o.confirmed_delivery_date}</p>:o.requested_delivery_date&&<p>Requested · {o.requested_delivery_date}</p>}
+      {syncAttention(o)&&<p>{o.manual?'Original sync':'Sync'} · {o.invoice_sync_status||'Unknown'}</p>}
+      {o.invoice_due_date&&<p>{o.late?'Overdue since':'Due'} {displayDate(o.invoice_due_date)}</p>}
+      {!tracking&&!phone&&o.confirmed_delivery_date&&<p>Delivery {displayDate(o.confirmed_delivery_date)}</p>}
+      {(!phone||tracking)&&!o.confirmed_delivery_date&&o.requested_delivery_date&&<p>Requested {displayDate(o.requested_delivery_date)}</p>}
       {filter!=='Archived'&&o.delivery&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&<>
         {!o.accepted_at&&o.is_test===false&&(!o.square_environment||o.live)&&!o.internal&&o.subtotal>0&&o.invoice_sync_status==='pending'&&!o.square_invoice_id&&<button type="button" className="order-primary" disabled={busy||working} onClick={()=>confirmDelivery(o.id,null)}>Confirm Order</button>}
 
@@ -178,7 +182,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {failure&&<p role="alert">{failure}</p>}
     {!tracking&&<h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>}
     {notice&&<p role="status">{notice}</p>}
-    {tracking?<DeliveryBoard {...{rows:shown,today,categories,automatic,addresses}}>{renderOrder}</DeliveryBoard>:<div className="order-list">{shown.map(renderOrder)}</div>}
+    {tracking?<DeliveryBoard {...{rows:shown,today,categories,automatic,addresses,money}}>{renderOrder}</DeliveryBoard>:<div className="order-list">{shown.map(renderOrder)}</div>}
     {!shown.length&&!emailCounts?.[section]&&<p>{tracking&&!query&&!city&&period==='All dates'&&filter==='All Orders'?'No orders need delivery.':'No matching orders.'}</p>}
     {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
     <div hidden={filter!=='All Orders'||(emailCounts?.[section]===0)}>
@@ -186,7 +190,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail,categories}}/>
      </MobileFold>
     </div>
-    {filter!=='Archived'&&<Report><summary className="po-report">Order totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+    {filter!=='Archived'&&<Report><summary className="po-report">Totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production orders · Before payments and refunds</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and SKU figures.</p>}
     <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>

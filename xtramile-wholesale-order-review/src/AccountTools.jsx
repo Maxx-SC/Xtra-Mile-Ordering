@@ -80,7 +80,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  const customer=eligible.find(c=>c.id===id)
  const manual=access?.manual.includes(id)
  const selected=products.filter(p=>qty[p.id]>0)
- const label=p=>[p.brand,p.product_name,p.flavor,p.sku].filter(Boolean).join(' · ')
+ const label=p=>[p.brand,p.flavor||p.product_name].filter(Boolean).join(' · ')
  async function submit(e){
   e.preventDefault()
   if(saving||!customer||!selected.length||running.current)return
@@ -122,28 +122,32 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
   }finally{running.current=false;lock(false)}
  }
  return <form className="xmassist" onSubmit={submit}>
- {compact?<small>{access?.enabled?'Square-linked manual customers can order before password setup.':'Portal activation required when manual access is off.'}</small>:<> <h3>Create Manual Order</h3><p>Confirm an order for the customer and send an email receipt. A confirmed delivery date queues an unsent Square draft.</p>
+ {!compact&&!review&&<> <h3>Create Manual Order</h3>
  <label style={{display:'flex',alignItems:'center'}}><input style={{width:'auto'}} type="checkbox" checked={!!access?.enabled} disabled={!access||saving||busy||!!review} onChange={toggleAccess}/>Allow manual orders before portal activation</label>
- <p>Applies to all Square-linked manual customers.</p>
  </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
- <fieldset disabled={busy||!!review||saving||!access}>
+ {!review&&<fieldset disabled={busy||saving||!access}>
  <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved retailer" empty="No eligible approved retailers" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
  {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>}
- <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
- <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/><small>{date?'A Square draft will be queued when you confirm.':'Leave blank to confirm the order before scheduling delivery.'}</small></label>
+ <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:[label(p),p.sku].filter(Boolean).join(' ').toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
+ <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
  <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
- </fieldset>
+ </fieldset>}
  {review&&<section className="xm-order-review" aria-label="Review customer order">
   <h3>Review Order</h3>
   <strong>{customer?.business_name}</strong>
-  <small>Confirmation email: {customer?.contact_email||customer?.email||'No email on file'}</small>
-  {!review.quote.requires_quote&&<div className="xm-manual-prices"><label><input type="checkbox" checked={custom} disabled={busy} onChange={e=>{setCustom(e.target.checked);setPrices({});setDirty(true)}}/> Custom case prices (this order only)</label>
-  {custom&&<><small>Leave a field blank to keep the regular account price. Review the updated subtotal before confirming.</small>{(review.quote.base_quote||review.quote).items.map(item=><label className="xm-manual-price-field" key={item.product_id}><span>{item.product_name}<small>Regular account price: {money(item.effective_price)} / case{item.standard_price!==item.effective_price?' · Catalog tier: '+money(item.standard_price):''}</small></span><input type="text" inputMode="decimal" autoComplete="off" aria-label={'Custom case price for '+item.product_name} placeholder={String(item.effective_price)} value={prices[item.product_id]||''} disabled={busy} onChange={e=>{setPrices({...prices,[item.product_id]:e.target.value});setDirty(true)}}/></label>)}</>}
-  {dirty&&<small role="status">Prices have changed. Review before confirming.</small>}</div>}
-  <div className="xm-review-lines">{review.quote.items.map(item=><div key={item.product_id}><span>{label(products.find(p=>p.id===item.product_id)||{brand:item.brand,product_name:item.product_name,sku:item.sku})}<small>{item.quantity_cases} cases{item.effective_price==null?'': ' × '+money(item.effective_price)}{item.custom_unit_price_cents!=null?' · Custom (was '+money(item.base_effective_price)+')':''}</small></span><strong>{item.line_total==null?'Quote':money(item.line_total)}</strong></div>)}</div>
-  <div className="xm-review-total"><strong>{review.quote.requires_quote?'Quote required':'Order subtotal'}</strong><strong>{review.quote.requires_quote?'Pending':money(review.quote.subtotal)}</strong></div>
-  <small>{review.quote.requires_quote?'A quote request will be emailed; no invoice will be created yet.':date?'Confirming schedules delivery and queues an unsent Square draft invoice.':'Confirming saves the order and emails the customer. The draft invoice will be queued once a delivery date is set.'}</small>
+  <small>{[customer?.contact_email||customer?.email||'No email on file',date&&'Delivery '+date].filter(Boolean).join(' · ')}</small>
+  {!review.quote.requires_quote&&<div className="xm-manual-prices"><label><input type="checkbox" checked={custom} disabled={busy} onChange={e=>{setCustom(e.target.checked);setPrices({});setDirty(true)}}/> Custom prices (this order only)</label></div>}
+  <div className="xm-review-lines compact-review-lines">{review.quote.items.map(item=>{
+   const base=(review.quote.base_quote||review.quote).items.find(p=>p.product_id===item.product_id)||item
+   const name=label(products.find(p=>p.id===item.product_id)||{brand:item.brand,product_name:item.product_name})
+   return <div key={item.product_id} className="compact-review-line">
+    <div className="review-item-top"><span>{name}<small>{item.quantity_cases} {item.quantity_cases===1?'case':'cases'}{item.effective_price==null?'':' × '+money(item.effective_price)}{item.custom_unit_price_cents!=null?' · Custom':''}</small></span><strong>{item.line_total==null?'Quote':money(item.line_total)}</strong></div>
+    {custom&&!review.quote.requires_quote&&<label className="xm-manual-price-field"><span>Regular {money(base.effective_price)}/case</span><input type="text" inputMode="decimal" autoComplete="off" aria-label={'Custom case price for '+item.product_name} placeholder={String(base.effective_price)} value={prices[item.product_id]||''} disabled={busy} onChange={e=>{setPrices({...prices,[item.product_id]:e.target.value});setDirty(true)}}/></label>}
+   </div>
+  })}</div>
+  <div className="xm-review-total"><strong>{review.quote.requires_quote?'Quote required':dirty?'Reviewed subtotal':'Order subtotal'}</strong><strong>{review.quote.requires_quote?'Pending':money(review.quote.subtotal)}</strong></div>
+  <small>{review.quote.requires_quote?'Email quote request · No invoice':date?'Email confirmation · Unsent Square draft':'Email confirmation · Invoice after scheduling'}</small>
  </section>}
  {customer&&<div className="xmbar"><button type="submit" className="primary" disabled={busy||saving||!selected.length}>{busy?'Please wait…':review?(dirty?'Review Updated Prices':review.quote.requires_quote?'Create Quote Request':'Confirm & Create Order'):'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);resetPrices();say('')}}>Edit Order</button>}</div>}
  {msg&&<p role="status">{msg}</p>}</form>

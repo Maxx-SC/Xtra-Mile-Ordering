@@ -2,8 +2,7 @@ import React from 'react'
 import {ChevronDown,SlidersHorizontal,Plus,Search,CalendarDays} from 'lucide-react'
 import {AssistedOrder} from './AccountTools.jsx'
 
-const format=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-const date=d=>d?format.format(new Date(d+'T12:00:00Z')):''
+import {casesFor,caseText,orderValue,environmentLabel,displayDate as date} from './orderPresentation.js'
 export function PhoneCreate({customers,products,money,refresh}){
  const [started,start]=React.useState(false)
  return <details className="phone-create" onToggle={e=>{if(e.currentTarget.open)start(true)}}>
@@ -29,17 +28,16 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
 
 export function OrderRow({phone,o,money,stage,children}){
  if(!phone)return <article className="order-card">{children}</article>
- const lines=o.order_items||[]
- const cases=lines.length&&lines.every(l=>Number(l.quantity_cases)>0)?lines.reduce((n,l)=>n+Number(l.quantity_cases),0):null
+ const cases=casesFor(o)
  const scheduled=o.confirmed_delivery_date
- const status=/cancel|void|refund|reject/i.test(o.order_status||'')?o.order_status:o.review?'Sync review':o.late?'Overdue':stage
- const environment=o.internal?'Internal':o.live||o.is_test===false&&!o.square_environment?'':o.is_test||o.square_environment==='sandbox'?'Test':'Unverified'
+ const status=/cancel|void|refund|reject/i.test(o.order_status||'')?o.order_status:o.review?'Sync review':o.late?'Overdue':stage==='Scheduled'&&scheduled?'':stage
+ const environment=environmentLabel(o)
  return <details className="phone-order">
   <summary>
-   <span className="po-line"><strong>{o.account}</strong><b>{o.requires_quote?'Quote':o.subtotal==null?'Unpriced':money(o.subtotal)}</b></span>
-   <span className="po-line po-meta"><span>{o.channel} · {o.city} · #{o.id.slice(0,8)}</span>{cases!=null&&<span>{cases} {cases===1?'case':'cases'}</span>}</span>
+   <span className="po-line"><strong>{o.account}</strong><b>{orderValue(o,money)}</b></span>
+   <span className="po-line po-meta"><span>{o.channel} · {o.city} · #{o.id.slice(0,8)}</span>{cases!=null&&<span>{caseText(cases)}</span>}</span>
    <span className="po-date"><CalendarDays size={15}/>{scheduled?'Scheduled '+date(scheduled):o.requested_delivery_date?'Requested '+date(o.requested_delivery_date):'Ordered '+date(o.date)}</span>
-   <span className="po-line po-footer"><span><em data-alert={!!(o.review||o.late||o.delivery||o.requires_quote)}>{String(status||'Unknown').replaceAll('_',' ').toLowerCase()}</em> {environment}</span><span>Details <ChevronDown size={16}/></span></span>
+   <span className="po-line po-footer"><span>{status&&<em data-alert={!!(o.review||o.late||o.delivery||o.requires_quote)}>{String(status).replaceAll('_',' ').toLowerCase()}</em>} {environment}</span><span aria-label="Order details"><ChevronDown size={16}/></span></span>
   </summary>
   <div className="order-card">{children}</div>
  </details>
