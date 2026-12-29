@@ -78,7 +78,7 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  async function act(source,order){
   if(lock.current||busy||order.issues.length)return
   const commit=review?.key===source.key
-  if(commit&&!window.confirm('Create a retailer-visible order for '+order.c.business_name+'? Check for existing orders first. Delivery approval and Square invoicing remain separate.'))return
+  if(commit&&!window.confirm('Create an order visible to the partner for '+order.c.business_name+'? Check for existing orders first. Delivery approval and Square invoicing remain separate.'))return
   lock.current=true;wait(true);say('')
   try{
    const fresh=(await load()).find(s=>s.key===source.key)

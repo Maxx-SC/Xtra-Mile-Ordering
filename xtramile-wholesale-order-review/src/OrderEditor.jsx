@@ -17,7 +17,7 @@ export default function OrderEditor({order,money,onClose,onSaved}){
   dialog.showModal()
   desk('read',order.id).then(data=>{
    if(!live)return
-   if(data.customer!==order.customer_id)throw Error('Refresh and check the retailer.')
+   if(data.customer!==order.customer_id)throw Error('Refresh and check the business account.')
    set(data);schedule(data.date||'');write(data.notes||'')
   }).catch(e=>{if(live)say(e.message)})
   return ()=>{live=false;dialog.close()}

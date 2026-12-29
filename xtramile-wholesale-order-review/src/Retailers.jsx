@@ -73,9 +73,9 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  const rows=groups[tab].filter(c=>clean([c.business_name,c.contact_name,c.email,c.contact_email,c.city,c.phone,c.delivery_address].join(' ')).includes(clean(query))).sort((a,b)=>Number(b.approval_status==='pending')-Number(a.approval_status==='pending')||a.business_name.localeCompare(b.business_name))
  const selection=useSelection(rows,JSON.stringify([tab,query,uid]))
  return <details className="card xm-retail" ref={section}>
- <summary className="xm-account-heading">Retailer Accounts<span className="xm-retail-count">{active.length} Active</span></summary>
+ <summary className="xm-account-heading">Partner Accounts<span className="xm-retail-count">{active.length} Active</span></summary>
  <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');expand('')}}>{k} · {v.length}</button>)}</div>
- <input type="search" aria-label="Search retailer accounts" placeholder="Search accounts or contacts" value={query} onChange={e=>filterAccounts(e.target.value)}/>
+ <input type="search" aria-label="Search partner accounts" placeholder="Search accounts or contacts" value={query} onChange={e=>filterAccounts(e.target.value)}/>
  <AccountSelection {...{selection,archived,uid,readiness,directory,busy,runBatch}} count={rows.length}/>
  {!rows.length&&<p>No matching accounts.</p>}
  {rows.map(c=>{

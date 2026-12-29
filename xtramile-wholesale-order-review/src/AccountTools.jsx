@@ -13,7 +13,7 @@ export function RequestReset({account,email='',back}){
   try{
    const {error}=await supabase.auth.resetPasswordForEmail(address.trim(),{redirectTo:window.location.origin+'/'})
    if(error)throw error
-   say(account?'Reset requested. Ask the retailer to check their inbox.':'If the address is registered, check your inbox and spam folder for a reset link.')
+   say(account?'Reset requested. Ask the partner to check their inbox.':'If the address is registered, check your inbox and spam folder for a reset link.')
   }catch{say('Could not request a link. Please wait a minute and try again.')}finally{lock(false)}
  }
  return <form className="xmreset" onSubmit={send}>
@@ -118,7 +118,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
    try{await refresh()}catch{ /* The order is already saved; do not encourage resubmission. */ }
   }catch(err){
    if(err.message==='Prices changed. Review again.'){show(null);resetPrices()}
-   say((err.message||'Check Orders before retrying.')+(review&&date?' If the draft could not be queued, verify Square setup or edit the order to leave delivery unscheduled.':''))
+   say((err.message==='Select an approved retailer'?'Select an approved business account':err.message||'Check Orders before retrying.')+(review&&date?' If the draft could not be queued, verify Square setup or edit the order to leave delivery unscheduled.':''))
   }finally{running.current=false;lock(false)}
  }
  return <form className="xmassist" onSubmit={submit}>
@@ -127,7 +127,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  {!review&&<fieldset disabled={busy||saving||!access}>
- <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved retailer" empty="No eligible approved retailers" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
+ <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved account" empty="No eligible approved accounts" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
  {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>}
  <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:[label(p),p.sku].filter(Boolean).join(' ').toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>

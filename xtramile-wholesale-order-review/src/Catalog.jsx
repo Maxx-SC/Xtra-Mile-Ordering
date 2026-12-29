@@ -453,11 +453,11 @@ function EconomicsItem({p}){
     {input('volume_'+(tier+1),volume+' price override ($)',dollars(catalog[tier]))}
    </div>
    <details>
-    <summary>Preferred pricing &amp; retail comparison</summary>
-    <div className="ue-grid">{input('preferred','Preferred / case ($)')}{input('shelf','Shelf price / can ($)')}</div>
+    <summary>Preferred pricing &amp; selling price comparison</summary>
+    <div className="ue-grid">{input('preferred','Preferred / case ($)')}{input('shelf','Selling price / can ($)')}</div>
     {data.normalized&&<small>Preferred estimate scaled from 12 to 24 units. Verify before quoting.</small>}
     {preferred>0&&cost!=null&&<p>Preferred gross margin {margin(preferred,cost)} · Contribution {variable!=null?margin(preferred,cost+variable):'—'}</p>}
-    {shelf>0&&price>0&&<p>Retail margin {margin(shelf*pack,price)} · {dollars(shelf*pack-price)} profit per case</p>}
+    {shelf>0&&price>0&&<p>Partner sales margin {margin(shelf*pack,price)} · {dollars(shelf*pack-price)} profit per case</p>}
    </details>
   </details>
   {(draft||cost==null)&&<div className="ue-save">

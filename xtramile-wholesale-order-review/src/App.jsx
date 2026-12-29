@@ -24,7 +24,7 @@ function retailerProfile(row){
  if(!row)return row
  const unnamed=!row.business_name?.trim()||/^pending business info(?:rmation)?$/i.test(row.business_name.trim())
  const missing=fields.filter(([key])=>key==='business_name'?unnamed:!row[key]?.trim()).map(([key,label])=>key==='phone'?'Phone (optional)':label)
- return {...row,unnamed,business_name:unnamed?'Incomplete Retailer Profile':row.business_name,missing}
+ return {...row,unnamed,business_name:unnamed?'Incomplete Business Profile':row.business_name,missing}
 }
 function ProfileRequest({account}){
  const [open,toggle]=useState(false)
@@ -181,7 +181,7 @@ export default function App(){
    if(!first_name||!last_name)throw Error('First and last name are required.')
    const registration={...details,first_name,last_name,contact_name:first_name+' '+last_name}
    const {data,error:e}=await supabase.auth.signUp({email,password,options:{data:registration}});
-   if(e)throw e;setNotice(data.session?'Account created. Your retailer approval is pending.':'Account created. Confirm your email so Xtra-Mile can review your application. Once approved, sign in with your existing password.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
+   if(e)throw e;setNotice(data.session?'Account created. Your business account approval is pending.':'Account created. Confirm your email so Xtra-Mile can review your application. Once approved, sign in with your existing password.')}else{const {error:e}=await supabase.auth.signInWithPassword({email,password});if(e)throw e}}catch(e){setError(e.message)}finally{rememberLogin(false);setBusy(false)}}
  const [directory,reportDirectory]=useState({})
  const [archived,showArchive]=useState(false)
  const active=customers.filter(c=>!c.archive),inactive=customers.filter(c=>c.archive)
@@ -443,7 +443,7 @@ export default function App(){
  <details className="card"><summary className="xm-account-heading">Add Customer Manually</summary><NewCustomer refresh={loadAdmin} current={showArchive} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary className="xm-account-heading">Invite a Customer Without a Login</summary><Activation customers={active} refresh={loadAdmin} busy={busy} setBusy={setBusy}/></details>
  <details className="card"><summary className="xm-account-heading">Create Customer Order</summary><AssistedOrder key={active.map(c=>c.id).join()} customers={active} products={products} refresh={loadAdmin} money={money}/></details></Admin></>:
- !profile?<section className="panel"><h2>Account Setup In Progress</h2><p>We couldn't find your retailer profile. Contact Xtra-Mile support to finish setup.</p><button onClick={()=>loadIdentity(session.user.id)}>Check again</button></section>:
+ !profile?<section className="panel"><h2>Account Setup In Progress</h2><p>We couldn't find your business profile. Contact Xtra-Mile support to finish setup.</p><button onClick={()=>loadIdentity(session.user.id)}>Check again</button></section>:
  profile.approval_status!=='approved'?<section className="panel"><div className="eyebrow">ACCOUNT STATUS</div><h2>{profile.approval_status==='pending'?'Pending Approval':'Account Not Approved'}</h2><p>{profile.approval_status==='pending'?'Wholesale access opens after approval.':'Please contact Xtra-Mile for more information.'}</p>{profile.approval_status==='pending'&&<SettingsForm key={profile.id} profile={profile} email={session.user.email} onSaved={setProfile}/>}</section>:
  renderPartner()}
  </main><footer>© {new Date().getFullYear()} XTRA-MILE BEVERAGE COMPANY · WHOLESALE PARTNER PORTAL{session?.user&&!admin&&profile?.approval_status==='approved'&&<Preferences key={session.user.id} email={session.user.email}/>}</footer></>;
