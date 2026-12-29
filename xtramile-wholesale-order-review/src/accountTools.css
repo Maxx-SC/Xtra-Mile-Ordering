@@ -36,7 +36,7 @@
 /* Compact reviewed basket: each product appears once, with its price override inline. */
 .xm-order-review .xm-manual-prices{padding:6px 0;margin:0;border:0}
 .xm-order-review .compact-review-lines{gap:0}
-.xm-order-review .compact-review-lines>.compact-review-line{display:grid;gap:6px;padding:9px 0;border-bottom:1px solid var(--edge,var(--line))}
+.xm-order-review .compact-review-lines>.compact-review-line{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch;gap:6px;padding:9px 0;border-bottom:1px solid var(--edge,var(--line))}
 .xm-order-review .compact-review-lines>.compact-review-line:last-child{border-bottom:0}
 .xm-order-review .review-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .xm-order-review .review-item-top>span{min-width:0;overflow-wrap:anywhere}
