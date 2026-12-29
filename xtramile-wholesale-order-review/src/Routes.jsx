@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import MobileFold from './MobileFold.jsx'
 import DraftLink from './DraftLink.jsx'
 import {productDisplay} from './orderText.js'
@@ -149,10 +150,10 @@ export default function Routes({userId}){
 
  <fieldset disabled={busy}>
  <div className="route-filters">
-  <label>Date range<select value={range} onChange={e=>{setRange(e.target.value);say('')}}>{routeRanges.map(k=><option key={k}>{k}</option>)}</select></label>
+  <label>Date range<select value={range} onChange={e=>{setRange(e.target.value);say('')}}>{routeRanges.map(k=><option key={k} value={k}>{uiLabel(k)}</option>)}</select></label>
   <label>Delivery date<select value={day} disabled={!days.length} onChange={e=>switchDay(e.target.value)}>
-   {!days.length&&<option value="">No dates in this range</option>}
-   {days.map(d=>{const n=countByDay.get(d);return <option key={d} value={d}>{dayLabel(d)} · {n} {n===1?'stop':'stops'}</option>})}
+   {!days.length&&<option value="">No Dates in This Range</option>}
+   {days.map(d=>{const n=countByDay.get(d);return <option key={d} value={d}>{dayLabel(d)} · {n} {n===1?'Stop':'Stops'}</option>})}
   </select></label>
   {range==='Custom range'&&<>
    <label>From<input type="date" value={from} onChange={e=>{start(e.target.value);say('')}}/></label>
@@ -161,10 +162,10 @@ export default function Routes({userId}){
  </div>
  <div className="route-buttons">
   {days.length>1&&<>
-   <button type="button" className="outline" disabled={dayIndex<=0} onClick={()=>switchDay(days[dayIndex-1])}>Previous date</button>
-   <button type="button" className="outline" disabled={dayIndex>=days.length-1} onClick={()=>switchDay(days[dayIndex+1])}>Next date</button>
+   <button type="button" className="outline" disabled={dayIndex<=0} onClick={()=>switchDay(days[dayIndex-1])}>Previous Date</button>
+   <button type="button" className="outline" disabled={dayIndex>=days.length-1} onClick={()=>switchDay(days[dayIndex+1])}>Next Date</button>
   </>}
-  {range!=='All dates'&&<button type="button" className="outline" onClick={reset}>Clear date filter</button>}
+  {range!=='All dates'&&<button type="button" className="outline" onClick={reset}>Clear Date Filter</button>}
  </div>
  </fieldset>
  <p role="status">{busy?'Loading routes…':msg}</p>
@@ -172,7 +173,7 @@ export default function Routes({userId}){
  {!busy&&url&&!rows.length&&!invalid&&<p>{orders.length?'No confirmed deliveries in this date range.':'No confirmed customer deliveries.'}</p>}
  {!!rows.length&&<fieldset disabled={busy}>
   <h4>{dayLabel(day)}</h4>
-  <div className="route-filters"><label>Search account name<input type="search" placeholder="Business name, city or address" value={accountQuery} onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label></div>
+  <div className="route-filters"><label>Search account name<input type="search" placeholder="Type to search" value={accountQuery} onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label></div>
   {filtering&&<p role="status">{rows.filter(filterStop).length} of {rows.length} stops match. Search changes the display only; all selected stops remain in loading and export.</p>}
   <dl className="route-metrics">
    <div><dt>Ready to deliver</dt><dd>{pending.length}</dd></div>
@@ -183,7 +184,7 @@ export default function Routes({userId}){
    <p role="status">{delivered.length} of {routeTotal} stops completed{needsReview.length?' · '+needsReview.length+' to check':''}</p>
    <progress aria-label="Completed delivery stops" value={delivered.length} max={routeTotal}/>
   </div>}
-  <MobileFold className="route-section" title={'Ready to deliver · '+pending.length} heading="h4" defaultOpen>
+  <MobileFold className="route-section" title={'Ready to Deliver · '+pending.length} heading="h4" defaultOpen>
    {shownPending.length?<><p className="route-subtitle">{selected.length} selected for loading and export</p>
    <ol className="route-stop-list" aria-label="Ready delivery stops">{shownPending.map(o=><li className="route-stop" key={o.id}>
     <label><input type="checkbox" checked={selected.includes(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
@@ -208,11 +209,11 @@ export default function Routes({userId}){
   {!!delivered.length&&<details className="route-section"><summary>Completed · {delivered.length}</summary>
    <ul className="route-stop-list" aria-label="Completed stops">{delivered.filter(filterStop).map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{[o.address,o.city].filter(Boolean).join(', ')} · {o.cases} cases · {o.number?'Invoice #'+o.number:'Square draft published'}</p></li>)}</ul>
   </details>}
-  {!!closed.length&&<details className="route-section"><summary>Closed or failed · {closed.length}</summary>
+  {!!closed.length&&<details className="route-section"><summary>Closed or Failed · {closed.length}</summary>
    <ul className="route-stop-list" aria-label="Closed or failed stops">{closed.filter(filterStop).map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{o.number?'Invoice #'+o.number:'Order #'+o.id.slice(0,8)} · Not included in loading</p></li>)}</ul>
   </details>}
  </fieldset>}
- {url&&<details className="route-sheet"><summary>Zeo Sheet tools</summary>
+ {url&&<details className="route-sheet"><summary>Zeo Sheet Tools</summary>
   <p>Export replaces existing stops. Square access required for draft links.</p>
   <div className="route-sheet-actions"><a href={url} target="_blank" rel="noreferrer">Open Zeo Sheet ↗</a><button type="button" onClick={()=>navigator.clipboard.writeText(url).then(()=>say('Import URL copied'),()=>say('Open the sheet to copy its URL.'))}>Copy Import URL</button><button type="button" disabled={busy} onClick={()=>run('check')}>Check Sheet</button></div>
  </details>}

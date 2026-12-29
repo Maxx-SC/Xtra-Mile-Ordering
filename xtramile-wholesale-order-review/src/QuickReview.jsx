@@ -19,10 +19,10 @@ export default function QuickReview({accounts,control,navigate,refresh}){
   navigate(n)
  }
  return <article className="card" style={{maxWidth:620,margin:'20px auto',overflowWrap:'anywhere'}}>
- {!current?<p>Checking application…</p>:!c?<><h3>Application unavailable</h3>
+ {!current?<p>Checking application…</p>:!c?<><h3>Application Unavailable</h3>
  <p>This version is no longer awaiting review or could not be verified.</p>
  <button className="plain" onClick={refresh}>Refresh</button>
- <button className="outline" onClick={()=>leave(10)}>Open notifications</button></>:<>
+ <button className="outline" onClick={()=>leave(10)}>Open Notifications</button></>:<>
  <small>Email verified · Pending approval</small>
  <h3>{c.business_name}</h3>
  <p>{c.contact_name} · {c.email}</p>
@@ -30,10 +30,10 @@ export default function QuickReview({accounts,control,navigate,refresh}){
  <p>Approval enables ordering and may link Square or send a welcome email.</p>
  {typeof status==='string'&&<p role="status">{status}</p>}
  <div className="tools" style={{flexWrap:'wrap'}}>
- {status?.candidates?.length?<button disabled={busy} onClick={()=>{control.openAccount(c);leave(3)}}>Review Square matches</button>:<>
- <button className="primary" disabled={busy} onClick={()=>updateCustomer(c,'approved')}>Yes, approve</button>
+ {status?.candidates?.length?<button disabled={busy} onClick={()=>{control.openAccount(c);leave(3)}}>Review Square Matches</button>:<>
+ <button className="primary" disabled={busy} onClick={()=>updateCustomer(c,'approved')}>Yes, Approve</button>
  <button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button></>}
- <button className="plain" disabled={busy} onClick={()=>leave(10)}>No, keep pending</button>
+ <button className="plain" disabled={busy} onClick={()=>leave(10)}>No, Keep Pending</button>
  </div></>}
  </article>
 }

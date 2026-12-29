@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import {blankAddress,findPlaces,routePlaces,splitAddress,validAddress} from './routePlaces.js'
 import React,{useEffect,useId,useRef,useState} from 'react'
 import {mapQuery} from './mapPlaces.js'
@@ -149,7 +150,7 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
    <label>Date<input type="date" required disabled={completing} value={due} onChange={e=>setDue(e.target.value)}/></label>
    {!event&&<>
     <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}>
-     <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Search any business or street address"
+     <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Type to search"
       aria-autocomplete="list" aria-expanded={showPlaces&&!!query.trim()} aria-controls={showPlaces&&query.trim()?suggestionsId:undefined}
       aria-activedescendant={showPlaces&&highlight>=0&&options[highlight]?suggestionsId+'-'+highlight:undefined}
       value={name} onFocus={()=>{if(query.trim())setShowPlaces(true)}} onChange={e=>changeName(e.target.value)}
@@ -169,10 +170,10 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
         {place.source!=='manual'&&<small>{place.displayAddress||place.address.filter(Boolean).join(', ')||'Address needed'}{!validAddress(place.address)?' · Address needs review':''}</small>}
        </button></React.Fragment>)}
      </div>}
-     {!showPlaces&&query.trim()&&<button type="button" className="outline" onClick={useTyped}>Use entered name/address</button>}
+     {!showPlaces&&query.trim()&&<button type="button" className="outline" onClick={useTyped}>Use Entered Name/Address</button>}
      <small className="map-attribution">Map search: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>. Verify the selected address.</small>
     </div>
-    {key&&<button type="button" className="outline" onClick={()=>{link('');chosen.current=false}}>Unlink saved account (keep address)</button>}
+    {key&&<button type="button" className="outline" onClick={()=>{link('');chosen.current=false}}>Unlink Saved Account (Keep Address)</button>}
     <div className="stop-fields">
      {['Street and suite','City','State','ZIP Code'].map((field,i)=><label key={field}>{field}
       <input autoComplete="off" value={address[i]} maxLength={[240,80,40,10][i]}
@@ -181,17 +182,17 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
     </div>
     <small role="status">{tooLong?'Shorten the name or address.':ready?'Ready for Zeo · '+fields.join(', '):
      hasAddress?'Complete the address with a 5-digit ZIP or ZIP+4, or clear it for a calendar-only event.':'Add an address to include this stop in Zeo.'}</small>
-    {hasAddress&&!ready&&<button type="button" className="outline" onClick={()=>setAddress(blankAddress)}>Clear address</button>}
+    {hasAddress&&!ready&&<button type="button" className="outline" onClick={()=>setAddress(blankAddress)}>Clear Address</button>}
    </>}
    <label>Next step<select disabled={completing} value={step} onChange={e=>choose(e.target.value)}>
-    {steps.map(s=><option key={s}>{s}</option>)}
+    {steps.map(s=><option key={s} value={s}>{uiLabel(s)}</option>)}
    </select></label>
    <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={completing} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
    {note.length>1200&&<small>Shorten notes by {note.length-1200} characters.</small>}
    {error&&<span role="alert">{error}</span>}
-   {event&&<button type="button" className="plain" disabled={model.busy||completing||!untouched||date!==due} onClick={preview}>View details &amp; completion</button>}
+   {event&&<button type="button" className="plain" disabled={model.busy||completing||!untouched||date!==due} onClick={preview}>View Details &amp; Completion</button>}
    <div className="tools"><button type="button" disabled={model.busy||completing} onClick={close}>Cancel</button>
-    <button type="submit" disabled={!valid||model.busy||completing}>{model.busy?'Saving…':event?'Save changes':'Add Event'}</button></div>
+    <button type="submit" disabled={!valid||model.busy||completing}>{model.busy?'Saving…':event?'Save Changes':'Add Event'}</button></div>
   </form>
  </dialog>
 }

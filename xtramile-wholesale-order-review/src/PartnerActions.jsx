@@ -28,12 +28,12 @@ export function OrderHelp({o,tickets,demo,now,editOnly=false,initialAction=null}
  }
  if(o.order_status==='cancelled')return null
  return <div className="xm-help-order"><div className="pr">
- {waiting?<small>Edit awaiting review</small>:editable&&<button disabled={saving} onClick={()=>{choose(edit);say('')}}>Request edit</button>}
+ {waiting?<small>Edit awaiting review</small>:editable&&<button disabled={saving} onClick={()=>{choose(edit);say('')}}>Request Edit</button>}
  {!editOnly&&['Missing case','Order help'].map(label=><button key={label} disabled={saving} onClick={()=>{choose(label);say('')}}>{label}</button>)}</div>
  {initialAction==='edit'&&!editable&&!waiting&&<p role="status">The edit window has closed. Please contact customer support for help.</p>}
  {kind&&(kind!==edit||editable&&!waiting)&&<form onSubmit={send} key={kind}><label>{kind} · #{o.id.slice(0,8)}
  <textarea required maxLength={1450} rows={3} name="details" placeholder={kind===edit?'Which flavors or quantities should change?':kind==='Missing case'?'Which flavor and how many cases?':'How can we help?'}/></label>
- <div className="pr"><button className="action" disabled={saving||demo}>{demo?'Preview only':saving?'Sending…':'Send request'}</button><button type="button" disabled={saving} onClick={()=>choose('')}>Cancel</button></div></form>}
+ <div className="pr"><button className="action" disabled={saving||demo}>{demo?'Preview Only':saving?'Sending…':'Send Request'}</button><button type="button" disabled={saving} onClick={()=>choose('')}>Cancel</button></div></form>}
  {message&&<p role="status">{message}</p>}</div>
 }
 
@@ -52,7 +52,7 @@ export function ReorderLast({own,loading,reorder}){
  const n=last?.order_items.reduce((s,l)=>s+Number(l.quantity_cases),0)
  return last&&<details className="xm-reorder">
   <summary><RotateCcw size={16} aria-hidden="true"/><strong>Reorder Last Order</strong><span className="xm-reorder-count">{n} {n===1?'case':'cases'}</span><ChevronDown className="xm-reorder-chevron" size={17} aria-hidden="true"/></summary>
-  <div className="xm-reorder-body"><small>Order #{last.id.slice(0,8)}</small><button type="button" className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking prices…':'Review & Reorder'}</button></div>
+  <div className="xm-reorder-body"><small>Order #{last.id.slice(0,8)}</small><button type="button" className="action" disabled={loading} onClick={()=>reorder(last)}>{loading?'Checking Prices…':'Review & Reorder'}</button></div>
  </details>
 }
 

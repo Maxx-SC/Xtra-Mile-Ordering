@@ -51,15 +51,15 @@ export default function SquareReconcile({disabled,lock,onReconciled,focusIds}){
    <h3>Reconcile with Square ({scan.plans.length})</h3>
    <small>{scan.matched} matched · {scan.review.length} need review · {scan.ignored} skipped</small>
    <div className="xmbar">
-    <select aria-label="Reconciliation product status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All products</option><option value="active">Active</option><option value="inactive">Deactivated</option></select>
-    <button type="button" disabled={!visible.length||visible.length>20} onClick={()=>choose(old=>({...old,...Object.fromEntries(visible.map(p=>[p.id,eligible(p)]))}))}>Select visible</button>
-    <button type="button" onClick={()=>choose({})}>Clear selection</button>
+    <select aria-label="Reconciliation product status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All Products</option><option value="active">Active</option><option value="inactive">Deactivated</option></select>
+    <button type="button" disabled={!visible.length||visible.length>20} onClick={()=>choose(old=>({...old,...Object.fromEntries(visible.map(p=>[p.id,eligible(p)]))}))}>Select Visible</button>
+    <button type="button" onClick={()=>choose({})}>Clear Selection</button>
    </div>
    {visible.map(p=><details key={p.id} className="xm-square-row" open={p.rows.some(r=>focusIds?.includes(r.id))||undefined}>
     <summary><span><b>{p.label}</b><small>{p.sku} · {p.active?'Active':'Deactivated'}{p.link?' · Link existing item':''}</small></span><span>{(chosen[p.id]||[]).length}/{eligible(p).length} selected</span></summary>
     <div className="xm-square-body">
      <label>Product action<select aria-label={'Reconcile '+p.sku} value={(chosen[p.id]||[]).length===eligible(p).length?'all':(chosen[p.id]||[]).length?'partial':'skip'} onChange={e=>setProduct(p,e.target.value)}>
-      <option value="skip">Skip product</option><option value="all">{p.link?'Reconcile all tiers and link':'Reconcile all changed tiers'}</option><option value="partial" disabled>Selected tiers</option>
+      <option value="skip">Skip Product</option><option value="all">{p.link?'Reconcile All Tiers and Link':'Reconcile All Changed Tiers'}</option><option value="partial" disabled>Selected Tiers</option>
      </select></label>
      {p.rows.map(r=><div key={r.id} className="xm-square-tier"><div><b>Tier {r.tier} · {r.range} cases</b><small>{r.old_name}</small><small>{r.old_sku||'No SKU'} · {money(r.old_cents)} → {p.sku} · {money(r.cents)}</small>{r.name!==r.old_name&&<small>{r.name}</small>}</div>
       {p.link?<b>{(chosen[p.id]||[]).length?'Selected':'Not selected'}</b>:r.changed?<select aria-label={p.sku+' tier '+r.tier} value={(chosen[p.id]||[]).includes(r.id)?'apply':'skip'} onChange={e=>setRow(p,r,e.target.value)}><option value="skip">Skip</option><option value="apply">Reconcile</option></select>:<b>Matched</b>}
@@ -67,7 +67,7 @@ export default function SquareReconcile({disabled,lock,onReconciled,focusIds}){
     </div>
    </details>)}
    {!!scan.review.length&&<details className="xm-square-row"><summary><b>Needs review ({scan.review.length})</b></summary><div className="xm-square-body">{scan.review.map(r=><div className="xm-square-tier" key={r.id}><div><b>{r.label}</b><small>{r.sku} · {r.reason}</small></div></div>)}</div></details>}
-   <div className="xmbar"><button className="plain" type="button" disabled={!count||selected.length>20} onClick={apply}>Apply selected ({count})</button><button type="button" onClick={()=>{setScan(null);choose({})}}>Close</button></div>
+   <div className="xmbar"><button className="plain" type="button" disabled={!count||selected.length>20} onClick={apply}>Apply Selected ({count})</button><button type="button" onClick={()=>{setScan(null);choose({})}}>Close</button></div>
   </section>}
  </div>
 }

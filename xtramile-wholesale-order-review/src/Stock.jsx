@@ -81,7 +81,7 @@ export function StockEditor({product,before,close,refresh}){
 
  return <dialog className="xm-stock-editor" ref={dialog} aria-labelledby="stock-title"
    onCancel={e=>{e.preventDefault();if(!saving)close()}}>
-   <h3 id="stock-title">Adjust inventory</h3>
+   <h3 id="stock-title">Adjust Inventory</h3>
    <strong>{product.brand} · {product.product_name} {product.flavor}</strong>
    <small>{product.sku} · {product.units_per_case} units per case</small>
    <form onSubmit={save}>
@@ -107,12 +107,12 @@ export function StockEditor({product,before,close,refresh}){
      <div className="xm-stock-buttons">
        <button type="button" className="plain" disabled={saving} onClick={close}>{status==='editing'?'Cancel':'Close'}</button>
        {['editing','saving','uncertain'].includes(status)&&<button className="primary" type="submit" disabled={!valid||saving}>
-         {saving?'Saving…':status==='uncertain'?'Retry same save':reason==='count'?'Set count':reason==='received'?'Add cases':'Deduct cases'}
+         {saving?'Saving…':status==='uncertain'?'Retry Same Save':reason==='count'?'Set Count':reason==='received'?'Add Cases':'Deduct Cases'}
        </button>}
      </div>
    </form>
    {status!=='saved'&&<details>
-     <summary>Recent adjustments</summary>
+     <summary>Recent Adjustments</summary>
      {!history?<small>History unavailable</small>:history.length===0?<small>No adjustments yet</small>:history.map(row=>
        <small key={row.request_id}>{new Date(row.adjusted_at).toLocaleDateString()} · {reasons[row.reason]} · {row.before_cases??'Untracked'} → {row.after_cases}</small>)}
    </details>}

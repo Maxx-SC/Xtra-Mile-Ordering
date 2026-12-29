@@ -6,7 +6,7 @@ import {casesFor,caseText,orderValue,environmentLabel,displayDate as date} from 
 export function PhoneCreate({customers,products,money,refresh}){
  const [started,start]=React.useState(false)
  return <details className="phone-create" onToggle={e=>{if(e.currentTarget.open)start(true)}}>
-  <summary><Plus size={19}/> New order</summary>
+  <summary><Plus size={19}/> New Order</summary>
   {started&&<AssistedOrder customers={customers.filter(c=>!c.archive)} {...{products,money,refresh}} compact/>}
  </details>
 }
@@ -15,9 +15,9 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
  const [expanded,toggle]=React.useState(false)
  const count=city?1:0
  return <div className="phone-filters">
-  <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Business, city, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
+  <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Type to search" value={query} onChange={e=>search(e.target.value)}/></label>
   <select aria-label="Order status" value={filter} onChange={e=>choose(e.target.value)}>
-   {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name==='All Orders'?'All statuses':name} ({visible.filter(test).length})</option>)}
+   {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name==='All Orders'?'All Statuses':name} ({visible.filter(test).length})</option>)}
    <option value="Archived" disabled={!archive}>Archived ({archived.length})</option>
   </select>
   <button className="outline" aria-expanded={expanded} onClick={()=>toggle(!expanded)}><SlidersHorizontal size={16}/> Filters{count?' ('+count+')':''}</button>

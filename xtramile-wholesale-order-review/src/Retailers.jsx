@@ -9,14 +9,14 @@ const address=c=>[c.delivery_address,c.city,c.state,c.zip_code].filter(Boolean).
 const clean=v=>String(v||'').toLowerCase().trim()
 function Compare({c,rows,busy,updateCustomer,allowSeparate}){
  return <section className="xm-compare">
- <h4>Review existing Square customers</h4>
+ <h4>Review Existing Square Customers</h4>
  <p>Approval updates the selected Square profile. Its customer ID and sales history stay intact.</p>
  {rows.map(r=><article key={r.id}>
  <strong>Square · {r.company||r.contact||r.email} · {r.id.slice(-6)}</strong>
  <div className="xm-diff"><b>Application</b><b>Square now</b>
  {[[c.business_name,r.company],[c.contact_name,r.contact],[c.contact_email||c.email,r.email],[c.phone,r.phone],[address(c),r.address]].map(([a,b],i)=><React.Fragment key={i}><span className={a&&clean(a)!==clean(b)?'changed':''}>{a||'Keep existing'}</span><span>{b||'—'}</span></React.Fragment>)}</div>
- {r.blocked?<p>Unavailable for linking. Check the existing account and Square reference.</p>:<button disabled={busy} className="primary" onClick={()=>updateCustomer(c,'approved',r)}>Approve &amp; update Square</button>}
- </article>)}{allowSeparate&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'approved',{separate:true})}>Create separate Square customer</button>}</section>
+ {r.blocked?<p>Unavailable for linking. Check the existing account and Square reference.</p>:<button disabled={busy} className="primary" onClick={()=>updateCustomer(c,'approved',r)}>Approve &amp; Update Square</button>}
+ </article>)}{allowSeparate&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'approved',{separate:true})}>Create Separate Square Customer</button>}</section>
 }
 const limits={email:254,contact_email:254,phone:35,delivery_address:250,state:2,zip_code:10}
 const autocomplete={email:'email',contact_email:'email',business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}
@@ -75,7 +75,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  return <details className="card xm-retail" ref={section}>
  <summary className="xm-account-heading">Partner Accounts<span className="xm-retail-count">{active.length} Active</span></summary>
  <div className="xm-filter">{Object.entries(groups).map(([k,v])=><button key={k} aria-pressed={tab===k} onClick={()=>{set(k==='Archived'?'All':k);showArchive(k==='Archived');expand('')}}>{k} · {v.length}</button>)}</div>
- <input type="search" aria-label="Search partner accounts" placeholder="Search accounts or contacts" value={query} onChange={e=>filterAccounts(e.target.value)}/>
+ <input type="search" aria-label="Search partner accounts" placeholder="Type to search" value={query} onChange={e=>filterAccounts(e.target.value)}/>
  <AccountSelection {...{selection,archived,uid,readiness,directory,busy,runBatch}} count={rows.length}/>
  {!rows.length&&<p>No matching accounts.</p>}
  {rows.map(c=>{
@@ -113,7 +113,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  <RowActivation account={c} {...{busy,setBusy,refresh}}/>
  {!c.is_test&&c.approval_status!=='rejected'&&(!wait||c.square_customer_id)&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
  {c.user_id&&<RequestReset account={c}/>}
- {!pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'pending')}>Move to pending</button>}
+ {!pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'pending')}>Move to Pending</button>}
  {pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'rejected')}>Reject</button>}
  {c.user_id!==uid&&<button className="outline" disabled={busy} onClick={()=>toggleArchive(c)}>Archive</button>}
  </div></>}

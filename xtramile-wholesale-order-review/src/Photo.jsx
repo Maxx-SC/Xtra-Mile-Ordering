@@ -25,6 +25,6 @@ export default function Photo({form,edit,lock}){
  {form.image_url?<img src={form.image_url} alt="Product preview"/>:<span>No photo</span>}
  <div><label>Product photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload}/></label>
  <small>JPEG, PNG or WebP · Up to 8 MB · Automatically resized</small>
- {form.image_url&&<button className="outline" onClick={()=>{edit({...form,image_url:null});warn('')}}>Remove photo</button>}
+ {form.image_url&&<button className="outline" onClick={()=>{edit({...form,image_url:null});warn('')}}>Remove Photo</button>}
  {error&&<p role="alert">{error}</p>}</div></div>
 }

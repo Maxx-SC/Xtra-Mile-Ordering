@@ -82,25 +82,25 @@ export function AddressBook({plan}){
   if(await plan.save(edit.id,values)){open(null);say(plan.demo?'Saved in this preview.':'Delivery location saved.')}
  }
  return <article className="pc xm-book"><div className="pr"><h2>Delivery Locations</h2>
- {!edit&&<button className="action" disabled={!plan.loaded} onClick={()=>{open({});say('')}}>+ Add location</button>}</div>
+ {!edit&&<button className="action" disabled={!plan.loaded} onClick={()=>{open({});say('')}}>+ Add Location</button>}</div>
  <p>Location changes apply to future orders.</p>
  {plan.all.map(s=><div key={s.id} className="xm-address"><div><b>{s.name}</b><br/>{line(s)}</div>
  {s.id==='primary'?<small>Primary</small>:<div><button disabled={plan.busy} onClick={()=>{open(s);say('')}}>Edit</button>
  <button disabled={plan.busy} onClick={async()=>{if(window.confirm('Remove '+s.name+' from saved locations?')&&await plan.save(s.id,null)){open(null);say('Location removed.')}}}>Remove</button></div>}</div>)}
- {edit&&<form key={edit.id||'new'} onSubmit={submit}><h3>{edit.id?'Edit location':'Add location'}</h3>
+ {edit&&<form key={edit.id||'new'} onSubmit={submit}><h3>{edit.id?'Edit Location':'Add Location'}</h3>
  <div className="xm-fields">{Object.entries(labels).map(([k,title])=><label key={k}>{title}<input name={k} required defaultValue={edit[k]|| (k==='state'?'SC':'')} pattern={k==='state'?'[A-Za-z]{2}':k==='zip'?'[0-9]{5}(-[0-9]{4})?':undefined} maxLength={{name:100,address:250,city:120,state:2,zip:10}[k]}/></label>)}</div>
- <div className="pr"><button disabled={plan.busy} type="submit" className="action">Save location</button><button type="button" disabled={plan.busy} onClick={()=>open(null)}>Cancel</button></div></form>}
+ <div className="pr"><button disabled={plan.busy} type="submit" className="action">Save Location</button><button type="button" disabled={plan.busy} onClick={()=>open(null)}>Cancel</button></div></form>}
  <p role="status">{plan.error||msg}</p></article>
 }
 export function Destinations({plan,settings}){
- return <section className="xm-dest"><div className="xm-address"><b>Ship to</b><button onClick={settings}>{plan.all.length>1?'Manage locations':'+ Add location'}</button></div>
+ return <section className="xm-dest"><div className="xm-address"><b>Ship to</b><button onClick={settings}>{plan.all.length>1?'Manage Locations':'+ Add Location'}</button></div>
  {plan.all.map(s=><label key={s.id}><input type="checkbox" checked={plan.ids.includes(s.id)} onChange={()=>plan.toggle(s.id)}/><span><strong>{s.name}</strong> · {line(s)}</span></label>)}
  {plan.error||(!plan.ids.length?'Select a location.':plan.ids.length>1?'Split cases by product in the cart.':'')}</section>
 }
 export function Split({plan,items,busy}){
  const {stops,left,assign,qty}=plan
  return <section className="xm-split">
- {stops.length>1&&<><div className="xm-address"><h3>Split your order</h3><button disabled={busy} onClick={plan.divide}>Split evenly</button></div>
+ {stops.length>1&&<><div className="xm-address"><h3>Split Your Order</h3><button disabled={busy} onClick={plan.divide}>Split Evenly</button></div>
  <p>One invoice · One delivery date · Whole cases</p>
  {items.map(p=><div key={p.id} className="xm-product"><strong>{orderLabel(p)} · {countLabel(p.quantity,'case')}</strong>
  {stops.map(s=><label key={s.id}><span>{s.name}<small>{s.address}</small></span><input aria-label={orderLabel(p)+' cases for '+s.name} disabled={busy} type="number" inputMode="numeric" min="0" max={p.quantity} step="1" placeholder="0" value={qty[s.id]?.[p.id]??''} onChange={e=>{

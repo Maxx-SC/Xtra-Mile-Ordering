@@ -311,7 +311,7 @@ function MonthGrid({month,today,items,events,expanded,expand,locked,addEvent,ent
       <b className="route-calendar-date">{Number(d.slice(-2))}</b><span className="route-month-count">{count||'–'}</span>{selectedCount>0&&<span className="route-month-picked">✓ {selectedCount}</span>}
      </DateButton>
      <div className="route-month-previews">{previews.slice(0,3).map(({r,e})=>r?entry(r,true):external(e,true))}
-      {count>3&&<button type="button" className="route-month-more" disabled={locked} onClick={()=>expand(d)}>+ {count-3} more</button>}</div>
+      {count>3&&<button type="button" className="route-month-more" disabled={locked} onClick={()=>expand(d)}>+ {count-3} More</button>}</div>
      <div className="route-month-dots" aria-hidden="true">{rows.slice(0,4).map(r=><i key={r.item} style={{background:stepFor(r.saved.note)[1]}}/>)}{google.length>0&&<i style={{background:'#8b98a9'}}/>}</div>
     </section>
    })}
@@ -595,7 +595,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {batch&&<div className="route-batch">
   <strong aria-live="polite">{batch.size} selected</strong>
   <label>Move to <input type="date" disabled={locked} value={destination} onChange={e=>setDestination(e.target.value)}/></label>
-  <button type="button" disabled={locked||!batch.size||!isFollowUpDate(destination)} onClick={()=>moveBatch(destination)}>Move selected</button>
+  <button type="button" disabled={locked||!batch.size||!isFollowUpDate(destination)} onClick={()=>moveBatch(destination)}>Move Selected</button>
   <button type="button" className="outline" disabled={locked} onClick={()=>selectionMode(false)}>Cancel</button>
  </div>}
  {result&&<p role="status">{result}</p>}
@@ -613,9 +613,9 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <div className={month?"route-calendar-month-move":"route-calendar-week-move"}><QuickMoveDate key={JSON.stringify([active.item,active.saved.due,active.saved.changed])} current={active.saved.due} locked={locked} onMove={d=>drop(active,d,true)}/></div>
  {!month&&<label className="route-calendar-move-select">Move To Day
  <select aria-label="Move follow-up to day" disabled={locked} style={{width:'100%',maxWidth:'none',height:46,padding:'0 14px',borderRadius:9,fontSize:16,border:'1px solid var(--edge)',background:'var(--paper)',color:'inherit'}} value="" onChange={e=>drop(active,e.target.value)}>
- <option value="" disabled>Choose a new date</option>
- <option value={today} disabled={active.saved.due===today}>Today · {full(today)}{active.saved.due===today?' (current)':''}</option>
- {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).filter(d=>d!==today).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (current)':''}</option>)}</optgroup>)}
+ <option value="" disabled>Choose a New Date</option>
+ <option value={today} disabled={active.saved.due===today}>Today · {full(today)}{active.saved.due===today?' (Current)':''}</option>
+ {[0,1].map(n=><optgroup key={n} label={n?'Following Week':'Displayed Week'}>{week(today,offset+n).filter(d=>d!==today).map(d=><option key={d} value={d} disabled={active.saved.due===d}>{full(d)}{d===active.saved.due?' (Current)':''}</option>)}</optgroup>)}
  </select></label>}</>}
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
  <button disabled={model.busy} onClick={()=>edit(!editing)}>{editing?'Cancel':'Edit Event'}</button>
@@ -625,7 +625,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  </section>}
 
  {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} expanded={expandedDay} expand={expandDay} {...{entry,drag,over,dragOverDay,drop,batch,openWeek,moveBatch,touchDrag}} leaveDay={d=>highlight(prev=>prev===d?'':prev)} addEvent={addEvent} toggleDay={rows=>selectBatch(prev=>prev?toggleDaySelection(prev,rows):null)}/>:<>
- <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-step colors</summary>
+ <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-Step Colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
  </div></details>
@@ -660,7 +660,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {(i>=visibleDays.length?[drag]:current).filter(r=>r.saved.due===d).map(r=>entry(r))}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
  </div>
  </div>
- {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue From Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(r=>entry(r))}</div></details>}
+ {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue from Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(r=>entry(r))}</div></details>}
  </>}
  </article>
  </>

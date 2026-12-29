@@ -89,3 +89,9 @@ html[data-theme]:not([data-theme=original]) .shell:has(.partner){
  & .panel button.primary{background:var(--ink2);color:var(--paper)}
  & .section-head h2{font-family:var(--headfont)}
 }
+
+/* Consistent theme typography for navigation and form menus. */
+html[data-theme] :is(.desk,.partner) :is(nav button,select,option,optgroup){font-family:var(--bodyfont)}
+html[data-theme] .desk details.card:has(>summary.xm-account-heading) button.primary{
+ background:var(--accent2);color:var(--paper);border:1px solid var(--accent2);font-family:var(--bodyfont)
+}

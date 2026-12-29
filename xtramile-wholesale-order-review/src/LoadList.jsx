@@ -82,8 +82,8 @@ export default function LoadList({orders,routeDate,userId,delivered=[],unchecked
  const title='Vehicle Loading List · '+(total.issues.length?'Check quantities':count(total.cases))
  const body=<>
   {!routeDate&&<div className="xmbar"><label>Confirmed delivery date <select value={date} onChange={e=>setDate(e.target.value)}>
-    <option value="">All dates in current view</option>
-    {date&&!dates.includes(date)&&<option value={date}>{date} (no matches)</option>}
+    <option value="">All Dates in Current View</option>
+    {date&&!dates.includes(date)&&<option value={date}>{date} (No Matches)</option>}
     {dates.map(d=><option key={d}>{d}</option>)}
   </select></label></div>}
   <p>{routeDate?'Selected stops for '+chosen:date?'Confirmed deliveries for '+date:'Confirmed deliveries in this view.'} · Verified Square drafts only</p>

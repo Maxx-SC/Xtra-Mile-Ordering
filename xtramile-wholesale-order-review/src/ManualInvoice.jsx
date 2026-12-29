@@ -31,19 +31,19 @@ export default function ManualInvoice({o,disabled,refresh,lock,say,fail}){
  if(o.manual)return <div><strong>Invoiced separately · #{o.manual.reference}</strong>
   <p>Manual record · Payment unverified</p>
   {o.conflict?<p role="alert">Original invoice status changed. Check both invoices in Square.</p>:o.square_invoice_id&&<p>Original draft #{o.square_invoice_number} remains in Square. Do not send it.</p>}
-  <button type="button" className="outline" disabled={disabled} onClick={save}>Undo override</button></div>
+  <button type="button" className="outline" disabled={disabled} onClick={save}>Undo Override</button></div>
  function cancel(){
   set('');toggle(false);trigger.current?.focus()
  }
  return <div className="manual-invoice">
   <button type="button" className="order-primary" ref={trigger} aria-expanded={open} disabled={disabled} onClick={()=>open?cancel():toggle(true)}>
-   <ReceiptText size={18} aria-hidden="true"/>Mark invoiced
+   <ReceiptText size={18} aria-hidden="true"/>Mark Invoiced
   </button>
   {open&&<form onSubmit={e=>{e.preventDefault();if(number.trim())save()}} onKeyDown={e=>{if(e.key==='Escape'&&!disabled)cancel()}}>
   <p>Use the separate invoice number. This only updates the order desk.</p>
   {o.square_invoice_id&&<p>Check the original draft in Square first. It will remain untouched.</p>}
   <label>Square invoice number<input autoFocus required disabled={disabled} value={number} maxLength={65} onChange={e=>set(e.target.value)} placeholder="Invoice #"/></label>
-  <button type="submit" className="order-primary" disabled={disabled||!number.trim()}>Save invoice number</button>
+  <button type="submit" className="order-primary" disabled={disabled||!number.trim()}>Save Invoice Number</button>
   <button className="outline" type="button" disabled={disabled} onClick={cancel}>Cancel</button>
   </form>}
  </div>

@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import React,{useState,useLayoutEffect} from 'react'
 import {Palette} from 'lucide-react'
 import './themes.css'
@@ -43,7 +44,7 @@ export default function ThemePicker({preview=true,partner=false}){
  {temporary&&<small role="status">This tab only</small>}
  <label className="themelabel"><Palette size={16} aria-hidden="true"/>Theme
  <select value={active[0]} onChange={e=>choose(e.target.value)}>
- {['Color','Light monochrome','Dark monochrome'].map((name,i)=><optgroup key={name} label={name}>
+ {['Color','Light monochrome','Dark monochrome'].map((name,i)=><optgroup key={name} label={uiLabel(name)}>
  {themes.slice([0,4,6][i],[4,6,8][i]).map(([key,title])=><option key={key} value={key}>{title}</option>)}
  </optgroup>)}
  </select></label>
