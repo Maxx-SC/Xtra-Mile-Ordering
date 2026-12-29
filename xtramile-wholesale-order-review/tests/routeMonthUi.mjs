@@ -37,12 +37,14 @@ const target=ui.root.findAllByType('section').find(x=>x.props['data-route-day']=
 await act(async()=>target.props.onDragOver({dataTransfer:transfer,preventDefault(){}}))
 assert.equal(transfer.dropEffect,'move')
 await act(async()=>{await target.props.onDrop({preventDefault(){}})})
-assert.equal(changes.length,7);assert.ok(changes.every(c=>c.due===dest));assert.ok(expanded(dest));assert.equal(textButton('Month').props['aria-pressed'],true)
+assert.equal(changes.length,7);assert.ok(changes.every(c=>c.due===dest));assert.ok(expanded(date));assert.equal(expanded(dest),undefined);assert.equal(textButton('Month').props['aria-pressed'],true)
+await click(dateButton(dest))
 // Single native drag of a compact chip.
 const card=ui.root.findAllByType('section').find(x=>x.props['data-route-day']===dest).findAllByType('button').find(b=>b.props['aria-label']==='Stop 0 · Visit')
 await act(async()=>card.props.onDragStart({dataTransfer:transfer,preventDefault(){}}))
 await act(async()=>ui.root.findAllByType('section').find(x=>x.props['data-route-day']===other).props.onDrop({preventDefault(){}}))
-assert.equal(changes.length,8);assert.equal(changes.at(-1).due,other);assert.ok(expanded(other))
+assert.equal(changes.length,8);assert.equal(changes.at(-1).due,other);assert.ok(expanded(dest));assert.equal(expanded(other),undefined)
+await click(dateButton(other))
 // Touch drag via expanded grip. No press-only or canceled move.
 hit=date
 let grip=expanded(other).findAllByType('button').find(b=>b.props['aria-label']==='Drag Stop 0 to another date')
@@ -50,8 +52,8 @@ const event={pointerType:'touch',isPrimary:true,pointerId:1,clientX:10,clientY:1
 await act(async()=>grip.props.onPointerDown(event));await act(async()=>grip.props.onPointerUp(event));assert.equal(changes.length,8)
 grip=expanded(other).findAllByType('button').find(b=>b.props['aria-label']==='Drag Stop 0 to another date')
 await act(async()=>grip.props.onPointerDown(event));await act(async()=>grip.props.onPointerMove({...event,clientY:50}));await act(async()=>grip.props.onPointerUp({...event,clientY:50}));
-assert.equal(changes.length,9);assert.equal(changes.at(-1).due,date);assert.ok(expanded(date));
-console.log('Mounted month view: expanded all 7 editable + 1 imported event, select-day, native multi-drop, single drop, touch drop, no press-only write, continued month view passed.')
+assert.equal(changes.length,9);assert.equal(changes.at(-1).due,date);assert.ok(expanded(other));assert.equal(expanded(date),undefined);
+console.log('Mounted month view: expanded all 7 editable + 1 imported event, select-day, native multi-drop, single drop, touch drop, no press-only write, original expanded date retained after moves passed.')
 await act(async()=>ui.unmount())
 
 }finally{await rm(temp,{recursive:true,force:true})}

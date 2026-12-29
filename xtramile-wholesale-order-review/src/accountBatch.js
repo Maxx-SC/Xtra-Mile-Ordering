@@ -17,7 +17,7 @@ export async function archiveAccount(client,c){
  if(error)throw error
 }
 export async function squareAction(client,c,check,choice,inviteOnApproval){
- const {data,error}=await client.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?'link':check?'check':'approve',selected:choice?.id,revision:choice?.revision,inviteOnApproval}})
+ const {data,error}=await client.functions.invoke('xm-approve-retailer',{body:{id:c.id,version:c.updated_at,mode:choice?.separate?'create-separate':choice?'link':check?'check':'approve',...(choice?.separate?{confirmSeparate:true}:{}),selected:choice?.id,revision:choice?.revision,inviteOnApproval}})
  if(error||!data?.result)throw Error()
  return data
 }

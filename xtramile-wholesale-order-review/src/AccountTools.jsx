@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
 import './accountTools.css'
 import AccountPicker from './AccountPicker.jsx'
+import {manualPriceOverrides} from './manualOrderPrices.js'
 
 export function RequestReset({account,email='',back}){
  const [address,set]=useState(account?.email||email),[msg,say]=useState(''),[busy,lock]=useState(false)
@@ -53,6 +54,8 @@ export function ChangePassword({close,activation=false}){
 export function AssistedOrder({compact,customers,products,refresh,money}){
  const [id,pick]=useState(''),[qty,change]=useState({}),[search,find]=useState(''),[date,schedule]=useState(''),[note,write]=useState(''),[review,show]=useState(null),[msg,say]=useState(''),[busy,lock]=useState(false)
  const running=useRef(false)
+ const [custom,setCustom]=useState(false),[prices,setPrices]=useState({}),[dirty,setDirty]=useState(false)
+ const resetPrices=()=>{setCustom(false);setPrices({});setDirty(false)}
  const [access,setAccess]=useState(null),[saving,save]=useState(false)
  const version=customers.map(c=>c.id+c.updated_at).join()
  useEffect(()=>{
@@ -84,11 +87,19 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
   running.current=true;lock(true);say('')
   try{
    const args={p_customer:id,p_items:selected.map(p=>({product_id:p.id,quantity_cases:qty[p.id]})),p_date:date||null,p_notes:note.trim()||null}
+   if(review&&dirty){
+    const overrides=custom?manualPriceOverrides(review.quote.items,prices):[]
+    const {data,error}=await supabase.rpc(overrides.length?'xm_preview_manual_order_prices':'xm_admin_checkout',overrides.length?{...args,p_overrides:overrides}:args)
+    if(error)throw error
+    if(!Array.isArray(data?.items))throw Error('Pricing unavailable. Please try again.')
+    show({key:crypto.randomUUID(),quote:data,overrides});setDirty(false);return
+   }
    if(review&&manual){
     const result=await supabase.functions.invoke('xm-approve-retailer',{body:{mode:'invoice-name',id,version:customer.updated_at}})
     if(result.error||result.data?.result!=='verified')throw Error('Check the linked Square customer and refresh accounts before placing this order.')
    }
-   const {data,error}=await supabase.rpc(review?'xm_create_manual_order':'xm_admin_checkout',review?{...args,p_request:review.key,p_expected:review.quote}:args)
+   const overridden=!!review?.overrides?.length
+   const {data,error}=await supabase.rpc(review?(overridden?'xm_create_manual_order_prices':'xm_create_manual_order'):'xm_admin_checkout',review?{...args,p_request:review.key,p_expected:review.quote,...(overridden?{p_overrides:review.overrides}:{})}:args)
    if(error)throw error
    if(!review){
     if(!Array.isArray(data?.items))throw Error('Pricing unavailable. Please try again.')
@@ -99,14 +110,14 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
    const status=data.draft_state==='queued'?'Square draft queued (not sent).':data.draft_state==='quote'?'Quote required before invoicing.':'Order confirmed. Select a delivery date in Orders to queue the draft.'
    const message='Order '+number+' created for '+customer.business_name+'. '+status
    say(message+' Sending confirmation email…')
-   show(null);change({});schedule('');write('');find('');pick('')
+   show(null);resetPrices();change({});schedule('');write('');find('');pick('')
    try{
     const result=await supabase.functions.invoke('xm-manual-order-received',{body:{id:data.order_id}})
     say(message+(result.error||result.data?.result!=='accepted'?' Confirmation email not verified. Check the customer’s contact email; do not create another order.':' Confirmation email sent.'))
    }catch{say(message+' Confirmation email not verified. Do not create another order.')}
    try{await refresh()}catch{ /* The order is already saved; do not encourage resubmission. */ }
   }catch(err){
-   if(err.message==='Prices changed. Review again.')show(null)
+   if(err.message==='Prices changed. Review again.'){show(null);resetPrices()}
    say((err.message||'Check Orders before retrying.')+(review&&date?' If the draft could not be queued, verify Square setup or edit the order to leave delivery unscheduled.':''))
   }finally{running.current=false;lock(false)}
  }
@@ -127,10 +138,13 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
   <h3>Review Order</h3>
   <strong>{customer?.business_name}</strong>
   <small>Confirmation email: {customer?.contact_email||customer?.email||'No email on file'}</small>
-  <div className="xm-review-lines">{review.quote.items.map(item=><div key={item.product_id}><span>{label(products.find(p=>p.id===item.product_id)||{brand:item.brand,product_name:item.product_name,sku:item.sku})}<small>{item.quantity_cases} cases{item.effective_price==null?'': ' × '+money(item.effective_price)}</small></span><strong>{item.line_total==null?'Quote':money(item.line_total)}</strong></div>)}</div>
+  {!review.quote.requires_quote&&<div className="xm-manual-prices"><label><input type="checkbox" checked={custom} disabled={busy} onChange={e=>{setCustom(e.target.checked);setPrices({});setDirty(true)}}/> Custom case prices (this order only)</label>
+  {custom&&<><small>Leave a field blank to keep the regular account price. Review the updated subtotal before confirming.</small>{(review.quote.base_quote||review.quote).items.map(item=><label className="xm-manual-price-field" key={item.product_id}><span>{item.product_name}<small>Regular account price: {money(item.effective_price)} / case{item.standard_price!==item.effective_price?' · Catalog tier: '+money(item.standard_price):''}</small></span><input type="text" inputMode="decimal" autoComplete="off" aria-label={'Custom case price for '+item.product_name} placeholder={String(item.effective_price)} value={prices[item.product_id]||''} disabled={busy} onChange={e=>{setPrices({...prices,[item.product_id]:e.target.value});setDirty(true)}}/></label>)}</>}
+  {dirty&&<small role="status">Prices have changed. Review before confirming.</small>}</div>}
+  <div className="xm-review-lines">{review.quote.items.map(item=><div key={item.product_id}><span>{label(products.find(p=>p.id===item.product_id)||{brand:item.brand,product_name:item.product_name,sku:item.sku})}<small>{item.quantity_cases} cases{item.effective_price==null?'': ' × '+money(item.effective_price)}{item.custom_unit_price_cents!=null?' · Custom (was '+money(item.base_effective_price)+')':''}</small></span><strong>{item.line_total==null?'Quote':money(item.line_total)}</strong></div>)}</div>
   <div className="xm-review-total"><strong>{review.quote.requires_quote?'Quote required':'Order subtotal'}</strong><strong>{review.quote.requires_quote?'Pending':money(review.quote.subtotal)}</strong></div>
   <small>{review.quote.requires_quote?'A quote request will be emailed; no invoice will be created yet.':date?'Confirming schedules delivery and queues an unsent Square draft invoice.':'Confirming saves the order and emails the customer. The draft invoice will be queued once a delivery date is set.'}</small>
  </section>}
- {customer&&<div className="xmbar"><button type="submit" className="primary" disabled={busy||saving||!selected.length}>{busy?'Please wait…':review?(review.quote.requires_quote?'Create Quote Request':'Confirm & Create Order'):'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);say('')}}>Edit Order</button>}</div>}
+ {customer&&<div className="xmbar"><button type="submit" className="primary" disabled={busy||saving||!selected.length}>{busy?'Please wait…':review?(dirty?'Review Updated Prices':review.quote.requires_quote?'Create Quote Request':'Confirm & Create Order'):'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);resetPrices();say('')}}>Edit Order</button>}</div>}
  {msg&&<p role="status">{msg}</p>}</form>
 }

@@ -365,15 +365,14 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   inFlight.current=true
   saving(true)
   try{
-   const outcome=await moveSelected(batch,items,date,model.sync)
-   selectionMode(false)
-   if(outcome.error){
-    notify(outcome.error)
-    await model.sync()
-   }else{
-    notify(outcome.moved+' moved to '+full(date)+(outcome.unchanged?' · '+outcome.unchanged+' already there':''))
-    revealDate(date)
-   }
+   await inCalendarView(async()=>{
+    const outcome=await moveSelected(batch,items,date,model.sync)
+    selectionMode(false)
+    if(outcome.error){
+     notify(outcome.error)
+     await model.sync()
+    }else notify(outcome.moved+' moved to '+full(date)+(outcome.unchanged?' · '+outcome.unchanged+' already there':''))
+   })
   }finally{inFlight.current=false;saving(false)}
  }
  const panel=React.useRef(null)
@@ -382,9 +381,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const locked=model.busy||moving||editing||!!adding||!!quickEvent
  async function update(change){
   notify('')
-  if(!await model.sync(change))return false
+  if(!await syncInPlace(change))return false
   edit(false);pick('')
-  if(change.due)revealDate(change.due)
   return true
  }
  async function complete(r,fromQuickEdit=false){
@@ -512,6 +510,27 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [focus,setFocus]=useState('')
  const [focusRevision,recenter]=React.useReducer(n=>n+1,0)
  const target=React.useRef(null), weekScroller=React.useRef(null), manualScroll=React.useRef(false)
+ const weekPosition=React.useRef(null),[positionRevision,restorePosition]=React.useReducer(n=>n+1,0)
+ // The mobile week is an independently scrollable list. If an event is moved
+ // or inserted above the viewport, keep the same visible date, not the same
+ // pixel offset in an altered list. Month expansion and week offset stay intact.
+ function weekSections(frame){return Array.from(frame?.querySelectorAll?.('[data-route-day]:not([hidden])')||[])}
+ function rememberWeekPosition(){
+  if(month||!mobileWeek)return
+  const frame=weekScroller.current
+  if(!frame)return
+  const top=frame.getBoundingClientRect().top+frame.clientTop
+  const section=weekSections(frame).find(el=>el.getBoundingClientRect().bottom>top)
+  if(section)weekPosition.current={date:section.dataset.routeDay,within:Math.max(0,top-section.getBoundingClientRect().top),finished:false}
+  manualScroll.current=true
+ }
+ async function inCalendarView(operation){
+  rememberWeekPosition()
+  try{return await operation()}finally{
+   if(weekPosition.current){weekPosition.current.finished=true;restorePosition()}
+  }
+ }
+ const syncInPlace=change=>inCalendarView(()=>model.sync(change))
  const anchorDate=focus||(!offset?today:originalDays[0]||days[0])
  function alignMobileDay(){
   const frame=weekScroller.current, section=target.current
@@ -527,6 +546,17 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  React.useLayoutEffect(()=>{
   if(mobileWeek&&!month&&!manualScroll.current)alignMobileDay()
  },[calendar.events,model.all])
+ React.useLayoutEffect(()=>{
+  const saved=weekPosition.current,frame=weekScroller.current
+  if(!saved)return
+  if(month||!mobileWeek||!frame){weekPosition.current=null;return}
+  const section=weekSections(frame).find(el=>el.dataset.routeDay===saved.date)
+  if(section){
+   const rect=section.getBoundingClientRect(),within=Math.min(saved.within,Math.max(0,rect.height-1))
+   frame.scrollTop+=rect.top-frame.getBoundingClientRect().top-frame.clientTop+within
+  }
+  if(saved.finished)weekPosition.current=null
+ },[month,mobileWeek,model.all,model.routeEvents,calendar.events,positionRevision])
  const keepScroll=()=>{manualScroll.current=true}
  function openWeek(date){
   const next=Math.floor((Date.parse(date)-Date.parse(week(today,0)[0]))/604800000)
@@ -538,10 +568,6 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   setFocus(date)
  }
  function openMonth(date){reset();pick('');show('');setMonth(shiftMonth(date));setExpandedDay(shiftMonth(date)===shiftMonth(today)?today:'')}
- function revealDate(date){
-  if(month){reset();pick('');setMonth(shiftMonth(date));setExpandedDay(date)}
-  else openWeek(date)
- }
  function expandDay(date){setExpandedDay(date);if(batch&&date)setDestination(date)}
  const route=routes.find(r=>r.date===review)
  function send(list){
@@ -564,8 +590,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
  <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
- {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={model} accounts={accounts}
-  close={()=>quickEdit(null)} complete={r=>complete(r,true)} preview={()=>{quickEdit(null);setPreview(quickEvent)}} saved={d=>{quickEdit(null);revealDate(d)}}/>}
+ {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={{...model,sync:syncInPlace}} accounts={accounts}
+  close={()=>quickEdit(null)} complete={r=>complete(r,true)} preview={()=>{quickEdit(null);setPreview(quickEvent)}} saved={()=>quickEdit(null)}/>}
  {batch&&<div className="route-batch">
   <strong aria-live="polite">{batch.size} selected</strong>
   <label>Move to <input type="date" disabled={locked} value={destination} onChange={e=>setDestination(e.target.value)}/></label>
@@ -573,8 +599,11 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   <button type="button" className="outline" disabled={locked} onClick={()=>selectionMode(false)}>Cancel</button>
  </div>}
  {result&&<p role="status">{result}</p>}
- {adding&&<RouteEvent date={adding} model={model} accounts={accounts} close={()=>addEvent('')} saved={d=>{addEvent('');revealDate(d)}}/>}
- <p className="route-add-hint">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the right edge of Sunday for the next week. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':month?'Tap a date to expand all events. '+(mobileWeek?'Use the drag handle or Select Events to move stops.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Hold an event':'Double-click an event')+' to quick edit. Hold a date to add an event. New stops sync to Google Calendar hourly.'}</p>
+ {adding&&<RouteEvent date={adding} model={{...model,sync:syncInPlace}} accounts={accounts} close={()=>addEvent('')} saved={()=>addEvent('')}/>}
+ <details className="route-calendar-instructions"><summary>Route Calendar Instructions</summary>
+  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Use the drag handle or Select Events to move stops.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Hold an event':'Double-click an event')+' to quick edit. Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
+ </details>
+ {(drag||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the right edge of Sunday for the next week. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
  {calendar.status&&<p role="status">{calendar.status}</p>}
  <p role="status">{moving?'Saving new date…':result?'':model.busy?'Loading follow-ups…':model.message}</p>
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>

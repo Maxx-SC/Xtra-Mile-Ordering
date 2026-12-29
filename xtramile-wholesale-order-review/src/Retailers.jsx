@@ -2,19 +2,20 @@ import AccountSelection,{useSelection} from './AccountSelection.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {RowActivation} from './Activation.jsx'
 import {RequestReset} from './AccountTools.jsx'
+import LoginRecovery from './LoginRecovery.jsx'
 import './retailers.css'
 const address=c=>[c.delivery_address,c.city,c.state,c.zip_code].filter(Boolean).join(', ')
 const clean=v=>String(v||'').toLowerCase().trim()
-function Compare({c,rows,busy,updateCustomer}){
+function Compare({c,rows,busy,updateCustomer,allowSeparate}){
  return <section className="xm-compare">
  <h4>Review existing Square customers</h4>
  <p>Approval updates the selected Square profile. Its customer ID and sales history stay intact.</p>
  {rows.map(r=><article key={r.id}>
  <strong>Square · {r.company||r.contact||r.email} · {r.id.slice(-6)}</strong>
  <div className="xm-diff"><b>Application</b><b>Square now</b>
- {[[c.business_name,r.company],[c.contact_name,r.contact],[c.email,r.email],[c.phone,r.phone],[address(c),r.address]].map(([a,b],i)=><React.Fragment key={i}><span className={a&&clean(a)!==clean(b)?'changed':''}>{a||'Keep existing'}</span><span>{b||'—'}</span></React.Fragment>)}</div>
+ {[[c.business_name,r.company],[c.contact_name,r.contact],[c.contact_email||c.email,r.email],[c.phone,r.phone],[address(c),r.address]].map(([a,b],i)=><React.Fragment key={i}><span className={a&&clean(a)!==clean(b)?'changed':''}>{a||'Keep existing'}</span><span>{b||'—'}</span></React.Fragment>)}</div>
  {r.blocked?<p>Unavailable for linking. Check the existing account and Square reference.</p>:<button disabled={busy} className="primary" onClick={()=>updateCustomer(c,'approved',r)}>Approve &amp; update Square</button>}
- </article>)}</section>
+ </article>)}{allowSeparate&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'approved',{separate:true})}>Create separate Square customer</button>}</section>
 }
 const limits={email:254,contact_email:254,phone:35,delivery_address:250,state:2,zip_code:10}
 const autocomplete={email:'email',contact_email:'email',business_name:'organization',contact_name:'name',phone:'tel',delivery_address:'street-address',city:'address-level2',state:'address-level1',zip_code:'postal-code'}
@@ -94,7 +95,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  </div>
  </div>
  {typeof status==='string'&&status&&<p role="status">{status}</p>}
- {choices?.length>0&&!wait&&<Compare {...{c,busy,updateCustomer}} rows={choices}/>}
+ {choices?.length>0&&!wait&&<Compare {...{c,busy,updateCustomer}} rows={choices} allowSeparate={status?.allowSeparate===true}/>}
  <div id={'xm-account-'+c.id} hidden={!expandedRow}>{expandedRow&&<div className="xm-more">
  <div>{c.contact_email||c.email||'No email on file'} · {c.phone||'No phone on file'}</div>
  {c.user_id&&c.contact_email&&c.contact_email!==c.email&&<small>Sign-in: {c.email}</small>}<p>{address(c)}</p>
@@ -104,9 +105,11 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span> Edit Account</button>
  <div id={'xm-edit-'+c.id} hidden={editing!==c.id}>{editing===c.id&&<EditAccount account={c} {...{fields,busy}} save={saveCustomerProfile} onClose={()=>{edit('');document.getElementById('xm-edit-toggle-'+c.id)?.focus()}}/>}</div>
  <ProfileRequest account={c}/>
+ <p><strong>Square sync:</strong> {c.square_customer_id?['linked','created'].includes(c.square_customer_sync_status)?'Linked · '+c.square_customer_sync_status:'Mapping needs review · '+(c.square_customer_sync_status||'unknown'):'Not linked · '+(c.square_customer_sync_status||'pending')} {c.square_customer_id&&<small> · Saved reference {c.square_customer_id.slice(-6)} (use Check Square for live verification)</small>}</p>
+ {c.user_id&&c.user_id!==uid&&!c.is_test&&c.approval_status!=='rejected'&&<LoginRecovery key={c.id} account={c} {...{busy,setBusy,refresh}}/>}
  <div className="xm-tools">
  <RowActivation account={c} {...{busy,setBusy,refresh}}/>
- {!c.is_test&&c.approval_status!=='rejected'&&!wait&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
+ {!c.is_test&&c.approval_status!=='rejected'&&(!wait||c.square_customer_id)&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'check')}>Check Square</button>}
  {c.user_id&&<RequestReset account={c}/>}
  {!pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'pending')}>Move to pending</button>}
  {pending&&<button className="outline" disabled={busy} onClick={()=>updateCustomer(c,'rejected')}>Reject</button>}

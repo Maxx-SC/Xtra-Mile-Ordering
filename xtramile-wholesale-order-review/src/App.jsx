@@ -219,8 +219,6 @@ export default function App(){
  }
  function describeApproval(data,inviteOnApproval){
      const messages={
-       blocked:'This Square record is already linked or unavailable. Review the directory.',
-       too_many:'Too many matches. Review the Square directory before retrying.',
        unavailable:'Unable to confirm the Square change. Refresh and check the directory before retrying.',
        new:'No matching email, phone or portal reference found. Approval will create a Square customer.',
        match:'Matching Square customer found. Approval will link the existing profile.',
@@ -232,6 +230,11 @@ export default function App(){
        review:'Possible duplicate or conflicting customer information. Review the Square directory before approving.',
        incomplete:'Complete the business, contact and delivery details before approval.',
        verify:'Verify the account email before approval.',
+       linked_conflict:'The saved Square ID does not match the business and delivery address. Review the mapping before invoicing.',
+       linked_duplicate:'The saved Square ID matches, but another Square record has the same business and address. Review both profiles and their sales history; no mapping was changed.',
+       linked_contact_review:'Square business and location match, but the billing/contact email differs. Review the Square billing contact separately; nothing was changed.',
+       blocked:'Square creation or linking blocked. Review archived ownership and existing customer references.',
+       too_many:'Square directory search incomplete. No change made.',
        phone:'Check the US phone number before approval.',
        refresh:'Account changed. Review the latest details before trying again.',
        config:'Square production settings need review.',
@@ -258,7 +261,7 @@ export default function App(){
        const invite=c.user_id===null
        const data=await squareAction(supabase,c,false,null,invite)
        const text=describeApproval(data,invite)
-       const report=data.result==='review'&&data.candidates?.length?{version:c.updated_at,candidates:data.candidates}:text
+       const report=data.result==='review'&&data.candidates?.length?{version:c.updated_at,candidates:data.candidates,allowSeparate:data.allowSeparate===true}:text
        if(actor===activeUser.current)reportDirectory(old=>({...old,[c.id]:report}))
        return {text,ok:['created','linked','existing'].includes(data.result),
          stop:['config','reconcile','unavailable'].includes(data.result)||data.activation==='limited'}
@@ -273,7 +276,8 @@ export default function App(){
    const inviteOnApproval=status==='approved'&&c.user_id===null&&c.is_test===false&&c.approval_status==='pending'
    const warning=inviteOnApproval?' Approval will email a password setup link to '+c.email+' with access to this account and its orders.':''
    if(inviteOnApproval&&!choice&&!window.confirm('Approve '+c.business_name+' after Square verification?'+warning))return
-   if(choice&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+(c.user_id?' with the submitted business name and contact,':' with the business as first name, no last name,')+' email, phone and delivery address? Verify this is the same business and location.'+warning))return
+   if(choice?.separate&&!window.confirm('Create a DISTINCT Square customer for '+c.business_name+' only if you verified a separate business ownership? Archived accounts and their sales history remain unchanged.'+warning))return
+   if(choice&&!choice.separate&&!window.confirm('Approve '+c.business_name+' and update Square customer '+choice.id+(c.user_id?' with the submitted business name and contact,':' with the business as first name, no last name,')+' email, phone and delivery address? Verify this is the same business and location.'+warning))return
    if(!sync&&status!=='approved'&&!window.confirm('Change '+c.business_name+' to '+status+'? This prevents ordering.'))return
    setBusy(true);setError('');setNotice('')
    const report=text=>reportDirectory(old=>({...old,[c.id]:text}))
@@ -286,7 +290,7 @@ export default function App(){
      report(check?'Checking Square…':'Connecting to Square…')
      const data=await squareAction(supabase,c,check,choice,inviteOnApproval)
      if(data.result==='review'&&data.candidates?.length){
-      report({version:c.updated_at,candidates:data.candidates})
+      report({version:c.updated_at,candidates:data.candidates,allowSeparate:data.allowSeparate===true})
       return
      }
      const result=describeApproval(data,inviteOnApproval)
