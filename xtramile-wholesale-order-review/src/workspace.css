@@ -299,3 +299,27 @@ html[data-theme] .desk .sales-followups .followup-day .mobile-fold-toggle :is(sm
 .desk .deal .fixed-tiers label{padding:12px;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:12px;font-weight:650}
 .desk .deal .fixed-tiers input{font-size:16px;min-height:44px;min-width:0;margin:8px 0}
 .desk .deal .fixed-tiers small{display:block;color:var(--muted);font-weight:400}
+
+/* Keep key overview actions together, above the dashboard metrics. */
+.desk .overview-actions {
+ display:flex;align-items:stretch;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%;
+}
+.desk .overview-actions button {
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;
+ border:1px solid var(--accent2);border-radius:var(--corner,9px);padding:10px 14px;
+ font:700 14px/1.3 var(--bodyfont);text-align:center;white-space:normal;cursor:pointer;
+}
+.desk .overview-actions button svg {flex:none}
+.desk .overview-actions .overview-calendar {background:var(--accent2);color:var(--paper)}
+.desk .overview-actions .overview-refresh {background:var(--paper);color:var(--ink2);border-color:var(--edge)}
+.desk .overview-actions button:focus-visible {outline:2px solid var(--accent2);outline-offset:2px}
+.desk .overview-actions .overview-refresh:disabled {opacity:.55;cursor:default}
+.desk .overview-actions .overview-calendar:hover {opacity:.91}
+.desk .overview-actions .overview-refresh:not(:disabled):hover {background:var(--soft);border-color:var(--accent2)}
+@media(max-width:800px) {
+ .desk .overview-actions {display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+}
+@media(max-width:480px) {
+ .desk .overview-actions button {padding-inline:10px}
+ .desk .overview-calendar .overview-route-arrow {display:none}
+}

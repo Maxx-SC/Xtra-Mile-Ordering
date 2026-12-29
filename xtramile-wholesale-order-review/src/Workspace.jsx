@@ -2,7 +2,7 @@ import MobileFold from './MobileFold.jsx'
 import QuickReview from './QuickReview.jsx'
 import Notifications from './Notifications.jsx'
 import {inbox} from './notifications.js'
-import {Bell,Calculator} from 'lucide-react'
+import {Bell,Calculator,CalendarDays} from 'lucide-react'
 import SalesWeek,{activeDetails,useActiveCatalog} from './SalesWeek.jsx'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
@@ -399,13 +399,16 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  return <section className="xm desk" data-attention-view={page===1&&index===0?true:undefined}>
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account Approval','Unit Economics'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' business accounts','Product listings and case prices'][page])}</p></div>
- {[0,1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
+ {page===0?<div className="overview-actions" role="group" aria-label="Overview actions">
+  <button className="overview-calendar" type="button" onClick={()=>sales(3)}><CalendarDays size={18} aria-hidden="true"/>Route Calendar<ArrowRight className="overview-route-arrow" size={16} aria-hidden="true"/></button>
+  {load&&<button className="overview-refresh" type="button" disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15} aria-hidden="true"/>Refresh BI</button>}
+ </div>:[1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3></article>}
  {page===0&&total&&<>
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <MobileFold title="Sales Charts" className="no-desktop-heading oversight"><div className="graphs"><Trends data={data}/><Mix data={data}/></div></MobileFold>
- <div className="row sub"><h3>Sales Priorities</h3><button className="link" onClick={()=>sales(3)}>Open Sales <ArrowRight size={16}/></button></div>
+ <div className="row sub"><h3>Sales Priorities</h3></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{i===1?'Expected Reorders':label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
  </>}
  {page===1&&<>
