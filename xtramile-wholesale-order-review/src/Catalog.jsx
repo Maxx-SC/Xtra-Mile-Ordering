@@ -245,7 +245,7 @@ export default function Catalog({accounts}){
     {tiersFor(form).map(([a,b],i)=><label key={a}>{a}–{b} cases · $ per case<input inputMode="decimal" value={prices[i]} onChange={e=>price(prices.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
     <div className="xmbar"><button className="plain" type="button" onClick={()=>run(()=>save(false,true))}>Save &amp; Sync to Square</button>{form.active===false&&<button type="button" onClick={()=>run(()=>save(true,true))}>Save, Sync &amp; Activate</button>}<button type="button" onClick={()=>run(()=>save(false))}>Save Product &amp; Prices</button><button onClick={()=>edit(null)}>Cancel</button></div>
    </div>}
-   {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or retry {pending.sku} at ${(pending.amount/100).toFixed(2)}</button>}
+   {pending&&<button onClick={()=>run(()=>sync(pending))}>Verify or Retry {pending.sku} At ${(pending.amount/100).toFixed(2)}</button>}
    <p role="status">{busy?(progress||'Working…'):message}</p>
    {list&&<>
     <div className="xmbar xm-filters">
@@ -253,25 +253,25 @@ export default function Catalog({accounts}){
       <option value="active">Active ({activeProducts.length})</option>
       <option value="inactive">Deactivated ({deactivatedProducts.length})</option>
      </select>
-     <input type="search" placeholder="Product, flavor or SKU" aria-label="Search catalog" value={q} onChange={e=>{preview([]);search(e.target.value)}}/>
+     <input type="search" placeholder="Type to search" aria-label="Search catalog" value={q} onChange={e=>{preview([]);search(e.target.value)}}/>
      <select aria-label="Catalog brand" value={filter} onChange={e=>{preview([]);select(e.target.value)}}>
-      <option value="">All brands</option>
+      <option value="">All Brands</option>
       {[...new Set(products.map(p=>p.brand).concat(filter?[filter]:[]))].map(b=><option key={b}>{b}</option>)}
      </select>
-     {filter&&!q&&visible.length>0&&<button disabled={!!form} onClick={()=>run(()=>availability(visible,!activeList))}>{activeList?'Deactivate':'Activate'} brand</button>}
+     {filter&&!q&&visible.length>0&&<button disabled={!!form} onClick={()=>run(()=>availability(visible,!activeList))}>{activeList?'Deactivate':'Activate'} Brand</button>}
      {(filter||q)&&<button onClick={()=>switchList(activeList)}>Clear Filters</button>}
     </div>
     {activeList&&!form&&<div className="xmbar">
-     <button disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'check'))}>Check {filter||q?'visible':'all'} POS ({visible.length})</button>
-     <button className="plain" disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'preview'))}>{filter||q?'Sync visible to Square':'Sync All to Square'} ({visible.length})</button>
+     <button disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'check'))}>Check {filter||q?'Visible':'All'} POS ({visible.length})</button>
+     <button className="plain" disabled={!visible.length} onClick={()=>run(()=>reconcile(visible,'preview'))}>{filter||q?'Sync Visible to Square':'Sync All to Square'} ({visible.length})</button>
     </div>}
     {review.length>0&&!busy&&<section className="xmpanel" aria-label="Review Square changes">
       <strong>Review Square changes ({review.length})</strong>
 
       <ul style={{maxHeight:260,overflow:'auto',paddingLeft:20,overflowWrap:'anywhere'}}>{review.map(({product:p,data:d})=>
        <li key={p.id}><strong>{labelFor(p)}</strong> · {d.sku||'No SKU'} · {money(d.amount)} → <b>{p.sku} · {money(base(p))}</b></li>)}</ul>
-      <div className="xmbar"><button className="plain" onClick={()=>run(()=>reconcile(review,'apply'))}>Apply {review.length} to Square</button>
-      <button onClick={()=>{preview([]);say('Canceled. Square unchanged.')}}>Cancel sync</button></div>
+      <div className="xmbar"><button className="plain" onClick={()=>run(()=>reconcile(review,'apply'))}>Apply {review.length} To Square</button>
+      <button onClick={()=>{preview([]);say('Canceled. Square unchanged.')}}>Cancel Sync</button></div>
     </section>}
     <div className="xm-stock-summary" aria-live="polite"><span>{visible.length} of {products.length} {activeList?'active':'deactivated'} products</span>
      {stock===false?<strong>Inventory unavailable · Retrying</strong>:counts.length>0&&<span><strong>{counts.reduce((n,p)=>n+Math.max(0,stock.get(p.id)),0)} cases available</strong> · {counts.length} tracked SKUs</span>}
@@ -292,12 +292,12 @@ export default function Catalog({accounts}){
        <option value="" disabled>Actions</option>
        <option value="edit">Edit</option>
        <option value="duplicate">Duplicate Product</option>
-       <option value="syncAll">Sync product &amp; tiers</option>
-       {p.active&&<option value="stock" disabled={!stock}>Adjust inventory</option>}
+       <option value="syncAll">Sync Product &amp; Tiers</option>
+       {p.active&&<option value="stock" disabled={!stock}>Adjust Inventory</option>}
        {linked(p)&&<option value="sku" disabled={!!pending}>Change SKU</option>}
        {p.active&&linked(p)&&<option value="check">Check POS</option>}
        {p.active&&linked(p)&&<option value="sync">Sync to Square</option>}
-       {p.active&&<option value="deal">Set pricing</option>}
+       {p.active&&<option value="deal">Set Pricing</option>}
        <option value="toggle" disabled={!p.active&&!ready(p)}>{p.active?'Deactivate':'Activate'}</option>
       </select>
      </div>
@@ -363,7 +363,7 @@ export function UnitEconomics({refresh,standalone=false}){
   {!standalone&&<h3>Unit Economics</h3>}
   <div className="ue-toolbar">
    <details className="ue-help">
-    <summary>How to use Unit Econ</summary>
+    <summary>How to Use Unit Econ</summary>
     <ol>
      <li>Open a product’s brand. Select a case range to see Xtra-Mile’s wholesale price and profit per case.</li>
      <li>Gross margin subtracts acquisition cost from sales. Contribution margin also subtracts variable costs such as delivery or processing fees. Both percentages use the selling price.</li>
@@ -371,14 +371,14 @@ export function UnitEconomics({refresh,standalone=false}){
      <li>Save inputs keeps your planning figures separate from the live catalog, partner pricing and Square. Clear a price override to follow the catalog again.</li>
     </ol>
    </details>
-   {standalone&&<button type="button" className="plain" onClick={reload}>Refresh data</button>}
+   {standalone&&<button type="button" className="plain" onClick={reload}>Refresh Data</button>}
   </div>
-  <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Search brand or flavor" value={query} onChange={e=>search(e.target.value)}/>
-  <select aria-label="Product status" value={active?'active':'inactive'} onChange={e=>status(e.target.value==='active')}><option value="active">Active catalog</option><option value="inactive">Deactivated products</option></select></div>
+  <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Type to search" value={query} onChange={e=>search(e.target.value)}/>
+  <select aria-label="Product status" value={active?'active':'inactive'} onChange={e=>status(e.target.value==='active')}><option value="active">Active Catalog</option><option value="inactive">Deactivated Products</option></select></div>
   {error&&<p role="alert">{error}</p>}
   {!rows&&!error&&<p>Loading economics…</p>}
   {rows&&!brands.size&&<p>No matching products.</p>}
-  {[...brands].map(([brand,items])=><details key={brand} className="ue-brand"><summary>{brand} · {items.length} {items.length===1?'product':'products'}</summary>
+  {[...brands].map(([brand,items])=><details key={brand} className="ue-brand"><summary>{brand} · {items.length} {items.length===1?'Product':'Products'}</summary>
    {items.map(p=><EconomicsItem key={p.id+'-'+p.units_per_case} p={p} duplicates={items.filter(x=>x.product_name===p.product_name&&x.flavor===p.flavor&&x.units_per_case===p.units_per_case).length>1}/>)}
   </details>)}
  </section>
@@ -446,14 +446,14 @@ function EconomicsItem({p,duplicates}){
    </div>)}
   </dl>
   <details className="ue-plan" open={base.cost==null}>
-   <summary>Adjust inputs · {dollars(variable)} extra cost per case</summary>
+   <summary>Adjust Inputs · {dollars(variable)} Extra Cost per Case</summary>
    <div className="ue-grid">
     {input('cost','Acquisition / case ($)','Enter cost')}
     {input('variable_cost','Variable costs / case ($)')}
     {input('volume_'+(tier+1),volume+' price override ($)',dollars(catalog[tier]))}
    </div>
    <details>
-    <summary>Preferred pricing &amp; selling price comparison</summary>
+    <summary>Preferred Pricing &amp; Selling Price Comparison</summary>
     <div className="ue-grid">{input('preferred','Preferred / case ($)')}{input('shelf','Selling price / can ($)')}</div>
     {data.normalized&&<small>Preferred estimate scaled from 12 to 24 units. Verify before quoting.</small>}
     {preferred>0&&cost!=null&&<p>Preferred gross margin {margin(preferred,cost)} · Contribution {variable!=null?margin(preferred,cost+variable):'—'}</p>}
@@ -461,7 +461,7 @@ function EconomicsItem({p,duplicates}){
    </details>
   </details>
   {(draft||cost==null)&&<div className="ue-save">
-   <button type="button" disabled={!valid||busy||!draft||msg==='Saved'} onClick={save}>{busy?'Saving…':'Save inputs'}</button>
+   <button type="button" disabled={!valid||busy||!draft||msg==='Saved'} onClick={save}>{busy?'Saving…':'Save Inputs'}</button>
    <span role="status">{cost==null?'Enter acquisition cost for Xtra-Mile margins.':!valid?'Check prices and use up to two decimal places.':msg}</span>
   </div>}
  </article>

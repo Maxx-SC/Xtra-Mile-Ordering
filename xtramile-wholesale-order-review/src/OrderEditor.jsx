@@ -59,7 +59,7 @@ export default function OrderEditor({order,money,onClose,onSaved}){
    </fieldset>:!error&&<p>Loading order…</p>}
    {error&&<p role="alert">{error}</p>}
    <div className="order-actions"><button className="outline" type="button" disabled={saving} onClick={close}>Cancel</button>
-    <button className="plain" disabled={saving||!dirty}>{saving?'Saving…':'Save changes'}</button></div>
+    <button className="plain" disabled={saving||!dirty}>{saving?'Saving…':'Save Changes'}</button></div>
   </form>
  </dialog>
 }

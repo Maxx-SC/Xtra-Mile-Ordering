@@ -140,8 +140,8 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
   .sort((a,b)=>Number(!!a.handled)-Number(!!b.handled)||String(b.handled?.handled_at||emailDay(b.row[2])).localeCompare(String(a.handled?.handled_at||emailDay(a.row[2]))))
  const Box='section'
  return <Box className="order-inbox">
- <div className="row"><h3>Email requests · {busy||error?'…':shown.length}</h3>
- <button className="outline" disabled={busy} onClick={sync}>Refresh inbox</button></div>
+ <div className="row"><h3>Email Requests · {busy||error?'…':shown.length}</h3>
+ <button className="outline" disabled={busy} onClick={sync}>Refresh Inbox</button></div>
  {section==='All'&&<label><input type="checkbox" checked={includeDone} onChange={e=>toggleDone(e.target.checked)}/> Show completed emails</label>}
  <p role="status">{error||(busy?'Checking email orders…':notice)}</p>
  {shown.map((source,i)=>{
@@ -157,15 +157,15 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
   return <p key={j}>{String(p?productDisplay(p,source.products):l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>
  })}
  <small>{o.date?'Requested '+o.date:'No requested date'}</small><p>{o.note}</p></div>
- <div className="order-actions">{source.handled?.outcome!=='Completed'&&<button type="button" className="order-primary" disabled={busy} onClick={()=>followup(source,'Completed')}><CircleCheck size={18} aria-hidden="true"/>Mark complete</button>}
- {source.handled?<button className="outline" disabled={busy} onClick={()=>followup(source,null)}>Reopen email</button>:<>{o.issues.map(m=><p key={m}>{m}</p>)}
+ <div className="order-actions">{source.handled?.outcome!=='Completed'&&<button type="button" className="order-primary" disabled={busy} onClick={()=>followup(source,'Completed')}><CircleCheck size={18} aria-hidden="true"/>Mark Complete</button>}
+ {source.handled?<button className="outline" disabled={busy} onClick={()=>followup(source,null)}>Reopen Email</button>:<>{o.issues.map(m=><p key={m}>{m}</p>)}
  {o.issues.length>0&&<small>No invoice queued.</small>}
  {quote&&<><strong>{money(quote.subtotal)}</strong>{o.items.map(l=><p key={l.product_id}>{l.label} × {l.quantity_cases}</p>)}</>}
- {!o.issues.length&&<button className="outline" disabled={busy} onClick={()=>act(source,o)}>{quote?'Create pending order':'Review pricing'}</button>}
+ {!o.issues.length&&<button className="outline" disabled={busy} onClick={()=>act(source,o)}>{quote?'Create Pending Order':'Review Pricing'}</button>}
  {quote&&<button className="outline" disabled={busy} onClick={()=>show(null)}>Cancel</button>}
  <div className="mail-actions"><small>Record follow-up only</small>
- <button className="outline" disabled={busy} onClick={()=>followup(source,'Sent')}>Mark sent</button>
- <button className="outline" disabled={busy} onClick={()=>followup(source,'Confirmed')}>Mark confirmed</button></div></>}</div>
+ <button className="outline" disabled={busy} onClick={()=>followup(source,'Sent')}>Mark Sent</button>
+ <button className="outline" disabled={busy} onClick={()=>followup(source,'Confirmed')}>Mark Confirmed</button></div></>}</div>
  </article>
  })}
  </Box>

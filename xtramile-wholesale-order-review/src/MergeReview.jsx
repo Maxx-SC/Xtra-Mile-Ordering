@@ -21,12 +21,12 @@ export default function MergeReview({account,busy,refresh}){
  }
  if(!available||!account.square_customer_id||account.approval_status!=='approved'||account.is_test!==false||account.square_customer_aliases?.length)return null
  return <details className="card">
-  <summary>Authorized Square merge review</summary>
+  <summary>Authorized Square Merge Review</summary>
   <p>Check the profiles before merging in Square. This portal tool does not merge or delete any Square customer.</p>
   <div className="xm-tools">
-   <button type="button" disabled={busy||working} onClick={()=>run('preflight')}>Check both profiles</button>
-   <button type="button" disabled={busy||working} onClick={()=>run('verify')}>Verify completed merge</button>
-   {ready&&<button type="button" disabled={busy||working} onClick={()=>run('confirm')}>Confirm portal link</button>}
+   <button type="button" disabled={busy||working} onClick={()=>run('preflight')}>Check Both Profiles</button>
+   <button type="button" disabled={busy||working} onClick={()=>run('verify')}>Verify Completed Merge</button>
+   {ready&&<button type="button" disabled={busy||working} onClick={()=>run('confirm')}>Confirm Portal Link</button>}
   </div>
   {message&&<p role="status">{message}</p>}
  </details>

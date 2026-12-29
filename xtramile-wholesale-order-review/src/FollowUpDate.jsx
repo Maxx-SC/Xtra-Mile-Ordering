@@ -52,7 +52,7 @@ function DateCalendar({id,label,today,selected,choose,close}){
     })}
    </div>
    <div className="month-actions">
-    {selected&&<button type="button" onClick={()=>choose('')}>Clear date</button>}
+    {selected&&<button type="button" onClick={()=>choose('')}>Clear Date</button>}
     <button type="button" onClick={close}>Cancel</button>
    </div>
   </div>

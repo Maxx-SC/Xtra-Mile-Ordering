@@ -71,7 +71,7 @@ export default function AccountSelection({selection,count,archived,uid,readiness
    <small>{reason?'Skipped · '+reason:result?.text||(stage==='done'?'Not processed':plan.action==='Approve'?c.user_id?'Verified login · Welcome email eligible':'Password setup invitation':plan.action==='Restore'?'Restore to '+c.archive.previous:'Archive · '+c.approval_status)}</small></li>
  })}</ul>
  <div className="xm-tools">
- {running?<button type="button" className="outline" disabled={!!error} onClick={()=>{stop.current=true;warn('Stopping after the current account.')}}>Stop after current account</button>:<>
+ {running?<button type="button" className="outline" disabled={!!error} onClick={()=>{stop.current=true;warn('Stopping after the current account.')}}>Stop After Current Account</button>:<>
  <button type="button" className="outline" onClick={()=>dialog.current.close()}>{stage==='done'?'Done':'Cancel'}</button>
  {stage==='review'&&<button type="button" className="primary" disabled={busy||stale||!plan.ready.length} onClick={confirm}>Confirm {plan.action.toLowerCase()} ({plan.ready.length})</button>}
  </>}

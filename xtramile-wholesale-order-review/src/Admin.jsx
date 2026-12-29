@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import ManualInvoice from './ManualInvoice.jsx'
 import {reconcile} from './manualInvoice.js'
 import DeliveryBoard from './DeliveryBoard.jsx'
@@ -102,21 +103,21 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const unchecked=loadCandidates.filter(o=>loadStage(o)==='Check Square')
   const dates=<div className="order-date-controls">
     <select aria-label="Filter by date" value={basis} onChange={e=>setBasis(e.target.value)}>
-      <option value="order">Order date</option><option value="delivery">Delivery date</option>
+      <option value="order">Order Date</option><option value="delivery">Delivery Date</option>
     </select>
     <select aria-label="Date range" value={period} onChange={e=>setPeriod(e.target.value)}>
-      {periods.map(name=><option key={name}>{name}</option>)}
+      {periods.map(name=><option key={name} value={name}>{uiLabel(name)}</option>)}
     </select>
     {period==='Custom range'&&<>
       <label>From<input type="date" value={from} max={to||undefined} onChange={e=>start(e.target.value)}/></label>
       <label>Through<input type="date" value={to} min={from||undefined} onChange={e=>end(e.target.value)}/></label>
     </>}
-    {period!=='All dates'&&<button type="button" className="outline" onClick={clearDates}>Clear dates</button>}
+    {period!=='All dates'&&<button type="button" className="outline" onClick={clearDates}>Clear Dates</button>}
   </div>
   const fields=<div className="xmbar order-filters">
-      {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Business, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>}
+      {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Type to search" value={query} onChange={e=>search(e.target.value)}/></label>}
       <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
-       <option value="">All cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
+       <option value="">All Cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
       </select></label>
       <button className="outline" onClick={clearAll}>Reset</button>
     </div>
@@ -150,7 +151,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <div className="order-actions">
        {filter!=='Archived'&&<ManualInvoice {...{o,refresh,lock,say,fail}} disabled={busy||working||!archive}/>}
        {filter!=='Archived'&&!o.manual&&!o.accepted_at&&!o.xm_order_stops&&o.order_status==='new'&&!o.confirmed_delivery_date&&!o.review&&!o.square_invoice_number&&!o.square_invoice_status&&
-        <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit order</button>}
+        <button className="outline" disabled={busy||working||!archive} onClick={()=>edit(o)}>Edit Order</button>}
        {(o.internal||o.is_test===true||o.square_environment==='sandbox'||archive?.has(o.id))&&
         <button className="outline" disabled={busy||working||!archive} onClick={()=>toggle(o)}>{archive?.has(o.id)?'Restore':'Archive'}</button>}
       </div></OrderRow>
@@ -172,25 +173,25 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {categories.message&&<p role="status">{categories.message}</p>}
     <section className="orders-board">
     {invoiceKeys&&(!invoiceFeed.at||invoiceFeed.unverified>0)&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Square · '+invoiceFeed.unverified+' unverified · Check Square before issuing':''}</p>}
-    <details className="desk-search"><summary>Search &amp; filters{(query||city||period!=='All dates'||filter!=='All Orders')?' · Active':''}</summary>
+    <details className="desk-search"><summary>Search &amp; Filters{(query||city||period!=='All dates'||filter!=='All Orders')?' · Active':''}</summary>
     {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
-    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All statuses':label} · {visible.filter(test).length}</button>)}
+    {!phone&&<div className="xmbar">{Object.entries(filters).map(([label,test])=><button key={label} aria-pressed={filter===label} onClick={()=>choose(label)}>{label==='All Orders'?'All Statuses':label} · {visible.filter(test).length}</button>)}
       <button disabled={!archive} aria-pressed={filter==='Archived'} onClick={()=>changeFilter('Archived')}>Archived · {archived.length}</button></div>}
     </details>
     {orders.some(o=>!Array.isArray(o.xm_invoice_records))&&<p role="alert">Manual invoice records unavailable. Check Square before processing orders.</p>}
     {failure&&<p role="alert">{failure}</p>}
-    {!tracking&&<h3>{filter==='Archived'?'Archived orders':names[section]} · {shown.length}</h3>}
+    {!tracking&&<h3>{filter==='Archived'?'Archived Orders':names[section]} · {shown.length}</h3>}
     {notice&&<p role="status">{notice}</p>}
     {tracking?<DeliveryBoard {...{rows:shown,today,categories,automatic,addresses,money}}>{renderOrder}</DeliveryBoard>:<div className="order-list">{shown.map(renderOrder)}</div>}
     {!shown.length&&!emailCounts?.[section]&&<p>{tracking&&!query&&!city&&period==='All dates'&&filter==='All Orders'?'No orders need delivery.':'No matching orders.'}</p>}
-    {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear all filters</button>}
+    {phone&&(query||city||period!=='All dates'||filter!=='All Orders')&&<button className="outline" onClick={clearAll}>Clear All Filters</button>}
     <div hidden={filter!=='All Orders'||(emailCounts?.[section]===0)}>
      <MobileFold title="Email Orders" className="no-desktop-heading" summary={emailCounts?.[section]!=null?emailCounts[section]+' in this queue':null}>
       <EmailOrders {...{customers,orders,money,refresh,section,query,city,bounds,basis,countMail,categories}}/>
      </MobileFold>
     </div>
-    {filter!=='Archived'&&<Report><summary className="po-report">Totals &amp; loading list · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+    {filter!=='Archived'&&<Report><summary className="po-report">Totals &amp; Loading List · {report.cases} cases · {money(report.cents/100)}</summary><div className="stats">{[['Order Value',money(report.cents/100)],['Priced Orders',report.count],['Cases',report.cases]].map(([label,n])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
     <p>Production orders · Before payments and refunds</p>
     {!!report.missing&&<p role="alert">{report.missing} orders lack matching line totals and are excluded from case, brand and product figures.</p>}
     <LoadList userId={archiveControl?.uid} orders={loading} delivered={delivered} unchecked={unchecked}/>

@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import React,{useEffect,useRef,useState} from 'react'
 import {CheckCircle2,Clock3} from 'lucide-react'
 import {supabase} from './main.jsx'
@@ -54,7 +55,7 @@ function BrandPicker({brands,selected,onChange}){
    e.currentTarget.querySelector('summary').focus()
   }
  }}>
- <summary aria-label="Choose sample brands">{selected.length?selected.join(', '):'Select one or more brands'}</summary>
+ <summary aria-label="Choose sample brands">{selected.length?selected.join(', '):'Select One or More Brands'}</summary>
  <div className="brandList">{brands.map(brand=><label key={brand}>
  <input type="checkbox" name="brand" value={brand} checked={selected.includes(brand)}
  onChange={e=>onChange(e.target.checked?[...selected,brand]:selected.filter(b=>b!==brand))}/>
@@ -124,16 +125,16 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  {sample?<><BrandPicker brands={brands} selected={selected} onChange={values=>{select(values);say('')}}/>
  <label>Sample units per brand<input required type="number" name="quantity" min="1" max="999" defaultValue="1"/></label>
  </>:<>
- <div className="supportFields"><label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t}>{t}</option>)}</select></label>
- <label>Related order (optional)<select name="order"><option value="">No specific order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></div></>}
+ <div className="supportFields"><label>Topic<select name="topic">{['Order issue','Delivery','Billing','Product question','Account help','Other'].map(t=><option key={t} value={t}>{uiLabel(t)}</option>)}</select></label>
+ <label>Related order (optional)<select name="order"><option value="">No Specific Order</option>{orders.map(o=><option key={o.id} value={o.id}>#{o.id.slice(0,8)} · {stamp(o.created_at)}</option>)}</select></label></div></>}
  <label>{sample?'Preferred delivery or notes (optional)':'How can we help?'}<textarea rows={4} name="details" maxLength={1500} required={!sample} placeholder={sample?'Tell us when you would like to receive samples.':'Include relevant details. Leave out payment information.'}/></label>
  {sample&&<p>Subject to availability · Not an order</p>}
- <button className="ticketAction" disabled={busy||(sample&&!brands.length)}>{busy?'Saving…':sample?'Submit sample request':'Submit support request'}</button>
+ <button className="ticketAction" disabled={busy||(sample&&!brands.length)}>{busy?'Saving…':sample?'Submit Sample Request':'Submit Support Request'}</button>
  </fieldset></form>}
  {(admin||sample)&&<article className="ticketPanel">
  <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Sample Requests'}</h3><button onClick={refresh}>Refresh</button></div>
  <p>Receipt is not sample approval or resolution.</p>
- {admin&&<><label>Search account name<input type="search" value={accountQuery} placeholder="Business or contact name" onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label><button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button></>}
+ {admin&&<><label>Search account name<input type="search" value={accountQuery} placeholder="Type to search" onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label><button onClick={()=>filter(!waiting)}>{waiting?'Show All Requests':'Awaiting confirmation ('+tickets.pending+')'}</button></>}
  {admin&&<div role="status">{message}</div>}{error&&<p role="alert">{error}</p>}
  {!error&&!visible.length&&<p>{!loaded?'Loading requests…':admin&&accountQuery.trim()?'No matching accounts.':waiting?'All requests acknowledged.':'No requests yet.'}</p>}
  {visible.map(r=><article className="ticketRow" key={r.id}>
@@ -142,7 +143,7 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  {r.item&&<p>{r.quantity?r.quantity+' × '+r.item:'Order #'+r.item}</p>}
  {r.details&&<p style={{whiteSpace:'pre-wrap'}}>{r.details}</p>}
  <small>Submitted · {stamp(r.created_at)}</small>
- {r.ack_at?<small>Admin confirmed receipt · {stamp(r.ack_at)}</small>:admin&&<button className="ticketAction" disabled={busy} onClick={()=>confirm(r.id)}>Confirm receipt</button>}
+ {r.ack_at?<small>Admin confirmed receipt · {stamp(r.ack_at)}</small>:admin&&<button className="ticketAction" disabled={busy} onClick={()=>confirm(r.id)}>Confirm Receipt</button>}
  </article>)}
  </article>}</div></section>
 }

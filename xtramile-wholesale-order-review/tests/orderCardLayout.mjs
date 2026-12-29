@@ -44,6 +44,6 @@ try{
  assert.match(admin,/label=\{o.square_invoice_number\?'Square #'/)
  assert.match(admin,/ManualInvoice/)
  assert.match(admin,/Approve Delivery Date/)
- assert.match(admin,/Edit order/)
+ assert.match(admin,/Edit Order/)
  console.log('Compact order cards: single identity/address, invoice link, line items, split orders, warnings and actions preserved.')
 }finally{await rm(temp,{recursive:true,force:true})}

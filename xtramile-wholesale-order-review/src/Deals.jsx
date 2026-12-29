@@ -82,8 +82,8 @@ export default function Deals({accounts,products,initial}){
  return <section className="deal">
  <h3>Account Pricing</h3><p>12-packs require a quote at 31+ cases. Other packs at 16+. Quantities combine by brand within each pricing schedule.</p>
  <fieldset ref={editor} disabled={loading} className="xmedit"><div className="xmfields">
- <AccountPicker accounts={approved} value={customer} placeholder="Select an account" empty="No approved accounts" disabled={loading} onChange={id=>{pick(id);cover(false);if(!failed)say('')}}/>
- <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One product</option><option value="brand">Entire brand</option></select></label>
+ <AccountPicker accounts={approved} value={customer} empty="No approved accounts" disabled={loading} onChange={id=>{pick(id);cover(false);if(!failed)say('')}}/>
+ <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One Product</option><option value="brand">Entire Brand</option></select></label>
  {scope==='product'?<label>Product<select value={sku||''} onChange={e=>select(e.target.value)}>{available.map(p=><option value={p.id} key={p.id}>{productDisplay(p,available)}</option>)}</select></label>:<label>Brand<select value={product?.brand||''} onChange={e=>select(available.find(p=>p.brand===e.target.value).id)}>{[...new Set(available.map(p=>p.brand))].map(b=><option key={b}>{b}</option>)}</select></label>}
  </div><div className="xmbar">{[['percentage_discount','Percent off'],['fixed_price','Fixed case price'],['fixed_tiers','Fixed Price by Tier']].map(([k,l])=><button key={k} aria-pressed={type===k} onClick={()=>{mode(k);enter('')}}>{l}</button>)}
  {type==='percentage_discount'&&[5,10,15,20].map(n=><button key={n} aria-pressed={Number(value)===n} onClick={()=>enter(String(n))}>{n}%</button>)}</div>
@@ -108,9 +108,9 @@ export default function Deals({accounts,products,initial}){
  {prices.flatMap(({p,values})=>values.map(v=><tr key={p.id+':'+v.start}><td>{productDisplay(p,available)}</td><td>{v.start===v.end?v.start:v.start+'–'+v.end}</td><td>{dollars(v.base)}</td><td><b>{v.exception?'Product rule wins':dollars(v.value)}</b></td><td>{v.exception||!v.base?'—':dollars(v.base-v.value)}</td></tr>))}</tbody></table></div></>}
  {raises&&<p role="alert">This price increases at least one tier.</p>}
  {warning&&<p role="status">{warning}</p>}
- <div className="xmbar"><button className="plain" disabled={!!warning||failed||!prices.length} onClick={()=>commit()}>{demo?'Simulate pricing':extend?'Extend to All Tiers' :byTier?'Save Tier Prices':'Apply pricing'}</button><span>Product pricing takes priority over brand discounts.</span></div>
+ <div className="xmbar"><button className="plain" disabled={!!warning||failed||!prices.length} onClick={()=>commit()}>{demo?'Simulate Pricing':extend?'Extend to All Tiers' :byTier?'Save Tier Prices':'Apply Pricing'}</button><span>Product pricing takes priority over brand discounts.</span></div>
  {msg&&<p role="status">{msg}</p>}
- {account&&<><h4>Active And Scheduled Rules · {rules.length}</h4>{rules.map(r=>{
+ {account&&<><h4>Active and Scheduled Rules · {rules.length}</h4>{rules.map(r=>{
  const target=available.find(p=>r.product_id?p.id===r.product_id:p.brand===r.brand)
  return <div className="record" key={r.id}><b>{r.rule_name}</b><span>{r.expires_at?'Ends '+r.expires_at.slice(0,10):'Until paused'}</span>
  {target&&(r.min_cases!==1||r.max_cases!=null)&&<button type="button" disabled={failed} className="outline" onClick={()=>previewAll(r,target)}>Preview All Tiers</button>}

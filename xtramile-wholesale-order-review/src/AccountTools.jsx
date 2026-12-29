@@ -20,8 +20,8 @@ export function RequestReset({account,email='',back}){
  }
  return <form className="xmreset" onSubmit={send}>
  {!account&&<><h2>Reset Your Password</h2><label>Account email<input type="email" autoComplete="email" required value={address} onChange={e=>set(e.target.value)}/></label></>}
- <button className={account?'outline':'primary'} disabled={busy||!!account&&!address}>{busy?'Requesting…':account?'Send Password Reset':'Email Me A Reset Link'}</button>
- {msg&&<p role="status">{msg}</p>}{back&&<button type="button" className="text-link" onClick={back}>Back to sign in</button>}
+ <button className={account?'outline':'primary'} disabled={busy||!!account&&!address}>{busy?'Requesting…':account?'Send Password Reset':'Email Me a Reset Link'}</button>
+ {msg&&<p role="status">{msg}</p>}{back&&<button type="button" className="text-link" onClick={back}>Back to Sign In</button>}
  </form>
 }
 export function ChangePassword({close,activation=false}){
@@ -47,11 +47,11 @@ export function ChangePassword({close,activation=false}){
  <div className="logo">XTRA<span>—</span>MILE <small>BEVERAGE COMPANY</small></div>
  <h1>Set Up Your Partner Ordering Account</h1>
  <p>Welcome to Xtra-Mile! Set a password, then sign in with the email that received your invitation to view pricing and place orders.</p>
- </header>:<h2>Choose A New Password</h2>}
+ </header>:<h2>Choose a New Password</h2>}
  <label>New password · 10 characters minimum<input type="password" autoComplete="new-password" required minLength={10} value={one} onChange={e=>a(e.target.value)}/></label>
  <label>Confirm new password<input type="password" autoComplete="new-password" required minLength={10} value={two} onChange={e=>b(e.target.value)}/></label>
  {msg&&<p role="alert">{msg}</p>}<button className="primary" disabled={busy}>{activation?'Set Password & Activate':'Save Password'}</button>
- <button className="text-link" type="button" disabled={busy} onClick={()=>close('')}>Cancel and sign out</button></form></main>
+ <button className="text-link" type="button" disabled={busy} onClick={()=>close('')}>Cancel and Sign Out</button></form></main>
 }
 export function AssistedOrder({compact,customers,products,refresh,money}){
  const [id,pick]=useState(''),[qty,change]=useState({}),[search,find]=useState(''),[date,schedule]=useState(''),[note,write]=useState(''),[review,show]=useState(null),[msg,say]=useState(''),[busy,lock]=useState(false)
@@ -129,8 +129,8 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  {!review&&<fieldset disabled={busy||saving||!access}>
- <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved account" empty="No eligible approved accounts" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
- {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand or flavor"/></label>}
+ <AccountPicker accounts={eligible} required value={id} empty="No eligible approved accounts" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
+ {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Type to search"/></label>}
  <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:[label(p),p.product_name,p.sku].filter(Boolean).join(' ').toLowerCase().includes(search.trim().toLowerCase())).map(p=><div className="xm-quantity-row" key={p.id}><span>{label(p)}</span><CaseStepper label={label(p)} value={qty[p.id]||0} disabled={busy||saving} onChange={n=>change(old=>({...old,[p.id]:n}))}/></div>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
  <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
@@ -151,6 +151,6 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
   <div className="xm-review-total"><strong>{review.quote.requires_quote?'Quote required':dirty?'Reviewed subtotal':'Order subtotal'}</strong><strong>{review.quote.requires_quote?'Pending':money(review.quote.subtotal)}</strong></div>
   <small>{review.quote.requires_quote?'Email quote request · No invoice':date?'Email confirmation · Unsent Square draft':'Email confirmation · Invoice after scheduling'}</small>
  </section>}
- {customer&&<div className="xmbar"><button type="submit" className="primary" disabled={busy||saving||!selected.length}>{busy?'Please wait…':review?(dirty?'Review Updated Prices':review.quote.requires_quote?'Create Quote Request':'Confirm & Create Order'):'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} cases</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);resetPrices();say('')}}>Edit Order</button>}</div>}
+ {customer&&<div className="xmbar"><button type="submit" className="primary" disabled={busy||saving||!selected.length}>{busy?'Please Wait…':review?(dirty?'Review Updated Prices':review.quote.requires_quote?'Create Quote Request':'Confirm & Create Order'):'Review Pricing'} · {selected.reduce((n,p)=>n+qty[p.id],0)} {selected.reduce((n,p)=>n+qty[p.id],0)===1?'case':'cases'}</button>{review&&<button type="button" className="outline" disabled={busy} onClick={()=>{show(null);resetPrices();say('')}}>Edit Order</button>}</div>}
  {msg&&<p role="status">{msg}</p>}</form>
 }

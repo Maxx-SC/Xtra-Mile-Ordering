@@ -1,3 +1,4 @@
+import {uiLabel} from './uiLabels.js'
 import {readRoute} from './routePlaces.js'
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
@@ -108,7 +109,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&(c.square_customer_id===r.accountKey||c.square_customer_aliases?.includes(r.accountKey)))
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
- if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'}</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
+ if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'}</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore to List'}</button></div>
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
  const invalid=!choice||text.length>1200
  const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:(text||choice),due:stage==='planned'?due:null,version:r.saved?.changed||null})
@@ -139,13 +140,13 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {!attention&&categoryField}
  <label>Outcome Or Next Step{sharedControls
   ?<select style={{width:'100%'}} value={standardNextSteps.includes(choice)?choice:''} onChange={e=>choose(e.target.value)}>
-    <option value="" disabled>{choice&&choice!=='Other'&&!standardNextSteps.includes(choice)?'Saved: '+choice:choice==='Other'?(prior?'Saved: custom note':'Custom note'):'Select a next step'}</option>
-    {standardNextSteps.map(v=><option key={v}>{v}</option>)}
+    <option value="" disabled>{choice&&choice!=='Other'&&!standardNextSteps.includes(choice)?'Saved: '+choice:choice==='Other'?(prior?'Saved: Custom Note':'Custom Note'):'Select a Next Step'}</option>
+    {standardNextSteps.map(v=><option key={v} value={v}>{uiLabel(v)}</option>)}
    </select>
-  :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an outcome or next step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v}>{v}</option>)}</optgroup>)}<option>Other</option></select>}</label>
+  :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an Outcome or Next Step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v} value={v}>{uiLabel(v)}</option>)}</optgroup>)}<option>Other</option></select>}</label>
  {sharedControls?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
- {attention?<div className="attention-notes"><MobileFold title="Notes and category (optional)" heading="h4" className="no-desktop-heading" summary={note.trim()?'Notes entered':null}>
+ {attention?<div className="attention-notes"><MobileFold title="Notes and Category (Optional)" heading="h4" className="no-desktop-heading" summary={note.trim()?'Notes entered':null}>
   {notes}
   {recommendation&&!note.trim()&&<button type="button" className="outline" onClick={useRecommendation}>Use Recommendation</button>}
   {categoryField}
@@ -158,8 +159,8 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  {!calendar&&<section className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{borderTop:'1px solid var(--edge)',marginTop:8,paddingTop:16}}>
  <MobileFold title="Account Actions">
  <div className="tools" style={{flexWrap:'wrap',gap:8}}>
- <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove From List</button>
- <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate In Sales</button>
+ <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'removed')}>Remove from List</button>
+ <button className="outline" disabled={disabled} onClick={()=>model.visibility(r,'inactive')}>Deactivate in Sales</button>
  {portal&&<button className="outline" disabled={disabled} onClick={()=>model.archiveControl.toggleArchive(portal)}>Deactivate &amp; Archive Portal Account</button>}
  </div>
  </MobileFold>

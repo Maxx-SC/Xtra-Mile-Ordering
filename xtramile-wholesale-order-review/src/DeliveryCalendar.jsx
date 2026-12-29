@@ -45,16 +45,16 @@ export default function DeliveryCalendar({value,onChange,local=false}){
     if(next==='later'){extend(n=>n+12);return}
     if(!next||deliveryDay(next,today))onChange(next)
    }}>
-   <option value="">No date requested</option>
+   <option value="">No Date Requested</option>
    {value&&!choices.includes(value)&&<option value={value} disabled={!deliveryDay(value,today)}>{dayName.format(parse(value))}{value<today?' · Closed':''}</option>}
    {choices.map(d=><option key={d} value={d}>{dayName.format(parse(d))}</option>)}
-   <option value="later">Show 12 more weeks…</option>
+   <option value="later">Show 12 More Weeks…</option>
   </select>
   <details ref={panel} onKeyDown={e=>{
    if(e.key==='Escape'){panel.current.open=false;panel.current.querySelector('summary').focus()}
   }} onToggle={e=>{if(e.currentTarget.open)setMonth((value&&value>=today?value:today).slice(0,7))}}>
    <summary aria-label={'Requested delivery date, '+(value?dayName.format(parse(value)):'Choose a date')}>
-    <CalendarDays size={18}/>{value?dayName.format(parse(value)):'Choose a date'}
+    <CalendarDays size={18}/>{value?dayName.format(parse(value)):'Choose a Date'}
    </summary>
    <div className="deliveryMonth">
     <button type="button" aria-label="Previous month" disabled={month<=today.slice(0,7)} onClick={()=>setMonth(iso(day(0)).slice(0,7))}><ChevronLeft size={18}/></button>
@@ -70,7 +70,7 @@ export default function DeliveryCalendar({value,onChange,local=false}){
       onClick={()=>choose(key)}>{i+1}</button>
     })}
    </div>
-   {value&&<button type="button" onClick={()=>choose('')}>Clear date</button>}
+   {value&&<button type="button" onClick={()=>choose('')}>Clear Date</button>}
   </details>
   <small>Wednesday or Thursday · Pending confirmation</small>
  </div>

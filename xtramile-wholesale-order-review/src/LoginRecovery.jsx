@@ -32,7 +32,7 @@ export default function LoginRecovery({account,busy,setBusy,refresh}){
  }
  const open=!state||state.result==='idle'||state.result==='complete'||state.result==='cancelled'||state.result==='unconfirmed'
  return <details className="xm-login-recovery">
-  <summary><ChevronDown size={17} aria-hidden="true"/> Recover sign-in email</summary>
+  <summary><ChevronDown size={17} aria-hidden="true"/> Recover Sign-In Email</summary>
   <div className="xm-recovery-content">
    <div className="xm-recovery-current"><span><small>Current sign-in</small><strong>{account.email}</strong></span><span className="xm-recovery-badge" data-verified={!!state?.verified}>{state?state.verified?'Verified':'Unverified':'Unknown'}</span></div>
    {state?.next_email&&!['complete','cancelled'].includes(state.result)&&<div className="xm-recovery-current"><span><small>Requested sign-in</small><strong>{state.next_email}</strong></span></div>}
@@ -44,10 +44,10 @@ export default function LoginRecovery({account,busy,setBusy,refresh}){
     {open&&<label className="xm-recovery-email">New sign-in email<input type="email" autoComplete="off" maxLength={254} disabled={busy} value={email} onChange={e=>{enter(e.target.value);confirm(false)}} placeholder="Email address"/></label>}
     <small className="xm-recovery-note">{open?'Use an unused email. Verify identity using an established contact method.':'Finalizing grants the new login access and removes the old login.'}</small>
     <label className="xm-recovery-identity"><input type="checkbox" disabled={busy} checked={verified} onChange={e=>confirm(e.target.checked)}/><span>I verified the authorized representative of this business and the new email.</span></label>
-    <button type="button" className="primary xm-recovery-submit" disabled={busy||!verified||(open&&!email.trim())} onClick={()=>submit(open?'invite':'complete')}>{local?'Working…':open?'Send verification invite':'Finalize verified login'}</button>
+    <button type="button" className="primary xm-recovery-submit" disabled={busy||!verified||(open&&!email.trim())} onClick={()=>submit(open?'invite':'complete')}>{local?'Working…':open?'Send Verification Invite':'Finalize Verified Login'}</button>
    </>}
-   {state?.request_id&&!['complete','cancelled'].includes(state.result)&&<button type="button" className="outline xm-recovery-cancel" disabled={busy||local} onClick={()=>submit('cancel')}>Cancel recovery</button>}
-   <details className="xm-recovery-help"><summary>Recovery details</summary><p>Verify identity using an established contact method. The new email must be unused and verified by the customer before you finalize. The current login stays active until then. Contact email and Square customer ID stay unchanged; if no separate contact email exists, the original contact address is preserved.</p></details>
+   {state?.request_id&&!['complete','cancelled'].includes(state.result)&&<button type="button" className="outline xm-recovery-cancel" disabled={busy||local} onClick={()=>submit('cancel')}>Cancel Recovery</button>}
+   <details className="xm-recovery-help"><summary>Recovery Details</summary><p>Verify identity using an established contact method. The new email must be unused and verified by the customer before you finalize. The current login stays active until then. Contact email and Square customer ID stay unchanged; if no separate contact email exists, the original contact address is preserved.</p></details>
    {msg&&<p className="xm-recovery-message" role="status">{msg}</p>}
   </div>
  </details>

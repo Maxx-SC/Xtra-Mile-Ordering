@@ -20,7 +20,7 @@ export function accountOptions(accounts){
 
 // The text field is a combobox, not a second search filter. A typed query
 // never commits a customer: only an explicit option, or Clear, changes value.
-export default function AccountPicker({accounts,value,onChange,label='Business account',placeholder='Choose an account',empty='No eligible accounts',disabled=false,required=false}){
+export default function AccountPicker({accounts,value,onChange,label='Business account',empty='No eligible accounts',disabled=false,required=false}){
  const id=useId(),input=useRef(null)
  const [query,search]=useState(''),[expanded,expand]=useState(false),[active,highlight]=useState(null)
  const options=useMemo(()=>accountOptions(accounts),[accounts])
@@ -75,7 +75,7 @@ export default function AccountPicker({accounts,value,onChange,label='Business a
   <label htmlFor={id+'-input'}>{label}</label>
   <div className={'xm-account-combo'+(open?' is-open':'')}>
    <div className={'xm-account-combo-field'+(current||query?' has-clear':'')}>
-    <input ref={input} id={id+'-input'} role="combobox" type="text" value={fieldValue} disabled={unavailable} required={required} placeholder={options.length?(open?'Search business, contact, email or city':placeholder+' · type to search'):empty} autoComplete="off" autoCapitalize="none" spellCheck={false}
+    <input ref={input} id={id+'-input'} role="combobox" type="text" value={fieldValue} disabled={unavailable} required={required} placeholder="Type to search" autoComplete="off" autoCapitalize="none" spellCheck={false}
      aria-autocomplete="list" aria-expanded={open} aria-controls={id+'-list'} aria-describedby={id+'-status'} aria-activedescendant={open&&highlighted>=0?optionId(highlighted):undefined}
      onFocus={()=>{if(!open)show()}} onClick={()=>{if(!open)show()}} onBlur={close} onChange={e=>{expand(true);search(e.target.value);highlight(null)}} onKeyDown={key}/>
     {(current||query)&&<button className="xm-account-clear" type="button" disabled={unavailable} onMouseDown={e=>e.preventDefault()} onClick={clear} aria-label={open&&query?'Clear account search':'Clear selected account'}>×</button>}

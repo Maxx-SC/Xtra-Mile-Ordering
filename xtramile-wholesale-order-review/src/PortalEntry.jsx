@@ -29,7 +29,7 @@ export default function PortalEntry({authMode,email,setEmail,password,setPasswor
       <div className="xm-form">
         <div className="xm-kicker">Wholesale partner portal</div>
         {authMode==='reset'?reset:<>
-          <h2>{login?'Welcome back':'Apply for access'}</h2>
+          <h2>{login?'Welcome Back':'Apply for Access'}</h2>
           {!login&&<p>Email verification and account approval required.</p>}
           <form key={authMode} method="post" autoComplete="on" onSubmit={submitAuth}>
             <label>Email address<input id="account-email" name="email" type="email" required placeholder="you@company.com"
@@ -57,10 +57,10 @@ export default function PortalEntry({authMode,email,setEmail,password,setPasswor
             }
             {error&&<div role="alert">{error}</div>}
             {notice&&<div role="status">{notice}</div>}
-            <button className="primary" disabled={busy}>{busy?'Please wait…':login?'Sign in':'Request wholesale access'}<ArrowRight size={18}/></button>
+            <button className="primary" disabled={busy}>{busy?'Please Wait…':login?'Sign In':'Request Wholesale Access'}<ArrowRight size={18}/></button>
           </form>
           <div className="xm-switch">{login?'New to Xtra-Mile?':'Already registered?'}{' '}
-            <button onClick={()=>change(login?'register':'login')}>{login?'Apply for wholesale access':'Sign in'}</button>
+            <button onClick={()=>change(login?'register':'login')}>{login?'Apply for Wholesale Access':'Sign In'}</button>
           </div>
         </>}
       </div>

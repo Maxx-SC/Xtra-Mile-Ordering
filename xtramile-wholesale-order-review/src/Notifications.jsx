@@ -44,7 +44,7 @@ function Device(){
  return <article className="card xm-device"><Bell size={21}/><div><strong>Account approval alerts</strong>
  <p>{state==='blocked'?'Allow notifications for this site in your device settings.':state==='unsupported'?'Use a browser with Web Push. On iPhone, add this portal to your Home Screen and open it there.':state==='checking'?'Checking this device…':state==='on'?'Enabled on this device. Alerts hide customer details.':'Enable on each device to get an alert when a verified account needs review.'}</p>
  {message&&<small role="alert">{message}</small>}</div>
- {['on','off'].includes(state)&&<button className={state==='on'?'outline':'primary'} disabled={busy} onClick={toggle}>{busy?'Updating…':state==='on'?'Disable on this device':'Enable on this device'}</button>}</article>
+ {['on','off'].includes(state)&&<button className={state==='on'?'outline':'primary'} disabled={busy} onClick={toggle}>{busy?'Updating…':state==='on'?'Disable on This Device':'Enable on This Device'}</button>}</article>
 }
 export default function Notifications({items,open,refresh,warning}){
  const [tab,select]=useState('All'),[busy,set]=useState(false),[error,say]=useState('')
@@ -52,7 +52,7 @@ export default function Notifications({items,open,refresh,warning}){
  return <div className="xm-inbox xm-retail">
  <Device/>
  <article className="card">
- <div className="row"><h3>Needs attention · {items.filter(i=>i.urgent).length}</h3>
+ <div className="row"><h3>Needs Attention · {items.filter(i=>i.urgent).length}</h3>
  <button className="plain" disabled={busy} onClick={async()=>{set(true);say('');try{await refresh()}catch{say('Refresh failed. Try again.')}finally{set(false)}}}><RefreshCw size={15}/>{busy?'Refreshing…':'Refresh'}</button></div>
  <div className="xm-filter">{['All','Accounts','Orders','Support & Samples'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>select(k)}>{k} · {k==='All'?items.length:items.filter(i=>i.group===k).length}</button>)}</div>
  {(warning||error)&&<p role="status">{error||warning}</p>}

@@ -92,7 +92,7 @@ export default function SquareDirectory({accounts,children,refresh}){
   <div hidden={square}><div className="account-page">{children}</div></div>
   {square&&<article className="card sq-directory">
    <div className="row"><h3>Square Customer Directory</h3><button className="plain" disabled={busy} onClick={load}>Refresh Square</button></div>
-   <input type="search" aria-label="Search Square customers" placeholder="Search name, phone, email or address" value={query} onChange={e=>search(e.target.value)}/>
+   <input type="search" aria-label="Search Square customers" placeholder="Type to search" value={query} onChange={e=>search(e.target.value)}/>
    <p role="status">{busy?'Loading Square customers…':message||matches.length+' of '+rows.length+' customers'}</p>
    <div className="queueitems" key={query} aria-label="Square customers" role="region" tabIndex={0}>
     {matches.map(r=><button key={r.id} className="accountrow" onClick={()=>edit(r)}>

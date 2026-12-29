@@ -48,7 +48,7 @@ export default function Activation({customers,busy,setBusy,refresh}){
  return <section style={{paddingBottom:18,marginBottom:18,borderBottom:'1px solid var(--edge)'}}>
  <h3>Portal Activation</h3>
  <div style={{display:'flex',flexWrap:'wrap',gap:12,alignItems:'end',marginTop:12}}>
- <div style={{flex:'1 1 290px',minWidth:0}}><AccountPicker accounts={eligible} label="Customer" value={account?.id||''} placeholder="Choose a customer" empty="No customers awaiting activation" disabled={busy} onChange={id=>{choose(id);say('')}}/></div>
+ <div style={{flex:'1 1 290px',minWidth:0}}><AccountPicker accounts={eligible} label="Customer" value={account?.id||''} empty="No customers awaiting activation" disabled={busy} onChange={id=>{choose(id);say('')}}/></div>
  <button type="button" className="primary" style={{minHeight:44}} disabled={!account||busy} onClick={send}>Send Activation Invitation</button>
  </div>
  {message&&<p role="status" style={{marginTop:12}}>{message}</p>}
