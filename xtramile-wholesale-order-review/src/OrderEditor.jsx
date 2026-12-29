@@ -1,5 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
+import CaseStepper from './CaseStepper.jsx'
+import {productDisplay} from './orderText.js'
 
 export async function desk(operation,target,expected,changes){
  const {data,error}=await supabase.rpc('xm_order_desk',{operation,target,expected,changes})
@@ -41,13 +43,17 @@ export default function OrderEditor({order,money,onClose,onSaved}){
    {row?<fieldset disabled={saving}>
     <label>Requested delivery<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
     <label>Order notes<textarea maxLength={500} rows={3} value={notes} onChange={e=>write(e.target.value)}/></label>
-    {row.lines.map(l=><label className="edit-line" key={l.id}><span>{l.sku||l.id}<small>{l.price==null?'Quote':money(l.price)+' per case'}</small></span>
-     <input type="number" aria-label={'Cases for '+(l.sku||l.id)} required min="1" max="999" step="1"
-      disabled={row.quote||l.price==null} value={qty[l.id]??l.qty} onChange={e=>{
-       const next={...qty,[l.id]:e.target.value}
-       if(Number(e.target.value)===l.qty)delete next[l.id]
-       change(next)
-      }}/></label>)}
+    {row.lines.map(l=>{
+     const products=(order.order_items||[]).map(x=>x.products).filter(Boolean)
+     const product=order.order_items?.find(x=>x.product_id===l.id)?.products||products.find(p=>p.sku&&p.sku===l.sku)
+     const label=product?productDisplay(product,products):l.sku||'Unidentified product '+String(l.id).slice(0,8)
+     return <div className="edit-line" key={l.id}><span>{label}<small>{l.price==null?'Quote':money(l.price)+' per case'}</small></span>
+      <CaseStepper label={label} min={1} disabled={saving||row.quote||l.price==null} value={qty[l.id]??l.qty} onChange={n=>change(old=>{
+       const next={...old,[l.id]:String(n)}
+       if(n===l.qty)delete next[l.id]
+       return next
+      })}/></div>
+    })}
     <strong>{amount==null?'Quote required':'Subtotal · '+money(amount)}</strong>
     <small>Saving does not approve delivery or issue an invoice. Changes requiring new pricing are blocked.</small>
    </fieldset>:!error&&<p>Loading order…</p>}

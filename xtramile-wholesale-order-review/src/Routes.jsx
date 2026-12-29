@@ -1,5 +1,6 @@
 import MobileFold from './MobileFold.jsx'
 import DraftLink from './DraftLink.jsx'
+import {productDisplay} from './orderText.js'
 import './deliveryCalendar.css'
 import LoadList from './LoadList.jsx'
 import {InvoiceWatcher,verifiedStatus,loadInvoiceStage} from './invoiceReview.jsx'
@@ -188,7 +189,7 @@ export default function Routes({userId}){
     <label><input type="checkbox" checked={selected.includes(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
     <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
     <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}{skip.includes(o.id)?' · Not selected':''}</p>
-    {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
+    {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {productDisplay(l.products||{},items.get(o.id)?.map(x=>x.products).filter(Boolean)||[])}</div>)}
     <DraftLink id={o.invoice} number={o.number}/>
     <div className="route-buttons"><button type="button" disabled={filtering||pending.indexOf(o)===0} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={filtering||pending.indexOf(o)===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
    </li>)}</ol></>:<p>{filtering?'No matching ready stops.':needsReview.length?'No stops ready.':'No stops left to deliver for this date.'}</p>}
