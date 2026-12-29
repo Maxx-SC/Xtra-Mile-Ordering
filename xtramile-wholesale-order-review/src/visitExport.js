@@ -5,7 +5,7 @@ export function visits(days,items,addresses,accounts,fixes={}){
   const stops=new Map()
   for(const r of items){
    if(r.hidden||r.saved?.stage!=='planned'||r.saved.due!==date)continue
-   const links=accounts.filter(c=>r.accountKey&&c.square_customer_id===r.accountKey&&c.is_test===false)
+   const links=accounts.filter(c=>r.accountKey&&(c.square_customer_id===r.accountKey||c.square_customer_aliases?.includes(r.accountKey))&&c.is_test===false)
    const c=links.length===1?links[0]:null
    const portal=c&&[c.delivery_address,c.city,c.state,c.zip_code]
    const source=portal&&portal.every(Boolean)?portal:addresses.get(r.accountKey)||portal||['',r.city,'','']

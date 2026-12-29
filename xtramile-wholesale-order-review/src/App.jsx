@@ -153,9 +153,9 @@ export default function App(){
      }
    }
    const orderDetails=summary+',xm_order_stops(stops),order_items(quantity_cases,line_total,product_id,products(brand,sku,product_name,flavor,units_per_case))'
-   const [accounts,detail,archive,verification]=await Promise.all([
+   const [accounts,detail,archive,verification,aliases]=await Promise.all([
      supabase.from('customers').select('id,user_id,business_name,contact_name,email,contact_email,phone,delivery_address,city,state,zip_code,approval_status,payment_terms,created_at,updated_at,is_test,square_customer_sync_status,square_customer_id').order('created_at',{ascending:false}),
-     read(orderDetails+',square_invoice_id,xm_invoice_records(id,reference,recorded_at,undone_at)').then(result=>result.error?read(orderDetails+',square_invoice_id').then(r=>r.error?read(orderDetails):r):result),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness')
+     read(orderDetails+',square_invoice_id,xm_invoice_records(id,reference,recorded_at,undone_at)').then(result=>result.error?read(orderDetails+',square_invoice_id').then(r=>r.error?read(orderDetails):r):result),supabase.rpc('xm_portal_archive',{}),supabase.rpc('xm_retailer_readiness'),supabase.from('xm_square_customer_merge_aliases').select('alias_id,canonical_id,customer_id')
    ])
    readyStatus(verification?.data||{})
    if(verification?.error)setError('Unable to verify account emails. Refresh Accounts.')
@@ -165,7 +165,8 @@ export default function App(){
    if(accounts.error||result.error)setError(accounts.error?.message||result.error.message)
    else if(detail.error)setError('Limited reporting. Some order details are unavailable. '+detail.error.message)
    if(archive.error){setError('Account archive unavailable. Refresh Accounts before making changes.');setCustomers([])}
-   else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id]})))
+   else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id],square_customer_aliases:aliases.error?[]:(aliases.data||[]).filter(a=>a.customer_id===c.id&&a.canonical_id===c.square_customer_id).map(a=>a.alias_id)})))
+   if(aliases.error)setError('Historical Square customer aliases unavailable. Review linked accounts before reconciling histories.')
    inboxLoaded(!accounts.error&&!archive.error&&!verification.error&&!result.error&&!detail.error&&accounts.data.length<1000)
    const channels=await supabase.rpc('xm_order_channels')
    setOrders((result.data||[]).map(o=>({...o,channel:channels.error?'Order':channels.data?.[o.id]||'Portal'})))

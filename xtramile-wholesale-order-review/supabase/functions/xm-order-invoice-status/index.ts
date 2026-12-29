@@ -36,6 +36,8 @@ export async function serve(req:Request,env:(k:string)=>string,client=createClie
   const customers=rows.length?await user.from('customers').select('id,square_customer_id,business_name').in('id',[...new Set(rows.map(o=>o.customer_id))]).eq('is_test',false):{data:[],error:null}
   if(customers.error)return reply({error:'Customer mapping unavailable'},503)
   const customerById=new Map<string,{square_customer_id:string|null,business_name:string|null}>(customers.data.map(c=>[c.id,c]))
+  const aliases=rows.length?await user.from('xm_square_customer_merge_aliases').select('alias_id,canonical_id,customer_id').in('customer_id',[...new Set(rows.map(o=>o.customer_id))]):{data:[],error:null}
+  if(aliases.error)return reply({error:'Customer alias verification unavailable'},503)
   const byOrder:Record<string,{invoiceId:string,status:string,method:string,mapping:string}>=Object.create(null)
   const mappingIssues:Record<string,string>=Object.create(null)
   let unavailable=0
@@ -51,7 +53,9 @@ export async function serve(req:Request,env:(k:string)=>string,client=createClie
      if(!response.ok)throw Error()
      const {invoice}=await response.json()
      if(!invoice||invoice.id!==o.square_invoice_id||invoice.order_id!==o.square_order_id||invoice.location_id!==location||!liveStatuses.has(invoice.status))throw Error()
-     if(invoice.primary_recipient?.customer_id!==customer.square_customer_id){mappingIssues[o.id]='recipient-mismatch';return}
+     const recipient=invoice.primary_recipient?.customer_id
+     const verifiedAlias=aliases.data.some(a=>a.customer_id===o.customer_id&&a.canonical_id===customer.square_customer_id&&a.alias_id===recipient)
+     if(recipient!==customer.square_customer_id&&!verifiedAlias){mappingIssues[o.id]='recipient-mismatch';return}
      const name=(s:unknown)=>String(s||'').trim().toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ')
      const mapping=name(invoice.primary_recipient.company_name)&&name(invoice.primary_recipient.company_name)===name(customer.business_name)?'verified':'business-name-review'
      const method=['EMAIL','SMS','SHARE_MANUALLY'].includes(invoice.delivery_method)?invoice.delivery_method:''

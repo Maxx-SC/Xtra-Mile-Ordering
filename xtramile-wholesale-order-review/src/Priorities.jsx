@@ -105,7 +105,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
   write(recommendation.slice(0,1200))
   choose(current=>current||'Other')
  }
- const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&c.square_customer_id===r.accountKey)
+ const linked=accounts.filter(c=>r.accountKey&&c.is_test===false&&(c.square_customer_id===r.accountKey||c.square_customer_aliases?.includes(r.accountKey)))
  const portal=linked.length===1&&linked[0].user_id!==model.archiveControl.uid?linked[0]:null
  const disabled=model.busy||model.archiveControl.busy
  if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'}</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore To List'}</button></div>
