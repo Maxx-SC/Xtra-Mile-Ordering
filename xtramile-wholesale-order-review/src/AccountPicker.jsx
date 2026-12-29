@@ -20,7 +20,7 @@ export function accountOptions(accounts){
 
 // The text field is a combobox, not a second search filter. A typed query
 // never commits a customer: only an explicit option, or Clear, changes value.
-export default function AccountPicker({accounts,value,onChange,label='Retailer',placeholder='Choose an account',empty='No eligible accounts',disabled=false,required=false}){
+export default function AccountPicker({accounts,value,onChange,label='Business account',placeholder='Choose an account',empty='No eligible accounts',disabled=false,required=false}){
  const id=useId(),input=useRef(null)
  const [query,search]=useState(''),[expanded,expand]=useState(false),[active,highlight]=useState(null)
  const options=useMemo(()=>accountOptions(accounts),[accounts])

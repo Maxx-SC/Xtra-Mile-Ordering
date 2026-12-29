@@ -15,7 +15,7 @@ export function PhoneFilters({query,search,filter,choose,visible,archived,archiv
  const [expanded,toggle]=React.useState(false)
  const count=city?1:0
  return <div className="phone-filters">
-  <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Retailer, city, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
+  <label><Search size={18}/><input type="search" aria-label="Find order" placeholder="Business, city, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>
   <select aria-label="Order status" value={filter} onChange={e=>choose(e.target.value)}>
    {Object.entries(filters).map(([name,test])=><option key={name} value={name}>{name==='All Orders'?'All statuses':name} ({visible.filter(test).length})</option>)}
    <option value="Archived" disabled={!archive}>Archived ({archived.length})</option>

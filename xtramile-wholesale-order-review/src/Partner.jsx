@@ -57,7 +57,7 @@ function PurchaseCharts({rows}){
  const current=history.find(r=>r.key===month)||history.at(-1)
  const groups=groupProducts(rows,detail).map(({name,items})=>({name,...salesTotals(items)})).sort((a,b)=>b.revenue-a.revenue)
  const max=Math.max(1,...history.flatMap(r=>[r.revenue,Math.abs(r.profit)]))
- const legend=<div className="measure"><span>Retail revenue</span><span>Gross profit</span></div>
+ const legend=<div className="measure"><span>Sales revenue</span><span>Gross profit</span></div>
  if(!rows.length)return <p>Charts appear after your first completed purchase.</p>
  if(rows.some(r=>r.shelf==null))return <p role="status">Set a default margin or complete the missing product margins to see your charts.</p>
  return <><div className="pr heading"><h3>Estimated Revenue &amp; Gross Profit</h3>{legend}</div>
@@ -130,8 +130,8 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
   </div>
   {tab==='home'?<div className="shop-actions"><button className="partner-shop" type="button" onClick={()=>go('catalog')}><ShoppingBag size={20} aria-hidden="true"/>Shop Beverages <ArrowUpRight size={17} aria-hidden="true"/></button><ReorderLast {...{own,reorder,loading}}/></div>:<button className="action" onClick={()=>go('catalog')}>Shop Beverages <ArrowUpRight size={16}/></button>}</div>
  {tab==='home'&&<QuickStart {...{profile,own,go,now,tickets,demo,failed}}/>}
- {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your retailer profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
- {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Retail Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
+ {tab==='home'&&profile.missing?.some(x=>x!=='Phone (optional)')&&<article className="pc"><div className="pr"><strong>Complete your business profile</strong><button onClick={()=>go('settings')}>Update Account Settings ↗</button></div><p>Missing · {profile.missing.join(', ')}</p></article>}
+ {['home','money'].includes(tab)&&<><div className="pk">{[['Est. Sales Revenue',usd(rev)],['Est. Gross Profit',usd(gp)],['Est. Gross Margin',pct(rev?gp/rev:null)],['Units Purchased',units]].map(([t,v])=><article className="pc" key={t}><small>{t}</small><strong>{v}</strong></article>)}</div>
  <p className="note">Estimated full sell-through · Delivered or completed purchases only{tracked.length<rows.length?' · Missing margins':''}{skipped?' · '+skipped+' lines missing cost or pack size':''}</p></>}
  {tab==='home'&&<><div className="pgrid"><div>{trend}</div><div className="latest-order"><div className="pr"><h3>Latest Order</h3><button onClick={()=>go('orders')}>View all ↗</button></div>{own[0]?order(own[0]):<p>No orders yet.</p>}</div></div>
  <div className="pr heading"><h3>Ideas For Your Next Order</h3><button onClick={()=>go('picks')}>See suggestions ↗</button></div></>}
@@ -186,10 +186,10 @@ export default function Partner({plan,reorder,loading,failed,settings,profile,pr
  {selected.prices.map((price,i)=><option key={i} value={selected.low+i} disabled={price==null}>{selected.low+i} · {usd(price)} / case</option>)}
  </select></label>}
  {c.shelf==null?<p>{c.available?'Enter a margin from 0% to under 100%.':'Case size or pricing unavailable.'}</p>:
- <div aria-live="polite"><div className="caseFigures">{[['Shelf Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>
+ <div aria-live="polite"><div className="caseFigures">{[['Selling Price / Unit',c.shelf],['Revenue / Case',c.revenue],['Gross Profit / Case',c.profit]].map(([title,n])=><div key={title}><small>{title}</small><strong>{usd(n)}</strong></div>)}</div>
  {base.shelf!=null&&<div className="qdCompare">
  <span>Margin at {usd(base.shelf)} / unit <b>{count>1&&<>{pct(base.profit/base.revenue)} → </>}{pct((base.revenue-cost)/base.revenue)}</b></span>
- <span>Shelf change vs. 1 case <b>{c.shelf>base.shelf?'+':''}{usd(c.shelf-base.shelf)}</b></span>
+ <span>Selling price change vs. 1 case <b>{c.shelf>base.shelf?'+':''}{usd(c.shelf-base.shelf)}</b></span>
  </div>}</div>}
  </article>})}</div>{!targetGroups.length&&<p>No active products available.</p>}</>}
  {['home','picks'].includes(tab)&&<><div className="pgrid">{picks.map(({a,match:p,kind})=><article key={p.id} className="pc"><small>{kind} · {p.brand}</small><h3>{label(p)}</h3>

@@ -80,7 +80,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
    const invoice=realInvoice(order)?verifiedStatus(invoiceFeed,order.id,order.square_invoice_id):null
    const mappingIssue=invoiceFeed.mappingIssues?.[order.id]
    const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true,invoice_mapping:invoice.mapping}: {...order,invoice_mapping_issue:mappingIssue}
-   return reconcile({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown retailer'})
+   return reconcile({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown account'})
   })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
   const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number,o.manual?.reference].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
@@ -114,7 +114,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     {period!=='All dates'&&<button type="button" className="outline" onClick={clearDates}>Clear dates</button>}
   </div>
   const fields=<div className="xmbar order-filters">
-      {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Retailer, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>}
+      {!phone&&<label>Search<input type="search" aria-label="Find order" placeholder="Business, order or invoice" value={query} onChange={e=>search(e.target.value)}/></label>}
       <label>Customer city<select value={city} onChange={e=>selectCity(e.target.value)}>
        <option value="">All cities</option>{[...choices].sort(([a],[b])=>a.localeCompare(b)).map(([key,c])=><option key={key} value={key}>{c}</option>)}
       </select></label>
@@ -132,7 +132,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
         :o.square_invoice_number&&<span>#{o.square_invoice_number}</span>}
       </div>}
 
-      {o.invoice_mapping_issue&&<p role="alert">Square recipient does not match a verified retailer link. Review in Square before issuing.</p>}
+      {o.invoice_mapping_issue&&<p role="alert">Square recipient does not match a verified business account. Review in Square before issuing.</p>}
       {o.invoice_mapping==='business-name-review'&&<p>Square customer ID matches · business display name needs review.</p>}
 
       
