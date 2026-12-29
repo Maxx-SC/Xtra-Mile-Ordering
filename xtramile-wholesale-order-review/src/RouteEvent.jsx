@@ -38,7 +38,7 @@ export function DateButton({add,open,disabled,children,...props}){
 
 const steps=['Visit Account','Drop Off Samples','Follow Up On Samples','Schedule Tasting','Check Shelf Stock','Reorder Check-In','Follow Up On Payment','Review Product Fit','Send Email','Call Buyer','Other']
 
-export default function RouteEvent({date,model,accounts,close,saved,event,preview,complete}){
+export default function RouteEvent({date,model,accounts,close,saved,event,details,complete}){
  const prior=event?.saved.note||''
  const first=prior.split('\n')[0]
  const known=steps.includes(first)&&first!=='Other'
@@ -190,7 +190,7 @@ export default function RouteEvent({date,model,accounts,close,saved,event,previe
    <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={completing} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
    {note.length>1200&&<small>Shorten notes by {note.length-1200} characters.</small>}
    {error&&<span role="alert">{error}</span>}
-   {event&&<button type="button" className="plain" disabled={model.busy||completing||!untouched||date!==due} onClick={preview}>View Details &amp; Completion</button>}
+   {event&&details&&<details className="route-quick-details" open><summary>Details</summary>{details}</details>}
    <div className="tools"><button type="button" disabled={model.busy||completing} onClick={close}>Cancel</button>
     <button type="submit" disabled={!valid||model.busy||completing}>{model.busy?'Saving…':event?'Save Changes':'Add Event'}</button></div>
   </form>

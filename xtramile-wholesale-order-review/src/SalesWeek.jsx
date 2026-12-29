@@ -155,27 +155,11 @@ function assortments(rows,products){
  return {history,missing}
 }
 
-function AccountPreview({r,close,complete,busy}){
- const dialog=React.useRef(null),submitting=React.useRef(false)
- const [completing,setCompleting]=useState(false),[completionError,setCompletionError]=useState('')
- async function finish(){
-  if(busy||submitting.current)return
-  submitting.current=true
-  setCompleting(true)
-  setCompletionError('')
-  try{
-   if(await complete(r)){close();return}
-   setCompletionError('Could not mark this task complete. Refresh the calendar before retrying.')
-  }finally{
-   submitting.current=false
-   setCompleting(false)
-  }
- }
+function AccountDetails({r}){
  const [rows,setRows]=useState(r.caseRows),[products,setProducts]=useState(null)
  const [error,fail]=useState('')
  React.useEffect(()=>{
-  const el=dialog.current,ctl=new AbortController()
-  el.showModal()
+  const ctl=new AbortController()
   async function load(){
    try{
     if(!r.accountKey&&!r.caseRows)throw Error('No linked purchase history for this account.')
@@ -193,26 +177,14 @@ function AccountPreview({r,close,complete,busy}){
    }catch(e){if(!ctl.signal.aborted)fail(e.message?.startsWith('No linked')?e.message:'Could not load all account data. Close and try again.')}
   }
   load()
-  return ()=>{ctl.abort();el.close()}
+  return ()=>ctl.abort()
  },[r])
  const {history,missing}=assortments(rows||[],products||[])
  const comparable=rows&&(rows.length>0||(!r.brands&&!r.orders))
  const group={borderTop:'1px solid var(--edge)',padding:'10px 0',fontSize:14,lineHeight:1.5}
  const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2})
- return <dialog ref={dialog} aria-labelledby="xm-account-title" onCancel={e=>{e.preventDefault();if(!submitting.current)close()}}
-  onClick={e=>{if(e.target===e.currentTarget&&!submitting.current)close()}}
-  style={{width:'min(520px,92vw)',maxHeight:'84dvh',padding:0,border:'1px solid var(--edge)',background:'var(--paper)',color:'var(--ink)',borderRadius:16,boxShadow:'0 16px 70px #0004',margin:'auto',overflowY:'auto'}}>
-  <div style={{padding:'0 20px 16px',overflowWrap:'anywhere'}}>
-   <header style={{position:'sticky',top:0,background:'var(--paper)',padding:'15px 0 10px',zIndex:1}}>
-    <div className="row" style={{gap:10,flexWrap:'nowrap'}}>
-     <h3 id="xm-account-title" style={{fontSize:19,margin:0,minWidth:0}}>{r.name}</h3><button type="button" className="outline" disabled={completing} onClick={close}>Close</button>
-    </div>
-    <div className="tools" style={{marginTop:10}}>
-     <button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={busy||completing} onClick={finish}>{completing?'Completing…':'Task Complete'}</button>
-    </div>
-    {completionError&&<p role="alert" style={{margin:'8px 0 0'}}>{completionError}</p>}
-   </header>
-   {error&&<p role="alert">{error}</p>}
+ return <div className="route-account-details">
+   {error&&<p role="status">{error}</p>}
    <h4 style={{margin:'8px 0'}}>Purchase History</h4>
    {(!rows||!products)&&!error&&<small>Loading purchases…</small>}
    {rows&&products&&!history.size&&<p>No purchases of active products.</p>}
@@ -229,12 +201,11 @@ function AccountPreview({r,close,complete,busy}){
    {comparable&&[...missing].map(([brand,flavors])=><div key={brand} style={group}>
     <strong>{brand}</strong><div>{[...flavors.values()].join(' · ')}</div>
    </div>)}
-  </div>
- </dialog>
+ </div>
 }
 
-function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,quickEdit,batch,toggleEvent,compact=false}){
- const timer=React.useRef(),single=React.useRef(),origin=React.useRef(),suppress=React.useRef(false)
+function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,quickEdit,batch,toggleEvent,touchTile,mobileWeek,compact=false}){
+ const timer=React.useRef(),single=React.useRef(),origin=React.useRef(),suppress=React.useRef(false),tile=React.useRef(null)
  const [step,color]=stepFor(r.saved.note)
  function cancel(){clearTimeout(timer.current);origin.current=null}
  function clear(){cancel();clearTimeout(single.current)}
@@ -244,7 +215,7 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,quickEdit
  function start(e){
   if(!e.isPrimary||e.button!==0)return
   suppress.current=false
-  if(batch||e.pointerType==='mouse')return
+  if(batch||e.pointerType==='mouse'||e.pointerType==='touch')return
   clear()
   origin.current=[e.clientX,e.clientY]
   timer.current=setTimeout(()=>{suppress.current=true;open()},520)
@@ -262,10 +233,59 @@ function FollowUpTile({r,today,locked,selected,drag,setDrag,reset,pick,quickEdit
   if(!e.detail)toggle()
   else single.current=setTimeout(toggle,350)
  }
- return <button type="button" className={compact?"route-month-event":undefined} draggable={!locked&&(!batch||checked)} disabled={locked}
-  title={r.name+' · '+(batch?step:step+' · Double-click or hold to edit')} aria-label={r.name+' · '+step} aria-pressed={checked} aria-keyshortcuts="Shift+Enter"
+ // React's delegated touchmove is passive. A local, non-passive listener lets
+ // a normal swipe scroll, but takes ownership after a stationary long press.
+ const latestTouch=React.useRef(null)
+ latestTouch.current={r,locked,batch,open,toggleEvent,touchTile,suppress}
+ React.useEffect(()=>{
+  const el=tile.current
+  if(!el?.addEventListener)return
+  let gesture=null,timer=null
+  function cancel(){clearTimeout(timer);if(gesture?.active)latestTouch.current.touchTile.cancel();gesture=null}
+  function start(e){
+   if(gesture){cancel();return}
+   const {locked,batch,r}=latestTouch.current
+   if(locked||e.touches.length!==1)return
+   const t=e.touches[0]
+   gesture={id:t.identifier,x:t.clientX,y:t.clientY,active:false,swipe:false}
+   if(batch&&!batch.has(r.item))return
+   timer=setTimeout(()=>{
+    if(!gesture||gesture.swipe)return
+    gesture.active=latestTouch.current.touchTile.start(r,gesture.x,gesture.y)
+   },400)
+  }
+  function move(e){
+   if(!gesture)return
+   const t=Array.from(e.touches).find(t=>t.identifier===gesture.id)
+   if(!t||e.touches.length!==1){cancel();return}
+   if(gesture.active){if(e.cancelable)e.preventDefault();latestTouch.current.touchTile.move(t.clientX,t.clientY)}
+   else if(Math.hypot(t.clientX-gesture.x,t.clientY-gesture.y)>10){gesture.swipe=true;clearTimeout(timer)}
+  }
+  function end(e){
+   if(!gesture)return
+   const t=Array.from(e.changedTouches).find(t=>t.identifier===gesture.id)
+   if(!t)return
+   clearTimeout(timer)
+   const g=gesture
+   gesture=null
+   if(g.swipe)return
+   // Suppress the synthesized click. A brief tap edits (or selects in batch mode).
+   if(e.cancelable)e.preventDefault()
+   const live=latestTouch.current
+   live.suppress.current=true
+   if(g.active)live.touchTile.end(t.clientX,t.clientY)
+   else if(!live.locked){if(live.batch)live.toggleEvent(live.r);else live.open()}
+  }
+  el.addEventListener('touchstart',start,{passive:true})
+  el.addEventListener('touchmove',move,{passive:false})
+  el.addEventListener('touchend',end,{passive:false})
+  el.addEventListener('touchcancel',cancel)
+  return ()=>{cancel();el.removeEventListener('touchstart',start);el.removeEventListener('touchmove',move);el.removeEventListener('touchend',end);el.removeEventListener('touchcancel',cancel)}
+ },[])
+ return <button ref={tile} type="button" className={compact?"route-month-event":undefined} draggable={!mobileWeek&&!locked&&(!batch||checked)} disabled={locked}
+  title={r.name+' · '+(batch?step:step+' · Tap or double-click to edit; hold to drag')} aria-label={r.name+' · '+step} aria-pressed={checked} aria-keyshortcuts="Shift+Enter"
   onPointerDown={start} onPointerMove={move} onPointerCancel={cancel} onPointerUp={cancel} onPointerLeave={cancel}
-  onContextMenu={e=>{if((batch&&!checked)||origin.current||suppress.current)e.preventDefault()}}
+  onContextMenu={e=>{if(mobileWeek||(batch&&!checked)||origin.current||suppress.current||e.nativeEvent?.pointerType==='touch')e.preventDefault()}}
   onDoubleClick={open} onClick={click} onKeyDown={e=>{if(e.shiftKey&&e.key==='Enter'){e.preventDefault();open()}}}
   onDragStart={e=>{if((batch&&!checked)||origin.current||suppress.current){e.preventDefault();return}clear();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Sales follow-up');setDrag(r)}}
   onDragEnd={reset}
@@ -332,7 +352,6 @@ function QuickMoveDate({current,locked,onMove}){
  </div>
 }
 export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
- const [preview,setPreview]=useState(null)
  const [mobileWeek,setMobileWeek]=useState(()=>window.matchMedia('(max-width:800px)').matches)
  React.useEffect(()=>{
   const query=window.matchMedia('(max-width:800px)')
@@ -400,34 +419,37 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  const [month,setMonth]=useState(''),[expandedDay,setExpandedDay]=useState('')
  // Preview the next week without committing navigation or rescheduling the event.
  const [previewWeeks,advance]=useState(0)
- const edgeTimer=React.useRef(null), latched=React.useRef(false),touchSource=React.useRef(null)
+ const edgeTimer=React.useRef(null), edgeDirection=React.useRef(0),touchSource=React.useRef(null)
  const [waiting,setWaiting]=useState(false)
+ const [touchPreview,setTouchPreview]=useState(null),touchFrame=React.useRef(null),calendarRoot=React.useRef(null),touchLive=React.useRef(null)
  function stopWaiting(){
   clearTimeout(edgeTimer.current)
   edgeTimer.current=null
-  setWaiting(false)
+  setWaiting(0)
  }
  function reset(){
   touchSource.current=null
+  if(touchFrame.current!==null){window.cancelAnimationFrame?.(touchFrame.current);touchFrame.current=null}
+  setTouchPreview(null)
   stopWaiting()
-  latched.current=false
+  edgeDirection.current=0
   advance(0)
   setDrag(null)
   highlight('')
  }
  React.useEffect(()=>{
   if(!drag)return
-  if(locked){reset();return}
+  if(locked){cancelTouch();return}
   if(!month&&mobileWeek&&previewWeeks){reset();return}
-  function escape(e){if(e.key==='Escape')reset()}
+  function escape(e){if(e.key==='Escape')cancelTouch()}
   window.addEventListener('keydown',escape)
   window.addEventListener('dragend',reset)
-  window.addEventListener('blur',reset)
+  window.addEventListener('blur',cancelTouch)
   return ()=>{
    clearTimeout(edgeTimer.current)
    window.removeEventListener('keydown',escape)
    window.removeEventListener('dragend',reset)
-   window.removeEventListener('blur',reset)
+   window.removeEventListener('blur',cancelTouch)
   }
  },[drag,locked,mobileWeek,month])
  function dragOverDay(e,d){
@@ -437,50 +459,108 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   e.dataTransfer.dropEffect=same?'none':'move'
   highlight(same?'':d)
   if(month||mobileWeek)return
-  const atEdge=d===days[6]&&e.currentTarget.getBoundingClientRect().right-e.clientX<=40
-  if(!atEdge){
-   latched.current=false
+  const rect=e.currentTarget.getBoundingClientRect()
+  const direction=d===days[0]&&e.clientX-rect.left<=40?-1:d===days[6]&&rect.right-e.clientX<=40?1:0
+  if(!direction||edgeDirection.current!==direction){
    stopWaiting()
-  }else if(!latched.current&&edgeTimer.current===null){
-   setWaiting(true)
+   edgeDirection.current=direction
+  }
+  if(direction&&edgeTimer.current===null){
+   setWaiting(direction)
    edgeTimer.current=setTimeout(()=>{
-    latched.current=true
     stopWaiting()
     highlight('')
-    advance(n=>n+1)
+    advance(n=>n+direction)
    },650)
   }
  }
+ // Keep state current across animation callbacks without restarting the gesture.
+ touchLive.current={locked,batch,month,mobileWeek,items:()=>plans([...model.all,model.routeEvents||[]]),drop: (r,d)=>drop(r,d,true)}
+ function touchTarget(x,y){
+  const target=document.elementFromPoint(x,y)?.closest('[data-route-day]')
+  if(!target||target.hidden||target.dataset.routeRetained||calendarRoot.current&&!calendarRoot.current.contains(target))return ''
+  return target.dataset.routeDay||''
+ }
+ function touchHighlight(source){
+  const d=source.moved?touchTarget(source.x,source.y):''
+  const {batch}=touchLive.current
+  highlight(d&&(batch||d!==source.r.saved.due)?d:'')
+  return d
+ }
+ function restoreTouchOrigin(source){
+  if(source?.originFrame){source.originFrame.scrollTop=source.originTop;manualScroll.current=true}
+  if(source?.originPage!==undefined&&window.scrollTo)window.scrollTo(0,source.originPage)
+ }
+ function cancelTouch(){const source=touchSource.current;reset();restoreTouchOrigin(source)}
+ function dragTick(){
+  touchFrame.current=null
+  const source=touchSource.current
+  if(!source)return
+  if(touchLive.current.locked){cancelTouch();return}
+  if(source.moved){
+   const frame=source.originFrame
+   const viewport=window.visualViewport?.height||window.innerHeight||0
+   const rect=frame?.getBoundingClientRect()
+   // Use the scrollable calendar's *visible* bounds on mobile week; month
+   // dates scroll with the page. The speed rises as the finger nears an edge.
+   const top=frame?Math.max(0,rect.top):0
+   const bottom=frame?Math.min(viewport||rect.bottom,rect.bottom):viewport
+   const threshold=Math.min(72,(bottom-top)/3)
+   if(threshold>0){
+    const up=source.y<top+threshold,down=source.y>bottom-threshold
+    const speed=up?-Math.min(24,Math.max(2,24*(top+threshold-source.y)/threshold)):down?Math.min(24,Math.max(2,24*(source.y-bottom+threshold)/threshold)):0
+    if(speed){
+     if(frame)frame.scrollTop+=speed
+     else window.scrollBy?.(0,speed)
+    }
+   }
+   touchHighlight(source)
+  }
+  if(window.requestAnimationFrame)touchFrame.current=window.requestAnimationFrame(dragTick)
+ }
+ function startTouch(r,x,y){
+  const {locked,batch,month,mobileWeek}=touchLive.current
+  if(locked||touchSource.current||(batch&&!batch.has(r.item)))return false
+  const frame=!month&&mobileWeek?weekScroller.current:null
+  touchSource.current={r,x,y,startX:x,startY:y,moved:false,originFrame:frame,originTop:frame?.scrollTop,originPage:window.scrollY}
+  manualScroll.current=true
+  setDrag(r)
+  setTouchPreview({x,y,name:batch?batch.size+' selected events':r.name})
+  if(window.requestAnimationFrame)touchFrame.current=window.requestAnimationFrame(dragTick)
+  return true
+ }
+ function moveTouch(x,y){
+  const source=touchSource.current
+  if(!source)return
+  source.x=x;source.y=y
+  source.moved||=Math.hypot(x-source.startX,y-source.startY)>10
+  setTouchPreview(prev=>prev?{...prev,x,y}:null)
+  touchHighlight(source)
+ }
+ function endTouch(x,y){
+  const source=touchSource.current
+  if(!source)return
+  source.x=x;source.y=y
+  const d=touchHighlight(source)
+  cancelTouch()
+  if(d)return touchLive.current.drop(source.r,d)
+ }
+ const touchTile={start:startTouch,move:moveTouch,end:endTouch,cancel:cancelTouch}
  function touchDrag(r){
-  const target=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.route-month-day[data-route-day]')?.dataset.routeDay||''
   return {
    onPointerDown:e=>{
-    if(e.pointerType==='mouse'||!e.isPrimary||locked||(batch&&!batch.has(r.item)))return
+    if(e.pointerType==='mouse'||!e.isPrimary||!startTouch(r,e.clientX,e.clientY))return
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
-    touchSource.current={item:r.item,x:e.clientX,y:e.clientY,moved:false}
-    setDrag(r)
    },
-   onPointerMove:e=>{
-    const source=touchSource.current
-    if(source?.item!==r.item)return
-    source.moved||=Math.hypot(e.clientX-source.x,e.clientY-source.y)>10
-    if(!source.moved)return
-    const d=target(e)
-    highlight(d&&d!==r.saved.due?d:batch?d:'')
-   },
-   onPointerUp:e=>{
-    const source=touchSource.current
-    if(source?.item!==r.item)return
-    const d=source.moved?target(e):''
-    reset()
-    if(d)drop(r,d)
-   },
-   onPointerCancel:reset,
-   onLostPointerCapture:()=>{if(touchSource.current?.item===r.item)reset()},
+   onPointerMove:e=>{if(touchSource.current?.r.item===r.item)moveTouch(e.clientX,e.clientY)},
+   onPointerUp:e=>{if(touchSource.current?.r.item===r.item)return endTouch(e.clientX,e.clientY)},
+   onPointerCancel:cancelTouch,
+   onLostPointerCapture:()=>{if(touchSource.current?.r.item===r.item)cancelTouch()},
    onClick:e=>{if(e.detail===0&&!locked){if(batch)toggleEvent(r);else pick(r.item)}}
   }
  }
+ React.useEffect(()=>()=>{if(touchFrame.current!==null)window.cancelAnimationFrame?.(touchFrame.current)},[])
  async function drop(r,d,quick=false){
   reset()
   if(locked||inFlight.current||!isFollowUpDate(d))return
@@ -577,10 +657,11 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  }
  const active=items.find(r=>r.item===selected)
  function jump(n){setMonth('');setExpandedDay('');setFocus('');show('');reset();move(n);pick('')}
- function entry(r,compact=false){
-  return <FollowUpTile key={r.item} compact={compact} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
+ function entry(r,compact=false,grip=false){
+  const button=<FollowUpTile key={r.item} compact={compact} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent,touchTile,mobileWeek}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
+  return grip?<div className="route-week-draggable" key={r.item}>{button}<button type="button" className="route-touch-grip" disabled={locked||!!batch&&!batch.has(r.item)} aria-label={'Drag '+r.name+' to another date'} title="Hold and drag to a date" {...touchDrag(r)}><span aria-hidden="true">⋮⋮</span></button></div>:button
  }
- return <>{preview&&<AccountPreview r={preview} close={()=>setPreview(null)} complete={complete} busy={locked}/>}<article className="card route-calendar">
+ return <><article ref={calendarRoot} className="card route-calendar">
  <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>openWeek(expandedDay||month)}>Week</button>
@@ -591,7 +672,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
  <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={{...model,sync:syncInPlace}} accounts={accounts}
-  close={()=>quickEdit(null)} complete={r=>complete(r,true)} preview={()=>{quickEdit(null);setPreview(quickEvent)}} saved={()=>quickEdit(null)}/>}
+  close={()=>quickEdit(null)} complete={r=>complete(r,true)} details={<AccountDetails r={quickEvent}/>} saved={()=>quickEdit(null)}/>}
  {batch&&<div className="route-batch">
   <strong aria-live="polite">{batch.size} selected</strong>
   <label>Move to <input type="date" disabled={locked} value={destination} onChange={e=>setDestination(e.target.value)}/></label>
@@ -601,9 +682,10 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {result&&<p role="status">{result}</p>}
  {adding&&<RouteEvent date={adding} model={{...model,sync:syncInPlace}} accounts={accounts} close={()=>addEvent('')} saved={()=>addEvent('')}/>}
  <details className="route-calendar-instructions"><summary>Route Calendar Instructions</summary>
-  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Use the drag handle or Select Events to move stops.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Hold an event':'Double-click an event')+' to quick edit. Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
+  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event or its drag handle and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Tap an event to quick edit. Hold an event or its drag handle and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
  </details>
- {(drag||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the right edge of Sunday for the next week. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
+ {((drag&&!touchPreview)||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the far left of Monday for earlier weeks or far right of Sunday for later weeks. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
+ {touchPreview&&<div className="route-drag-preview" aria-hidden="true" style={{left:touchPreview.x,top:touchPreview.y}}><strong>{touchPreview.name}</strong><small>{over?'Move to '+full(over):'Drag to a date'}</small></div>}
  {calendar.status&&<p role="status">{calendar.status}</p>}
  <p role="status">{moving?'Saving new date…':result?'':model.busy?'Loading follow-ups…':model.message}</p>
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
@@ -644,11 +726,11 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   onTouchStart={mobileWeek?keepScroll:undefined} onWheel={mobileWeek?keepScroll:undefined}
   onKeyDown={mobileWeek?keepScroll:undefined} onPointerDown={mobileWeek?keepScroll:undefined}>
  <div className="week-days" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(136px,100%),1fr))',gap:8}}>
- {renderedDays.map((d,i)=><section key={d} hidden={i>=visibleDays.length}
+ {renderedDays.map((d,i)=><section key={d} data-route-retained={i>=visibleDays.length||undefined} aria-hidden={i>=visibleDays.length||undefined}
  className={i>=visibleDays.length?undefined:previewWeeks?'route-week-enter':undefined}
- data-advancing={waiting&&d===days[6]||undefined} ref={anchorDate===d?target:null} data-route-day={d} aria-label={full(d)}
+ data-advancing={waiting===-1&&d===days[0]?'past':waiting===1&&d===days[6]?'future':undefined} ref={anchorDate===d?target:null} data-route-day={d} aria-label={full(d)}
  onDragOver={e=>dragOverDay(e,d)}
- onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget)){if(d===days[6])stopWaiting();highlight(prev=>prev===d?'':prev)}}}
+ onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget)){if(d===days[0]||d===days[6])stopWaiting();highlight(prev=>prev===d?'':prev)}}}
  onDrop={e=>{if(drag){e.preventDefault();drop(drag,d)}}}
  style={{outline:focus===d&&!drag?'2px solid #4285df':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'#4285df':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <DateButton className="route-calendar-date route-calendar-dayhead" disabled={locked||!!batch}
@@ -657,7 +739,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <div className="week-stops">
  {events.filter(e=>e.date===d).map(e=><div key={e.id} style={{borderLeft:'4px solid #8b98a9',padding:'7px 8px',marginTop:10,overflowWrap:'anywhere'}}>
  <small>Google Calendar · {e.time}</small><strong style={{display:'block',margin:'5px 0'}}>{e.name}</strong><small>{e.address.join(', ')}</small></div>)}
- {(i>=visibleDays.length?[drag]:current).filter(r=>r.saved.due===d).map(r=>entry(r))}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
+ {(i>=visibleDays.length?[drag]:current).filter(r=>r.saved.due===d).map(r=>entry(r,false,true))}{!events.some(e=>e.date===d)&&!current.some(r=>r.saved.due===d)&&<p>—</p>}</div></section>)}
  </div>
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue from Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(r=>entry(r))}</div></details>}
