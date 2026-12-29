@@ -9,12 +9,13 @@ const temp=await mkdtemp('node_modules/.quick-complete-test-'),fixture=temp+'/bu
 try{
  await build({entryPoints:['src/SalesWeek.jsx'],outfile:fixture,format:'esm',bundle:true,platform:'node',external:['react','react-dom','lucide-react'],loader:{'.css':'empty'},plugins:[{name:'mock-main',setup(b){b.onResolve({filter:/\.\/main\.jsx$/},()=>({path:'main',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`export const supabase={auth:{getSession:async()=>({data:{session:{access_token:'mock'}}})}}`,loader:'js'}))}}]})
  const {default:SalesWeek}=await import(pathToFileURL(fixture))
- const today=day(Date.now())
+ const today=day(Date.now()),estimate='2027-01-12'
+ const {reorderSchedule}=await import('../src/routeExpected.js')
  globalThis.window={matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),addEventListener(){},removeEventListener(){},confirm:()=>true}
  globalThis.fetch=async()=>({ok:true,json:async()=>({events:[]})})
- const initial=[{item:'route:event',name:'Koko’s',saved:{due:today,changed:'v1',stage:'planned',note:'Send Email\nKeep this note',category:'Follow up'}}]
+ const initial=[{item:'route:event',name:'Koko’s',accountKey:'account-koko',saved:{due:today,changed:'v1',stage:'planned',note:'Send Email\nKeep this note',category:'Follow up'}}]
  let updateRows,resolveWrite,changes=[],rejectWrite=false
- function Fixture(){const [rows,setRows]=React.useState(initial);updateRows=setRows;return React.createElement(SalesWeek,{model:{all:[rows],addresses:new Map(),routeEvents:[],busy:false,message:'',sync:async change=>{
+ function Fixture({seed=initial}){const [rows,setRows]=React.useState(seed);updateRows=setRows;return React.createElement(SalesWeek,{model:{all:[rows],reorderSchedule:reorderSchedule({sales:[{accountKey:'account-koko',expected:estimate},{accountKey:'other-id',expected:'2027-03-17'}]}),addresses:new Map(),routeEvents:[],busy:false,message:'',sync:async change=>{
   if(!change)return true
   changes.push(change)
   if(rejectWrite)throw Error('offline')
@@ -31,6 +32,8 @@ try{
  assert.equal(dialog().findAllByType('button').filter(b=>b.props.children==='Task Complete').length,1)
  const details=dialog().findByProps({className:'route-quick-details'})
  assert.equal(details.type,'details');assert.equal(details.props.open,true);assert.equal(details.findByType('summary').props.children,'Details')
+ const expected=details.findByProps({className:'route-expected-reorder'})
+ assert.equal(expected.findByType('strong').props.children,'Expected reorder (estimate)');assert.equal(expected.findByType('span').props.children,'Tuesday, January 12, 2027')
  assert.ok(details.findAllByType('h4').some(h=>h.props.children==='Purchase History'));assert.ok(details.findAllByType('h4').some(h=>h.props.children==='New Opportunities'))
  await act(async()=>dialog().findByType('textarea').props.onChange({target:{value:'Unsaved note'}}))
  assert.equal(button('Task Complete').props.disabled,true)
@@ -51,6 +54,11 @@ try{
  // A confirmed completion closes Quick Edit and removes the completed event from the calendar.
  await act(async()=>{first=button('Task Complete').props.onClick()});assert.equal(changes.length,3)
  await act(async()=>{resolveWrite(true);await first});assert.equal(dialog(),undefined);assert.equal(tile(),undefined)
+ await act(async()=>ui.unmount())
+ // An unlinked/manual event with the same display name cannot inherit an estimate.
+ await act(async()=>{ui=create(React.createElement(Fixture,{seed:[{...initial[0],accountKey:null}]}),{createNodeMock:()=>({showModal(){},close(){},scrollIntoView(){}})})})
+ await open();assert.equal(dialog().findByProps({className:'route-expected-reorder'}).findByType('span').props.children,'Unavailable')
+ await act(async()=>button('Cancel').props.onClick())
  await act(async()=>ui.unmount())
  console.log('Quick Edit Task Complete: direct themed action, dirty guard, stale version, failed and uncertain writes, duplicate clicks and confirmed close passed.')
 }finally{await rm(temp,{recursive:true,force:true})}

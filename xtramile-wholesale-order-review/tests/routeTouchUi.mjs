@@ -53,26 +53,27 @@ try{
  const click=b=>act(async()=>b.props.onClick({detail:0}))
  const before=today,after=addDays(today,2),earlier=addDays(today,-2)
  await mount([event('Touch Stop',before),event('Other Stop',before)])
- assert.ok(grip('Touch Stop'));assert.equal(grip('Imported Google'),undefined)
+ assert.equal(grip('Touch Stop'),undefined);assert.equal(grip('Imported Google'),undefined);assert.equal(tile('Imported Google'),undefined)
  frame.scrollTop=800
  const initialPeriod=period(),originalScroll=frame.scrollTop
- // Grip drag scrolls ahead even if the finger stops moving, and finds the
- // new date below it before release.
- await act(async()=>grip('Touch Stop').props.onPointerDown(press))
- await act(async()=>grip('Touch Stop').props.onPointerMove({...press,clientY:398}))
+ // Whole-card hold drag scrolls ahead even if the finger stops moving,
+ // and finds the new date below it before release. No visible grip.
+ let l=targets.get('Touch Stop · Visit')
+ await act(async()=>{l.touchstart(te(100,240));await delay(450)})
+ await act(async()=>l.touchmove(te(100,398)))
  hit=after
  await tick();await tick()
  assert.ok(frame.scrollTop>originalScroll);assert.ok(raf.size)
- await act(async()=>grip('Touch Stop').props.onPointerUp({...press,clientY:398}))
+ await act(async()=>l.touchend(te(100,398,true)))
  assert.equal(changes.length,1);assert.equal(changes[0].due,after);assert.equal(frame.scrollTop,originalScroll);assert.equal(period(),initialPeriod);assert.equal(raf.size,0)
  // Drag upward, and cancel without writing. Ordinary swipe before the long
  // press still scrolls naturally and doesn't block the native touchmove.
- await act(async()=>grip('Other Stop').props.onPointerDown(press))
- await act(async()=>grip('Other Stop').props.onPointerMove({...press,clientY:102}))
+ l=targets.get('Other Stop · Visit')
+ await act(async()=>{l.touchstart(te(100,240));await delay(450)})
+ await act(async()=>l.touchmove(te(100,102)))
  await tick();assert.ok(frame.scrollTop<originalScroll)
- await act(async()=>grip('Other Stop').props.onPointerCancel())
+ await act(async()=>l.touchcancel())
  assert.equal(changes.length,1);assert.equal(frame.scrollTop,originalScroll);assert.equal(raf.size,0)
- let l=targets.get('Other Stop · Visit')
  const swipe=te(100,350)
  await act(async()=>{l.touchstart(te(100,240));l.touchmove(swipe);await delay(450);l.touchend(te(100,350,true))})
  assert.equal(swipe.prevented,undefined);assert.equal(changes.length,1);assert.ok(!ui.root.findAllByType('dialog').length)
@@ -107,5 +108,5 @@ try{
  await act(async()=>dateSection(week(today,1)[6]).props.onDrop(native))
  assert.equal(changes.at(-1).due,week(today,1)[6]);assert.equal(period(),original)
  await act(async()=>ui.unmount())
- console.log('Mobile grip and long-press touch moves, vertical edge scrolling, cancellation, tap quick edit, native swipe, read-only event, and desktop previous/next edge previews passed.')
+ console.log('Mobile whole-card long-press touch moves, vertical edge scrolling, cancellation, tap quick edit, native swipe, read-only event, and desktop previous/next edge previews passed.')
 }finally{await rm(temp,{recursive:true,force:true})}
