@@ -20,7 +20,9 @@ try{
  globalThis.mockManualSupabase={rpc:async(n,args)=>{calls.push({n,args});return {data:n==='xm_manual_order_access'?{enabled:true,ids:['retailer'],manual:[]}:n==='xm_admin_checkout'?quote:n==='xm_preview_manual_order_prices'?custom:{order_id:'fixture-id',draft_state:'needs_delivery_date'}}},functions:{invoke:async(n,args)=>{email.push({n,args});return {data:{result:'accepted'}}}}}
  const {AssistedOrder}=await import(pathToFileURL(fixture))
  let ui;await act(async()=>{ui=create(React.createElement(AssistedOrder,{customers:[account],products:[product],refresh:async()=>{},money:n=>'$'+Number(n).toFixed(2)}))})
- await act(async()=>ui.root.findByType('select').props.onChange({target:{value:'retailer'}}))
+ await act(async()=>ui.root.findByProps({role:'combobox'}).props.onFocus())
+ await act(async()=>ui.root.findByProps({role:'combobox'}).props.onChange({target:{value:'Retailer'}}))
+ await act(async()=>ui.root.findByProps({role:'option'}).props.onClick())
  await act(async()=>ui.root.findAllByType('input').find(i=>i.props.type==='number').props.onChange({target:{value:'2'}}))
  const submit=()=>act(async()=>ui.root.findByType('form').props.onSubmit({preventDefault(){}}))
  await submit();assert.equal(calls.at(-1).n,'xm_admin_checkout')
