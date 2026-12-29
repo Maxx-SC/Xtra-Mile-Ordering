@@ -21,5 +21,5 @@ export const syncAttention=o=>o.review||!['created','pending'].includes(o.invoic
 export const invoiceLabel=(o,labels)=>o.square_invoice_status?labels[o.square_invoice_status]||o.square_invoice_status:'No invoice yet'
 export function itemName(l){
  const p=l.products||{}
- return [p.brand,p.flavor||p.product_name||l.product_name_snapshot].filter(Boolean).join(' ')||l.sku_snapshot||p.sku||l.product_id||'Unknown product'
+ return [p.brand,p.flavor||p.product_name||l.product_name_snapshot].filter(Boolean).join(' ')||'Unknown product'
 }

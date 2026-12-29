@@ -32,7 +32,7 @@ try{
  assert.equal((html.match(/#order-12/g)||[]).length,1)
  assert.match(html,/Market St · 100 Example St, Charleston, SC, 29401/)
  assert.match(html,/4 × Lovely Bunch Still Apple Juice/)
- assert.match(html,/LB-001/)
+ assert.doesNotMatch(html,/LB-001/)
  assert.match(html,/Auto · Needs Delivery/)
  assert.doesNotMatch(html,/Production|Scheduled · 2026/)
  const split={...fixture,xm_order_stops:{stops:[fixture.xm_order_stops.stops[0],{id:'other',name:'West',address:'200 Example St',qty:{apple:1}}]}}

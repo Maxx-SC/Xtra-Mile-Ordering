@@ -17,7 +17,7 @@ export default function OrderContents({o,money,tracking,phone,stage,address}){
    </div>):<span>{address||'Address unavailable'}</span>}
   </div>}
   {lines.length?<ul className="order-item-list" aria-label="Order items">{lines.map((l,i)=><li key={i}>
-   <span>{l.quantity_cases} × {itemName(l)}<small>{l.products?.sku||l.sku_snapshot||l.product_id}</small></span>
+   <span>{l.quantity_cases} × {itemName(l)}</span>
    <b>{l.line_total==null?'Quote':money(l.line_total)}</b>
   </li>)}</ul>:<p>No items available</p>}
  </div>
