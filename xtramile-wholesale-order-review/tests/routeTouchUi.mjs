@@ -5,6 +5,7 @@ import React from 'react'
 import {create,act} from 'react-test-renderer'
 import assert from 'node:assert/strict'
 import {day} from '../src/insights.js'
+import {shiftMonth} from '../src/routeMonth.js'
 const temp=await mkdtemp('node_modules/.route-touch-'),fixture=temp+'/bundle.mjs'
 try{
  await build({entryPoints:['src/SalesWeek.jsx'],outfile:fixture,format:'esm',bundle:true,platform:'node',external:['react','react-dom','lucide-react'],loader:{'.css':'empty'},plugins:[{name:'mock-main',setup(b){b.onResolve({filter:/\.\/main\.jsx$/},()=>({path:'main',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`export const supabase={auth:{getSession:async()=>({data:{session:{access_token:'mock'}}})}}`,loader:'js'}))}}]})
@@ -35,6 +36,7 @@ try{
  function mock(el){
   if(el.props.className==='route-calendar-week-scroll')return frame
   if(el.props.className==='card route-calendar')return {contains:()=>true}
+  if(el.props.className==='route-month-page')return {contains:()=>false,getBoundingClientRect:()=>({left:20,right:380,top:100,bottom:600})}
   if(el.props['data-route-day'])return section(el.props['data-route-day'])
   const l={}
   if(el.props['aria-label']?.endsWith(' · Visit'))targets.set(el.props['aria-label'],l)
@@ -108,5 +110,51 @@ try{
  await act(async()=>dateSection(week(today,1)[6]).props.onDrop(native))
  assert.equal(changes.at(-1).due,week(today,1)[6]);assert.equal(period(),original)
  await act(async()=>ui.unmount())
+ // Month swipe navigation, with no swipe on a mostly vertical gesture.
+ mobile=true
+ const month=shiftMonth(today),nextMonth=shiftMonth(month,1),previousMonth=shiftMonth(month,-1)
+ const startDate=month.slice(0,8)+'02',nextDate=nextMonth.slice(0,8)+'04',previousDate=previousMonth.slice(0,8)+'04'
+ await mount([event('Month Stop',startDate)])
+ await click(button('Month'))
+ const monthOrigin=period(),count=changes.length
+ const swipeGrid=()=>ui.root.findByProps({className:'route-month-swipe'})
+ const pointer=(x,y)=>({pointerType:'touch',isPrimary:true,pointerId:3,clientX:x,clientY:y})
+ const swipeMonth=async(x,y,xx,yy)=>act(async()=>{swipeGrid().props.onPointerDown(pointer(x,y));swipeGrid().props.onPointerUp(pointer(xx,yy))})
+ await swipeMonth(300,200,100,220)
+ assert.ok(dateSection(nextDate));assert.notEqual(period(),monthOrigin)
+ await swipeMonth(100,200,300,220)
+ assert.equal(period(),monthOrigin)
+ await swipeMonth(100,200,150,400)
+ assert.equal(period(),monthOrigin);assert.equal(changes.length,count)
+ // Touch hold and sideways edge preview retain the original drag tile.
+ await click(dateSection(startDate).findAllByType('button')[0])
+ l=targets.get('Month Stop · Visit')
+ await act(async()=>{l.touchstart(te(150,240));await delay(450);l.touchmove(te(375,240));await delay(700)})
+ assert.ok(dateSection(nextDate));assert.notEqual(period(),monthOrigin)
+ assert.ok(ui.root.findAllByProps({'data-route-retained':true}).length)
+ hit=nextDate
+ await act(async()=>l.touchend(te(180,240,true)))
+ assert.equal(changes.at(-1).due,nextDate);assert.equal(period(),monthOrigin)
+ assert.equal(changes.length,count+1);assert.equal(raf.size,0)
+ await act(async()=>ui.unmount())
+ // Desktop edge previews in both directions; releasing off-grid or cancelling
+ // leaves the event's date unchanged.
+ mobile=false
+ await mount([event('Month Desktop',startDate)])
+ await click(button('Month'))
+ const livePage=()=>ui.root.findAllByProps({className:'route-month-page'}).find(p=>!p.props['data-route-retained'])
+ await act(async()=>tile('Month Desktop').props.onDragStart(native))
+ await act(async()=>{livePage().props.onDragOver({...native,clientX:22,clientY:240});await delay(700)})
+ assert.ok(dateSection(previousDate));assert.notEqual(period(),monthOrigin)
+ await act(async()=>tile('Month Desktop').props.onDragEnd())
+ assert.equal(period(),monthOrigin);assert.equal(changes.length,count+1)
+ await act(async()=>tile('Month Desktop').props.onDragStart(native))
+ await act(async()=>{livePage().props.onDragOver({...native,clientX:378,clientY:240});await delay(700)})
+ assert.ok(dateSection(nextDate));assert.notEqual(period(),monthOrigin)
+ await act(async()=>dateSection(nextDate).props.onDrop(native))
+ assert.equal(changes.at(-1).due,nextDate);assert.equal(period(),monthOrigin)
+ assert.equal(changes.length,count+2)
+ await act(async()=>ui.unmount())
+ console.log('Month horizontal swipe, vertical scroll, touch drag across months, desktop edge previews, and cancellation passed.')
  console.log('Mobile whole-card long-press touch moves, vertical edge scrolling, cancellation, tap quick edit, native swipe, read-only event, and desktop previous/next edge previews passed.')
 }finally{await rm(temp,{recursive:true,force:true})}
