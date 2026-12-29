@@ -60,6 +60,10 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 }
 .desk .tools button.route-calendar-action:disabled{opacity:.55;cursor:default}
 
+.desk .route-calendar .route-calendar-instructions{margin:10px 0 6px;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);color:var(--ink2)}
+.desk .route-calendar .route-calendar-instructions summary{box-sizing:border-box;min-height:44px;padding:12px;cursor:pointer;font:inherit;font-weight:650;color:var(--accent2)}
+.desk .route-calendar .route-calendar-instructions summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:var(--corner,9px)}
+.desk .route-calendar .route-calendar-instructions .route-add-hint{margin:0;padding:0 12px 12px}
 .desk .route-calendar .route-add-hint{font-size:13px;color:var(--quiet);margin:12px 0 6px}
 .desk .route-calendar :is(button.route-calendar-dayhead,button.month-day){
  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none

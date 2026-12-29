@@ -26,3 +26,10 @@
 .xm-review-total{border-top:1px solid var(--line,currentColor);padding-top:10px}
 .xmassist .xmbar{display:flex;flex-wrap:wrap;gap:8px}
 .xmassist .xmbar button{max-width:100%;white-space:normal}
+
+.xm-manual-prices{display:grid;gap:.65rem;margin:.8rem 0;padding:.8rem;border:1px solid var(--line,currentColor);border-radius:.7rem}
+.xm-manual-prices>label:first-child{display:flex;align-items:center;gap:.5rem}
+.xm-manual-prices>label:first-child input{width:auto}
+.xm-manual-price-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,8rem);align-items:center;gap:.5rem}
+.xm-manual-price-field small{display:block}
+.xm-manual-price-field input{min-width:0;width:100%;font-size:16px}

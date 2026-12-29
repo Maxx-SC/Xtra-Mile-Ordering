@@ -13,7 +13,7 @@ export function InvoiceWatcher({keys,onUpdate}){
   async function check(){
    if(!active||running||document.hidden||Date.now()-last<15000)return
    running=true;last=Date.now()
-   const entries={},unverified=new Set(ids)
+   const entries={},mappingIssues={},unverified=new Set(ids)
    try{
     for(let start=0;start<ids.length;start+=24){
      const {data,error}=await supabase.functions.invoke('xm-order-invoice-status',{body:{ids:ids.slice(start,start+24)}})
@@ -21,11 +21,16 @@ export function InvoiceWatcher({keys,onUpdate}){
      if(error||!data?.byOrder)continue
      for(const id of ids.slice(start,start+24)){
       const x=data.byOrder[id]
+      if(['missing-link','recipient-mismatch'].includes(data.mappingIssues?.[id]))mappingIssues[id]=data.mappingIssues[id]
       if(x&&statusesAllowed.has(x.status)&&typeof x.invoiceId==='string'){entries[id]=x;unverified.delete(id)}
      }
     }
    }finally{
-    if(active)onUpdate(prev=>({byOrder:{...prev.byOrder,...entries},at:Date.now(),unverified:unverified.size}))
+    if(active)onUpdate(prev=>{
+     const byOrder={...prev.byOrder},issues={...prev.mappingIssues}
+     for(const id of ids){delete byOrder[id];delete issues[id]}
+     return {byOrder:{...byOrder,...entries},mappingIssues:{...issues,...mappingIssues},at:Date.now(),unverified:unverified.size}
+    })
     running=false
    }
   }

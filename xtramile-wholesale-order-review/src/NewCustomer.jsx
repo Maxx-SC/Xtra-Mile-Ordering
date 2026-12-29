@@ -13,6 +13,7 @@ const empty={state:'SC'}
 export default function NewCustomer({refresh,current,busy,setBusy}){
  const [open,toggle]=useState(false),[values,set]=useState(empty),[message,say]=useState('')
  const saving=useRef(false)
+ const [review,setReview]=useState([]),[separate,setSeparate]=useState(false)
  async function submit(e){
   e.preventDefault()
   if(saving.current||busy)return
@@ -23,14 +24,15 @@ export default function NewCustomer({refresh,current,busy,setBusy}){
   if(fields.some(([key])=>key!=='phone'&&!details[key])||!/^\S+@[^@\s]+\.\S+$/.test(details.email)||!/^[A-Z]{2}$/.test(details.state)||!/^\d{5}(-\d{4})?$/.test(details.zip_code))return say('Check the required fields, email, two-letter state and ZIP code.')
   if(details.phone&&!/^[2-9]\d{9}$/.test(number))return say('Enter a valid US phone number or leave it blank.')
   if(!window.confirm('Create '+details.business_name+' using '+details.email+' and sync to the live Square Customer Directory? A matching customer may be linked. After approval, this address will receive a password setup link with access to this account and its orders.'))return
+  if(review.length){if(!separate)return say('Confirm this is a genuinely separate buyer with a new login, or restore the archived account.');details.archived_review=review;details.confirmed_separate_buyer=true}
   saving.current=true;setBusy(true);say('Checking for duplicate accounts…')
   let created=false
   try{
    const {data,error}=await supabase.rpc('xm_admin_create_buyer',{details})
    if(error)throw error
-   if(data?.duplicate){say('Possible duplicate. Check current and archived accounts for the same email, phone or location. No new customer was created.');return}
+   if(data?.duplicate){setReview(data.archived_matches||[]);setSeparate(false);say(data.reason==='archived'?'Archived match: review the prior account before creating a separate buyer.':data.reason==='email'?'This login email is already reserved. Restore or recover the existing account, or use a new unique email.':'An active account matches this phone or business location. No new customer was created.');return}
    if(!data?.id||!data.updated_at)throw Error()
-   created=true;current(false);set(empty);say('Customer saved. Checking Square…')
+   created=true;current(false);set(empty);setReview([]);setSeparate(false);say('Customer saved. Checking Square…')
    const response=await supabase.functions.invoke('xm-approve-retailer',{body:{id:data.id,version:data.updated_at,mode:'approve',inviteOnApproval:true}})
    if(response.error)throw response.error
    const result=response.data?.result
@@ -48,8 +50,8 @@ export default function NewCustomer({refresh,current,busy,setBusy}){
  {open&&<form onSubmit={submit}>
  <p style={{margin:'12px 0'}}>Square uses the business name. Approved customers receive a password setup email.</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(235px,100%),1fr))',gap:14}}>
- {fields.map(([key,label,max])=><label key={key}>{label}<input style={{width:'100%',marginTop:5}} disabled={busy} autoComplete="off" type={key==='email'?'email':key==='phone'?'tel':'text'} value={values[key]||''} maxLength={max} required={key!=='phone'} onChange={e=>set({...values,[key]:e.target.value})}/></label>)}
- </div><button style={{marginTop:16}} type="submit" disabled={busy} className="primary">{saving.current?'Saving…':'Create & Sync To Square'}</button>
+ {fields.map(([key,label,max])=><label key={key}>{label}<input style={{width:'100%',marginTop:5}} disabled={busy} autoComplete="off" type={key==='email'?'email':key==='phone'?'tel':'text'} value={values[key]||''} maxLength={max} required={key!=='phone'} onChange={e=>{set({...values,[key]:e.target.value});setReview([]);setSeparate(false)}}/></label>)}
+ </div>{review.length>0&&<section className="xm-compare"><h4>Archived accounts found</h4>{review.map(r=><p key={r.id}><strong>{r.business_name}</strong> · {r.delivery_address}, {r.city} · {r.square_linked?'Square linked':'Not linked'}</p>)}<p>Restore the old account for the same ownership. Create a separate buyer only for genuinely distinct ownership; archived sales and Square links stay with their original record.</p><label><input type="checkbox" checked={separate} onChange={e=>setSeparate(e.target.checked)}/>I verified this is separate ownership with an unused login email.</label></section>}<button style={{marginTop:16}} type="submit" disabled={busy||(review.length>0&&!separate)} className="primary">{saving.current?'Saving…':'Create & Sync To Square'}</button>
  </form>}
  {message&&<p role="status" style={{marginTop:12}}>{message}</p>}
  </section>

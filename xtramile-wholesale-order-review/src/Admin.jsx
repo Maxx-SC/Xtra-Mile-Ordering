@@ -77,12 +77,13 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const invoiceKeys=orders.filter(o=>realInvoice(o)&&!archive?.has(o.id)&&!/cancel|void|reject|refund/i.test(o.order_status||'')&&customerNames.get(o.customer_id)?.trim().toLowerCase()!=='xtra-mile internal validation'&&o.id!=='6b47047d-bcb9-4782-a7fd-92d0ffa34adf').slice(0,120).map(o=>o.id).sort().join(',')
   const all=orders.map(order=>{
    const invoice=realInvoice(order)?verifiedStatus(invoiceFeed,order.id,order.square_invoice_id):null
-   const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true}:order
+   const mappingIssue=invoiceFeed.mappingIssues?.[order.id]
+   const o=invoice?{...order,square_invoice_status:invoice.status,invoice_method:invoice.method,invoice_verified:true,invoice_mapping:invoice.mapping}: {...order,invoice_mapping_issue:mappingIssue}
    return reconcile({...o,city:cities.get(o.customer_id)||"Unknown city",...classify({...o,internal:o.id==='6b47047d-bcb9-4782-a7fd-92d0ffa34adf'||customerNames.get(o.customer_id)?.trim().toLowerCase()==='xtra-mile internal validation'},today),date:day(o.created_at),account:customerNames.get(o.customer_id)||o.customer_id||'Unknown retailer'})
   })
   const choices=new Map(all.map(o=>[o.city.toLowerCase(),o.city]))
   const rows=all.filter(o=>(!city||o.city.toLowerCase()===city)&&matchesDate(o,basis,bounds)&&[o.account,o.city,o.id,o.square_invoice_number,o.manual?.reference].join(' ').toLowerCase().includes(query.trim().replace(/^#/,'').toLowerCase()))
-  const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Invoiced':invoiced,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review,'Overdue':o=>o.late,'Drafts':o=>!o.manual&&o.square_invoice_status==='DRAFT'}
+  const filters={'All Orders':()=>true,'Set Delivery':o=>o.delivery,'Invoiced':invoiced,'Quotes':o=>o.requires_quote,'Sync Review':o=>o.review||o.invoice_mapping_issue||o.invoice_mapping==='business-name-review','Overdue':o=>o.late,'Drafts':o=>!o.manual&&o.square_invoice_status==='DRAFT'}
   const active=rows.filter(o=>!archive?.has(o.id)).sort((a,b)=>section==='Upcoming'?byDelivery(a,b):Date.parse(b.created_at)-Date.parse(a.created_at))
   const visible=active.filter(o=>section==='All'||orderQueue(o)===section)
   const selectSection=name=>{view(name);choose('All Orders')}
@@ -94,7 +95,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
   const addresses=new Map(customers.map(c=>[c.id,c.delivery_address]))
   const report=summarize(shown,group)
   const loadCandidates=shown.filter(o=>!o.manual&&o.live&&!o.internal&&!o.requires_quote&&o.confirmed_delivery_date&&realInvoice(o)&&!/cancel|void|reject|refund/i.test(o.order_status||''))
-  const loadStage=o=>loadInvoiceStage(o.square_invoice_status,o.invoice_verified)
+  const loadStage=o=>o.invoice_mapping_issue?'Check Square':loadInvoiceStage(o.square_invoice_status,o.invoice_verified)
   const loading=loadCandidates.filter(o=>loadStage(o)==='Load')
   const delivered=loadCandidates.filter(o=>loadStage(o)==='Delivered')
   const unchecked=loadCandidates.filter(o=>loadStage(o)==='Check Square')
@@ -128,7 +129,9 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
       <div className="order-billing">
       {(!o.manual||o.conflict)&&<b>{o.square_invoice_number&&'#'+o.square_invoice_number} {invoiceLabels[o.square_invoice_status]||o.square_invoice_status||'No invoice status'}</b>}
 
-      {!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
+      {o.invoice_mapping_issue&&<p role="alert">Square recipient does not match a verified retailer link. Review in Square before issuing.</p>}
+      {o.invoice_mapping==='business-name-review'&&<p>Square customer ID matches · business display name needs review.</p>}
+      {!o.invoice_mapping_issue&&o.invoice_verified&&!o.manual&&o.live&&!o.internal&&o.square_invoice_status==='DRAFT'&&!/cancel|void|reject|refund/i.test(o.order_status)&&<DraftLink id={o.square_invoice_id} number={o.square_invoice_number}/>}
       
       {publishedInvoice.has(o.square_invoice_status)&&o.invoice_method&&<p>{o.invoice_method==='SHARE_MANUALLY'?'Square link · share manually':o.invoice_method==='SMS'?'Square text delivery':'Square email delivery'}</p>}
       <p>{o.manual?'Original sync':'Sync'} · {o.invoice_sync_status||'Unknown'}</p>
@@ -164,7 +167,7 @@ export default function Admin({products,archiveControl,refresh,customers,orders,
     </div>
     {categories.message&&<p role="status">{categories.message}</p>}
     <section className="orders-board">
-    {invoiceKeys&&(!invoiceFeed.at||invoiceFeed.unverified>0)&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Square · '+invoiceFeed.unverified+' unverified · Last known status':''}</p>}
+    {invoiceKeys&&(!invoiceFeed.at||invoiceFeed.unverified>0)&&<p role="status">{!invoiceFeed.at?'Checking Square invoice status…':invoiceFeed.unverified?'Square · '+invoiceFeed.unverified+' unverified · Check Square before issuing':''}</p>}
     <details className="desk-search"><summary>Search &amp; filters{(query||city||period!=='All dates'||filter!=='All Orders')?' · Active':''}</summary>
     {phone?<PhoneFilters {...{query,search,filter,choose:changeFilter,visible,archived,archive,filters,city,dates}}>{fields}</PhoneFilters>:<>{fields}{dates}</>}
     {period==='Custom range'&&from&&to&&from>to&&<p role="alert">Choose an end date on or after the start date.</p>}
