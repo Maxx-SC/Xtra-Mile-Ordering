@@ -414,7 +414,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
   {index===-1?<CalendarFollowUps/>:index===3?<SalesPlanner {...{model,accounts}}/>:data&&(<Sales key={index===1?'reorders':'review'} {...{model,accounts,index,setIndex}}/>)}
  </>}
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
- <div hidden={page!==6||!campaign}><Campaigns/></div>
+ <div hidden={page!==6||!campaign}><Campaigns accounts={accounts}/></div>
  {data&&<div hidden={page!==6||campaign}><Outreach key={version+JSON.stringify(outreach.map(r=>r.item))} rows={outreach} accounts={accounts}/></div>}
  {page===11&&<QuickReview accounts={directory} control={archiveControl} navigate={navigate} refresh={refresh}/>}
  {page===10&&<Notifications items={alerts} open={openAlert}

@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from 'react'
 import {supabase} from './main.jsx'
+import {accountMatches} from './AccountPicker.jsx'
 const topics=['New releases','Specials','Discounts']
 const field={width:'100%',padding:11,margin:'6px 0 14px',borderRadius:9,background:'var(--paper,white)',color:'var(--ink2,#111)',border:'1px solid var(--edge,#ccc)',font:'inherit'}
 const demo=false
@@ -36,7 +37,7 @@ const examples=[
  ['This week’s special — [offer]','This week we’re featuring [offer]. Available through [date]. Reply with the cases you’d like.'],
  ['Save [amount] on [product]','Order [quantity] cases by [date] to receive [discount]. Reply to reserve your order.']
 ]
-export default function Campaigns(){
+export default function Campaigns({accounts=[]}){
  const [topic,set]=useState(0),[subject,title]=useState(''),[body,write]=useState(''),[review,show]=useState(null),[status,say]=useState(''),[busy,lock]=useState(false)
  const [id,identify]=useState(null)
  function reset(){show(null);say('');identify(null)}
@@ -55,7 +56,7 @@ export default function Campaigns(){
  }catch{say(send?'Delivery status unknown. Check provider activity before retrying.':'Unable to load audience.')}finally{lock(false)}
  }
  const valid=subject.trim()&&body.trim()&&!/[\[\]]/.test(subject+body)
- return <>{!demo&&<Onboarding/>}<div className="salesgrid"><article className="card">
+ return <>{!demo&&<Onboarding accounts={accounts}/>}<div className="salesgrid"><article className="card">
  <h3>Email Campaigns</h3><p>Audience: subscribers to the selected topic.</p>
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
  <label>Campaign type<select style={field} value={topic} onChange={e=>{set(Number(e.target.value));reset()}}>{topics.map((t,i)=><option key={t} value={i}>{t}</option>)}</select></label>
@@ -89,7 +90,8 @@ Thanks for supporting our local business!
 Maxx Baldino
 Xtra-Mile Beverage Company`]
 const footer='Xtra-Mile portal announcement · Reply UNSUBSCRIBE to stop marketing emails. Order updates are separate.'
-function Onboarding(){
+function Onboarding({accounts}){
+ const [accountQuery,searchAccount]=useState('')
  const [cfg,config]=useState(null),[queue,rows]=useState([]),[status,say]=useState(''),[busy,lock]=useState(false),[people,list]=useState(null),[dirty,edit]=useState(false)
  async function load(operation='read',target=null){
   lock(true);say('')
@@ -128,6 +130,8 @@ function Onboarding(){
   }catch{say('Directory review incomplete. Try again.')}finally{lock(false)}
  }
  function change(p){config({...cfg,...p});edit(true);say('')}
+ const accountById=new Map(accounts.map(a=>[a.id,a]))
+ const matchingQueue=queue.filter(r=>accountMatches({...accountById.get(r.customer),email:r.address},accountQuery))
  return <article className="card" style={{marginBottom:18,overflowWrap:'anywhere'}}>
  <h3>New customer welcome</h3>
  <fieldset disabled={busy} style={{padding:0,border:0,minWidth:0}}>
@@ -144,7 +148,9 @@ function Onboarding(){
  <p role="status">{status}</p>
  {cfg&&<details><summary>Welcome queue ({queue.length})</summary>
  <p>Reserve once before sending through Gmail. Mark sent only after confirming delivery to Gmail. Reserved addresses are held for review.</p>
- {queue.map(r=><div key={r.customer}>{r.address} · {r.claimed?'Reserved':'Ready'} <button className="plain" disabled={dirty||!cfg.enabled} onClick={()=>load(r.claimed?'sent':'claim',r.customer)}>{(r.claimed?'Mark sent ':'Reserve ')+r.address}</button></div>)}</details>}
+ <label>Search account name<input type="search" style={field} value={accountQuery} placeholder="Business name, contact or email" onChange={e=>searchAccount(e.target.value)}/></label>
+ {accountQuery.trim()&&!matchingQueue.length&&<p>No matching accounts.</p>}
+ {matchingQueue.map(r=><div key={r.customer}>{accountById.get(r.customer)?.business_name&&<strong>{accountById.get(r.customer).business_name} · </strong>}{r.address} · {r.claimed?'Reserved':'Ready'} <button className="plain" disabled={dirty||!cfg.enabled} onClick={()=>load(r.claimed?'sent':'claim',r.customer)}>{(r.claimed?'Mark sent ':'Reserve ')+r.address}</button></div>)}</details>}
  <hr/>
  <details><summary>Portal announcement · Review only</summary>
  <h3>Meet your new Xtra-Mile ordering dashboard</h3>
