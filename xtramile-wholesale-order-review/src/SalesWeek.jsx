@@ -421,7 +421,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  }
  const [month,setMonth]=useState(''),[expandedDay,setExpandedDay]=useState('')
  // Preview the next week without committing navigation or rescheduling the event.
- const [previewWeeks,advance]=useState(0)
+ const [previewWeeks,advance]=useState(0),[previewMonths,advanceMonth]=useState(0)
+ const [monthSlide,setMonthSlide]=useState(0),monthGrid=React.useRef(null),monthSwipe=React.useRef(null),swipeClick=React.useRef(0)
  const edgeTimer=React.useRef(null), edgeDirection=React.useRef(0),touchSource=React.useRef(null)
  const [waiting,setWaiting]=useState(false)
  const [touchPreview,setTouchPreview]=useState(null),touchFrame=React.useRef(null),calendarRoot=React.useRef(null),touchLive=React.useRef(null)
@@ -437,6 +438,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   stopWaiting()
   edgeDirection.current=0
   advance(0)
+  advanceMonth(0)
+  monthSwipe.current=null
   setDrag(null)
   highlight('')
  }
@@ -455,6 +458,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
    window.removeEventListener('blur',cancelTouch)
   }
  },[drag,locked,mobileWeek,month])
+ React.useEffect(()=>()=>clearTimeout(edgeTimer.current),[])
  function dragOverDay(e,d){
   if(!drag||locked)return
   const same=batch?Array.from(batch.keys()).every(item=>items.find(r=>r.item===item)?.saved.due===d):drag.saved.due===d
@@ -464,6 +468,9 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   if(month||mobileWeek)return
   const rect=e.currentTarget.getBoundingClientRect()
   const direction=d===days[0]&&e.clientX-rect.left<=40?-1:d===days[6]&&rect.right-e.clientX<=40?1:0
+  waitAtEdge(direction,false)
+ }
+ function waitAtEdge(direction,monthly){
   if(!direction||edgeDirection.current!==direction){
    stopWaiting()
    edgeDirection.current=direction
@@ -473,15 +480,44 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
    edgeTimer.current=setTimeout(()=>{
     stopWaiting()
     highlight('')
-    advance(n=>n+direction)
+    if(monthly){setMonthSlide(direction);advanceMonth(n=>n+direction)}
+    else advance(n=>n+direction)
    },650)
   }
+ }
+ function monthEdge(x,y){
+  const rect=monthGrid.current?.getBoundingClientRect?.()
+  if(!rect||y<rect.top||y>rect.bottom||x<rect.left-12||x>rect.right+12)return 0
+  const edge=Math.min(40,(rect.right-rect.left)/4)
+  return x<=rect.left+edge?-1:x>=rect.right-edge?1:0
+ }
+ function nativeMonthOver(e){
+  if(!drag||locked||touchSource.current)return
+  e.preventDefault()
+  waitAtEdge(monthEdge(e.clientX,e.clientY),true)
+ }
+ function nativeMonthLeave(e){
+  if(!e.currentTarget.contains(e.relatedTarget)){stopWaiting();edgeDirection.current=0;highlight('')}
+ }
+ function beginMonthSwipe(e){
+  if(locked||drag||e.pointerType!=='touch'||!e.isPrimary)return
+  monthSwipe.current={id:e.pointerId,x:e.clientX,y:e.clientY}
+ }
+ function finishMonthSwipe(e){
+  const start=monthSwipe.current
+  monthSwipe.current=null
+  if(!start||start.id!==e.pointerId||locked||drag||touchSource.current)return
+  const dx=e.clientX-start.x,dy=e.clientY-start.y
+  if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.5)return
+  swipeClick.current=Date.now()
+  const direction=dx<0?1:-1
+  openMonth(shiftMonth(month,direction),direction)
  }
  // Keep state current across animation callbacks without restarting the gesture.
  touchLive.current={locked,batch,month,mobileWeek,items:()=>plans([...model.all,model.routeEvents||[]]),drop: (r,d)=>drop(r,d,true)}
  function touchTarget(x,y){
   const target=document.elementFromPoint(x,y)?.closest('[data-route-day]')
-  if(!target||target.hidden||target.dataset.routeRetained||calendarRoot.current&&!calendarRoot.current.contains(target))return ''
+  if(!target||target.hidden||target.dataset.routeRetained||target.closest?.('[data-route-retained=true]')||calendarRoot.current&&!calendarRoot.current.contains(target))return ''
   return target.dataset.routeDay||''
  }
  function touchHighlight(source){
@@ -501,6 +537,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   if(!source)return
   if(touchLive.current.locked){cancelTouch();return}
   if(source.moved){
+   const direction=touchLive.current.month?monthEdge(source.x,source.y):0
+   if(touchLive.current.month)waitAtEdge(direction,true)
    const frame=source.originFrame
    const viewport=window.visualViewport?.height||window.innerHeight||0
    const rect=frame?.getBoundingClientRect()
@@ -512,7 +550,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
    if(threshold>0){
     const up=source.y<top+threshold,down=source.y>bottom-threshold
     const speed=up?-Math.min(24,Math.max(2,24*(top+threshold-source.y)/threshold)):down?Math.min(24,Math.max(2,24*(source.y-bottom+threshold)/threshold)):0
-    if(speed){
+    if(speed&&!direction){
      if(frame)frame.scrollTop+=speed
      else window.scrollBy?.(0,speed)
     }
@@ -524,6 +562,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  function startTouch(r,x,y){
   const {locked,batch,month,mobileWeek}=touchLive.current
   if(locked||touchSource.current||(batch&&!batch.has(r.item)))return false
+  monthSwipe.current=null
   const frame=!month&&mobileWeek?weekScroller.current:null
   touchSource.current={r,x,y,startX:x,startY:y,moved:false,originFrame:frame,originTop:frame?.scrollTop,originPage:window.scrollY}
   manualScroll.current=true
@@ -538,6 +577,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   source.x=x;source.y=y
   source.moved||=Math.hypot(x-source.startX,y-source.startY)>10
   setTouchPreview(prev=>prev?{...prev,x,y}:null)
+  if(touchLive.current.month)waitAtEdge(source.moved?monthEdge(x,y):0,true)
   touchHighlight(source)
  }
  function endTouch(x,y){
@@ -566,6 +606,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   try{if(!await update(change))notify('Move unconfirmed. Refresh the calendar and review this event before retrying.')}finally{inFlight.current=false;saving(false)}
  }
  const today=day(Date.now()),days=week(today,offset+previewWeeks),items=plans([...model.all,model.routeEvents||[]])
+ const displayedMonth=month?shiftMonth(month,previewMonths):''
  const visibleDays=mobileWeek?[...week(today,offset-1),...days,...week(today,offset+1)]:days
  // Keep the native drag source mounted. Removing it can terminate a browser drag.
  const originalDays=previewWeeks?week(today,offset):[]
@@ -636,7 +677,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   jump(next)
   setFocus(date)
  }
- function openMonth(date){reset();pick('');show('');setMonth(shiftMonth(date));setExpandedDay(shiftMonth(date)===shiftMonth(today)?today:'')}
+ function openMonth(date,direction=0){reset();pick('');show('');setMonthSlide(direction);setMonth(shiftMonth(date));setExpandedDay(shiftMonth(date)===shiftMonth(today)?today:'')}
  function expandDay(date){setExpandedDay(date);if(batch&&date)setDestination(date)}
  const route=routes.find(r=>r.date===review)
  function send(list){
@@ -650,13 +691,13 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   return <FollowUpTile key={r.item} compact={compact} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent,touchTile,mobileWeek}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
  }
  return <><article ref={calendarRoot} className="card route-calendar">
- <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(month).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
+ <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(displayedMonth).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
  <div className="tools" style={{flexWrap:'wrap'}}>
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>openWeek(expandedDay||month)}>Week</button>
  <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button>
- <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1)):jump(offset-1)}>← Previous</button>
+ <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1),-1):jump(offset-1)}>← Previous</button>
  <button disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
- <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1)):jump(offset+1)}>Next →</button>
+ <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1),1):jump(offset+1)}>Next →</button>
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
  <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
  {quickEvent&&<RouteEvent date={quickEvent.saved.due} event={quickEvent} model={{...model,sync:syncInPlace}} accounts={accounts}
@@ -670,10 +711,10 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {result&&<p role="status">{result}</p>}
  {adding&&<RouteEvent date={adding} model={{...model,sync:syncInPlace}} accounts={accounts} close={()=>addEvent('')} saved={()=>addEvent('')}/>}
  <details className="route-calendar-instructions"><summary>Route Calendar Instructions</summary>
-  <p className="route-add-hint">{month?'Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.'):(mobileWeek?'Tap an event to quick edit. Hold an event and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
+  <p className="route-add-hint">{month?'Swipe left or right to change months. Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.')+' Hold at the left or right edge to switch months while dragging.':(mobileWeek?'Tap an event to quick edit. Hold an event and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} New stops sync to Google Calendar hourly.</p>
  </details>
- {((drag&&!touchPreview)||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Drop on any date in the month to move.':drag&&!mobileWeek?'Hold at the far left of Monday for earlier weeks or far right of Sunday for later weeks. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
- {touchPreview&&<div className="route-drag-preview" aria-hidden="true" style={{left:touchPreview.x,top:touchPreview.y}}><strong>{touchPreview.name}</strong><small>{over?'Move to '+full(over):'Drag to a date'}</small></div>}
+ {((drag&&!touchPreview)||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Hold at the left or right edge to switch months. Drop on a date to move.':drag&&!mobileWeek?'Hold at the far left of Monday for earlier weeks or far right of Sunday for later weeks. Drop on a date to move.':batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
+ {touchPreview&&<div className="route-drag-preview" aria-hidden="true" style={{left:touchPreview.x,top:touchPreview.y}}><strong>{touchPreview.name}</strong><small>{waiting&&month?(waiting<0?'Previous month…':'Next month…'):over?'Move to '+full(over):'Drag to a date'}</small></div>}
  {calendar.status&&<p role="status">{calendar.status}</p>}
  <p role="status">{moving?'Saving new date…':result?'':model.busy?'Loading follow-ups…':model.message}</p>
  {active&&<section ref={panel} style={{marginTop:18,padding:18,border:'1px solid var(--edge)',borderRadius:14,scrollMarginTop:90}}>
@@ -694,7 +735,20 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  {editing&&<Action calendar key={active.item+active.saved.changed} r={activeDetails(active,keys)} model={{...model,sync:update}} accounts={accounts} Outreach={Outreach} reorder={active.index===1}/>}
  </section>}
 
- {month?<MonthGrid {...{month,today,items,locked}} events={calendar.events} expanded={expandedDay} expand={expandDay} {...{entry,drag,over,dragOverDay,drop,batch,openWeek,moveBatch}} leaveDay={d=>highlight(prev=>prev===d?'':prev)} addEvent={addEvent} toggleDay={rows=>selectBatch(prev=>prev?toggleDaySelection(prev,rows):null)}/>:<>
+ {month?<div className="route-month-swipe" onPointerDown={beginMonthSwipe} onPointerUp={finishMonthSwipe}
+  onPointerCancel={()=>{monthSwipe.current=null}} onClickCapture={e=>{if(e.detail&&Date.now()-swipeClick.current<350){e.preventDefault();e.stopPropagation()}}}>
+  {(previewMonths?[month,displayedMonth]:[month]).map(d=>{
+   const retained=d!==displayedMonth
+   return <div key={d} ref={retained?null:monthGrid} className="route-month-page" data-route-retained={retained||undefined} aria-hidden={retained||undefined}
+    data-month-slide={!retained&&monthSlide?(monthSlide<0?'past':'future'):undefined}
+    data-month-edge={!retained&&waiting?(waiting<0?'past':'future'):undefined}
+    onDragOver={retained?undefined:nativeMonthOver} onDragLeave={retained?undefined:nativeMonthLeave}>
+    <MonthGrid month={d} {...{today,items,locked}} events={calendar.events} expanded={d===month?expandedDay:''} expand={expandDay}
+     {...{entry,drag,over,dragOverDay,drop,batch,openWeek,moveBatch}} leaveDay={date=>highlight(prev=>prev===date?'':prev)}
+     addEvent={addEvent} toggleDay={rows=>selectBatch(prev=>prev?toggleDaySelection(prev,rows):null)}/>
+   </div>
+  })}
+ </div>:<>
  <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-Step Colors</summary>
  <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
  {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
