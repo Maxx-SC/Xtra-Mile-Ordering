@@ -223,3 +223,15 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 
 .desk .route-expected-reorder{display:grid;gap:3px;padding:10px 0;border-bottom:1px solid var(--edge)}
 .desk .route-expected-reorder span{color:var(--quiet)}
+
+/* The month grid accepts horizontal swipes without taking over vertical scrolling. */
+.desk .route-calendar .route-month-swipe{position:relative;touch-action:pan-y pinch-zoom;min-width:0}
+.desk .route-calendar .route-month-page{position:relative;min-width:0}
+.desk .route-calendar .route-month-page[data-month-edge=past]{box-shadow:inset 5px 0 0 var(--accent2)}
+.desk .route-calendar .route-month-page[data-month-edge=future]{box-shadow:inset -5px 0 0 var(--accent2)}
+@media(prefers-reduced-motion:no-preference){
+ .desk .route-calendar .route-month-page[data-month-slide=past]{animation:route-month-past 180ms ease-out}
+ .desk .route-calendar .route-month-page[data-month-slide=future]{animation:route-month-future 180ms ease-out}
+ @keyframes route-month-past{from{transform:translateX(-12px);opacity:.7}}
+ @keyframes route-month-future{from{transform:translateX(12px);opacity:.7}}
+}
