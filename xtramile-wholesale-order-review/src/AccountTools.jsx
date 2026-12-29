@@ -2,6 +2,8 @@ import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
 import './accountTools.css'
 import AccountPicker from './AccountPicker.jsx'
+import CaseStepper from './CaseStepper.jsx'
+import {productDisplay} from './orderText.js'
 import {manualPriceOverrides} from './manualOrderPrices.js'
 
 export function RequestReset({account,email='',back}){
@@ -80,7 +82,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  const customer=eligible.find(c=>c.id===id)
  const manual=access?.manual.includes(id)
  const selected=products.filter(p=>qty[p.id]>0)
- const label=p=>[p.brand,p.flavor||p.product_name].filter(Boolean).join(' · ')
+ const label=p=>productDisplay(p,products)
  async function submit(e){
   e.preventDefault()
   if(saving||!customer||!selected.length||running.current)return
@@ -128,8 +130,8 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  {!review&&<fieldset disabled={busy||saving||!access}>
  <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved account" empty="No eligible approved accounts" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
- {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>}
- <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:[label(p),p.sku].filter(Boolean).join(' ').toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
+ {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand or flavor"/></label>}
+ <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:[label(p),p.product_name,p.sku].filter(Boolean).join(' ').toLowerCase().includes(search.trim().toLowerCase())).map(p=><div className="xm-quantity-row" key={p.id}><span>{label(p)}</span><CaseStepper label={label(p)} value={qty[p.id]||0} disabled={busy||saving} onChange={n=>change(old=>({...old,[p.id]:n}))}/></div>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/></label>
  <label>Order notes<input maxLength={500} value={note} onChange={e=>write(e.target.value)}/></label></>}
  </fieldset>}

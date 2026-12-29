@@ -373,17 +373,17 @@ export function UnitEconomics({refresh,standalone=false}){
    </details>
    {standalone&&<button type="button" className="plain" onClick={reload}>Refresh data</button>}
   </div>
-  <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Search brand, flavor or SKU" value={query} onChange={e=>search(e.target.value)}/>
+  <div className="ue-grid"><input type="search" aria-label="Search economics" placeholder="Search brand or flavor" value={query} onChange={e=>search(e.target.value)}/>
   <select aria-label="Product status" value={active?'active':'inactive'} onChange={e=>status(e.target.value==='active')}><option value="active">Active catalog</option><option value="inactive">Deactivated products</option></select></div>
   {error&&<p role="alert">{error}</p>}
   {!rows&&!error&&<p>Loading economics…</p>}
   {rows&&!brands.size&&<p>No matching products.</p>}
   {[...brands].map(([brand,items])=><details key={brand} className="ue-brand"><summary>{brand} · {items.length} {items.length===1?'product':'products'}</summary>
-   {items.map(p=><EconomicsItem key={p.id+'-'+p.units_per_case} p={p}/>)}
+   {items.map(p=><EconomicsItem key={p.id+'-'+p.units_per_case} p={p} duplicates={items.filter(x=>x.product_name===p.product_name&&x.flavor===p.flavor&&x.units_per_case===p.units_per_case).length>1}/>)}
   </details>)}
  </section>
 }
-function EconomicsItem({p}){
+function EconomicsItem({p,duplicates}){
  const pack=Number(p.units_per_case)
  const remote=Array.isArray(p.xm_unit_econ)?p.xm_unit_econ[0]:p.xm_unit_econ
  const [draft,setDraft]=useState(null),[busy,lock]=useState(false),[msg,say]=useState('')
@@ -432,9 +432,9 @@ function EconomicsItem({p}){
  const shelf=amount(data.shelf)
  return <article className="ue-item">
   <h4>{[p.product_name,p.flavor].filter(Boolean).join(' · ')}</h4>
-  <small>{p.sku} · {pack} units per case</small>
+  <small>{duplicates&&p.sku+" · "}{pack} units per case</small>
   {remote&&remote.pack!==pack&&<p>Pack size changed. Review cost and pricing before saving.</p>}
-  <div className="ue-tiers" role="group" aria-label={p.sku+' volume pricing'}>
+  <div className="ue-tiers" role="group" aria-label={[p.brand,p.flavor||p.product_name,pack+' units per case','volume pricing'].filter(Boolean).join(' ')}>
    {ranges.map(([lo,hi],i)=><button type="button" key={lo} aria-pressed={tier===i} onClick={()=>selectTier(i)}>
     <span>{lo}–{hi} cases</span><strong>{dollars(prices[i])}</strong>
     {overrides[i]!=null&&<small>Override</small>}

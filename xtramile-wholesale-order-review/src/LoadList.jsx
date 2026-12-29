@@ -37,6 +37,7 @@ export function caseTotals(orders){
  }
  return {cases,units:known?units:null,issues,orders:seen.size,brands:[...brands.values()].sort((a,b)=>a.name.localeCompare(b.name))}
 }
+const duplicateItem=(b,l)=>[...b.items.values()].filter(x=>key(x.flavor)===key(l.flavor)&&x.size===l.size).length>1
 function Checklist({total,scope}){
  const storage='xm.load.v1.'+scope
  const [saved,save]=React.useState(true)
@@ -53,7 +54,7 @@ function Checklist({total,scope}){
  }
  return <>
  <div role="status" style={{fontWeight:650,paddingBlock:8}}>{loaded} of {total.cases} cases loaded · {total.cases-loaded} remaining</div>
- <progress aria-label="Cases loaded" value={loaded} max={total.cases||1} style={{width:'100%',accentColor:'#15956e'}}/>
+ <progress aria-label="Cases loaded" value={loaded} max={total.cases||1} style={{width:'100%',accentColor:'var(--accent2)'}}/>
  <small style={{display:'block',marginBottom:12}}>{saved?'Checklist saved on this device.':'Storage unavailable. Checkmarks last only until this view closes.'}</small>
    <div style={{maxHeight:'55dvh',overflowY:'auto',overscrollBehavior:'contain'}} tabIndex={0} role="region" aria-label="Cases by brand and flavor">
    {total.brands.map(b=><section key={b.name}>
@@ -61,8 +62,8 @@ function Checklist({total,scope}){
      <strong style={{overflowWrap:'anywhere'}}>{b.name}</strong><b style={{whiteSpace:'nowrap'}}>{count(b.cases)}</b>
     </div>
     {[...b.items.values()].sort((a,z)=>a.flavor.localeCompare(z.flavor)).map(l=><label key={l.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'9px 8px',minHeight:46,cursor:'pointer',background:marks.has(mark(b,l))?'rgba(21,149,110,.12)':'transparent'}}>
-     <input type="checkbox" aria-label={'Loaded '+b.name+' '+l.flavor+' '+(l.sku||'')+' '+(l.size||'')+' '+count(l.cases)} checked={marks.has(mark(b,l))} onChange={()=>toggle(mark(b,l))} style={{width:22,height:22,flex:'0 0 22px',margin:0,accentColor:'#15956e'}}/>
-     <span style={{overflowWrap:'anywhere',flex:1}}>{l.flavor}<small style={{display:'block'}}>{[l.sku,l.size&&l.size+' per case'].filter(Boolean).join(' · ')}</small></span>
+     <input type="checkbox" aria-label={'Loaded '+b.name+' '+l.flavor+' '+(duplicateItem(b,l)?l.sku||'':'')+' '+(l.size||'')+' '+count(l.cases)} checked={marks.has(mark(b,l))} onChange={()=>toggle(mark(b,l))} style={{width:22,height:22,flex:'0 0 22px',margin:0,accentColor:'var(--accent2)'}}/>
+     <span style={{overflowWrap:'anywhere',flex:1}}>{l.flavor}<small style={{display:'block'}}>{[duplicateItem(b,l)&&l.sku,l.size&&l.size+' per case'].filter(Boolean).join(' · ')}</small></span>
      <strong style={{whiteSpace:'nowrap'}}>{count(l.cases)}</strong>
     </label>)}
    </section>)}

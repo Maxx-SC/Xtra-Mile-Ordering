@@ -1,3 +1,4 @@
+import {productDisplay} from './orderText.js'
 const dateFormat = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'})
 export const day = value => dateFormat.format(new Date(value))
 export function classify(o,today){
@@ -12,6 +13,7 @@ export function classify(o,today){
 }
 export function summarize(rows,group){
   const groups=new Map()
+  const products=[...new Map(rows.flatMap(o=>(o.order_items||[]).filter(l=>l.products).map(l=>[l.products.sku||l.product_id,l.products]))).values()]
   let cents=0,cases=0,count=0,missing=0
   for(const o of rows){
     if(!o.priced)continue
@@ -27,8 +29,9 @@ export function summarize(rows,group){
     for(const l of lines){
       cases+=Number(l.quantity_cases)
       if(group==='Account')continue
-      const name=(group==='Brand'?l.products?.brand:l.products?.sku)||'Unmapped'
-      groups.set(name,{name,value:(groups.get(name)?.value||0)+Math.round(Number(l.line_total)*100)})
+      const key=(group==='Brand'?l.products?.brand:l.products?.sku)||'Unmapped'
+      const name=group==='Brand'?key:l.products?productDisplay(l.products,products):'Unmapped'
+      groups.set(key,{name,value:(groups.get(key)?.value||0)+Math.round(Number(l.line_total)*100)})
     }
   }
   return {cents,cases,count,missing,ranking:[...groups.values()].sort((a,b)=>b.value-a.value)}

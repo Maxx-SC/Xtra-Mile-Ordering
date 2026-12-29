@@ -5,6 +5,7 @@ import {matchesDate} from './orderDates.js'
 import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
 import {day} from './insights.js'
+import {productDisplay} from './orderText.js'
 
 const norm=s=>String(s??'').trim().toLowerCase().replace(/[^a-z0-9]/g,'')
 const validId=id=>/^[0-9a-f]{12,32}$/i.test(id)
@@ -37,7 +38,7 @@ export function matchOrder(row,rows,customers,products){
  for(const line of lines){
   const matches=products.filter(p=>p.active&&(line?.sku?norm(p.sku)===norm(line.sku)&&norm(p.sku):norm(line?.item)&&[p.product_name,[p.brand,p.product_name].join(' '),[p.brand,p.flavor].join(' '),[p.brand,p.product_name,p.flavor].join(' ')].some(n=>norm(n)===norm(line.item))))
   if(!line||matches.length!==1||!Number.isInteger(line.cases)||line.cases<1||line.cases>999||items.some(i=>i.product_id===matches[0].id))continue
-  items.push({product_id:matches[0].id,quantity_cases:line.cases,label:[matches[0].brand,matches[0].product_name,matches[0].flavor,matches[0].sku].filter(Boolean).join(' · ')})
+  items.push({product_id:matches[0].id,quantity_cases:line.cases,label:productDisplay(matches[0],products)})
  }
  if(!items.length||items.length!==lines.length)issues.push('Verify active products, flavors and whole-case quantities.')
  return {id,thread,received,business,date,status,note,lines,items,c,issues}
@@ -151,7 +152,10 @@ export default function EmailOrders({customers,orders,money,refresh,section,quer
  {source.handled?.outcome!=='Completed'&&<Category desk={categories} id={record(source)} automatic={automatic(source)} label={o.business||'email request'}/>}
  <p>{o.c?.business_name} {o.c?.city}</p>
  {validId(o.thread)&&<a href={'https://mail.google.com/mail/u/0/#all/'+o.thread} target="_blank" rel="noreferrer">Open email ↗</a>}</div>
- <div>{o.lines.map((l,j)=><p key={j}>{String(l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>)}
+ <div>{o.lines.map((l,j)=>{
+  const p=l?.sku&&source.products.find(p=>norm(p.sku)===norm(l.sku))
+  return <p key={j}>{String(p?productDisplay(p,source.products):l?.item||l?.sku||'Check product')} · {Number.isInteger(l?.cases)?l.cases:'?'} cases</p>
+ })}
  <small>{o.date?'Requested '+o.date:'No requested date'}</small><p>{o.note}</p></div>
  <div className="order-actions">{source.handled?.outcome!=='Completed'&&<button type="button" className="order-primary" disabled={busy} onClick={()=>followup(source,'Completed')}><CircleCheck size={18} aria-hidden="true"/>Mark complete</button>}
  {source.handled?<button className="outline" disabled={busy} onClick={()=>followup(source,null)}>Reopen email</button>:<>{o.issues.map(m=><p key={m}>{m}</p>)}

@@ -1,0 +1,16 @@
+/* Tap-sized controls with an editable count for larger orders. */
+html .desk .case-stepper,.case-stepper{display:grid;grid-template-columns:44px minmax(36px,52px) 44px;align-items:center;justify-content:end;gap:3px;min-width:0;width:max-content;max-width:100%}
+html .desk .case-stepper button,.case-stepper button{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:1px solid var(--edge);border-radius:var(--corner,9px);font:700 22px/1 var(--bodyfont,inherit);background:var(--soft);color:var(--accent2);cursor:pointer}
+html .desk .case-stepper button.case-step-plus,.case-stepper button.case-step-plus{background:var(--accent2);color:var(--paper);border-color:var(--accent2)}
+html .desk .case-stepper button:disabled,.case-stepper button:disabled{opacity:.45;cursor:not-allowed}
+html .desk .case-stepper input,.case-stepper input{box-sizing:border-box;appearance:textfield;-moz-appearance:textfield;display:block;min-width:0;width:100%;height:44px;min-height:44px;text-align:center;margin:0;padding:3px;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);color:var(--ink2);font:650 16px/1 var(--bodyfont,inherit)}
+.case-stepper input::-webkit-inner-spin-button,.case-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.case-stepper :is(button,input):focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.desk .xmassist .xmitems .xm-quantity-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--edge);font:650 14px/1.35 var(--bodyfont,inherit)}
+.desk .xmassist .xmitems .xm-quantity-row:nth-child(odd){background:var(--soft)}
+.desk .xmassist .xmitems .xm-quantity-row>span{overflow-wrap:anywhere;min-width:0}
+.desk .order-modal .edit-line{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.desk .order-modal .edit-line .case-stepper input{margin:0}
+@media(max-width:360px){html .desk .case-stepper{grid-template-columns:44px 36px 44px}}
+.desk .order-modal .edit-line{display:grid;align-items:center}
+.desk .order-modal .edit-line>span{min-width:0;overflow-wrap:anywhere}
