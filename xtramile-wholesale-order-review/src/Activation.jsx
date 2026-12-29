@@ -1,5 +1,6 @@
 import React,{useRef,useState} from 'react'
 import {supabase} from './main.jsx'
+import AccountPicker from './AccountPicker.jsx'
 
 export const canActivate=c=>!c.archive&&!c.user_id&&c.is_test===false&&c.approval_status==='approved'&&c.square_customer_id&&c.email?.trim()
 
@@ -47,11 +48,7 @@ export default function Activation({customers,busy,setBusy,refresh}){
  return <section style={{paddingBottom:18,marginBottom:18,borderBottom:'1px solid var(--edge)'}}>
  <h3>Portal Activation</h3>
  <div style={{display:'flex',flexWrap:'wrap',gap:12,alignItems:'end',marginTop:12}}>
- <label style={{flex:'1 1 290px',minWidth:0}}>Customer
- <select style={{display:'block',width:'100%',maxWidth:'none',marginTop:6,minHeight:44}} disabled={busy||!eligible.length} value={account?.id||''} onChange={e=>{choose(e.target.value);say('')}}>
- <option value="">{eligible.length?'Choose a customer':'No customers awaiting activation'}</option>
- {eligible.map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}
- </select></label>
+ <div style={{flex:'1 1 290px',minWidth:0}}><AccountPicker accounts={eligible} label="Customer" value={account?.id||''} placeholder="Choose a customer" empty="No customers awaiting activation" disabled={busy} onChange={id=>{choose(id);say('')}}/></div>
  <button type="button" className="primary" style={{minHeight:44}} disabled={!account||busy} onClick={send}>Send Activation Invitation</button>
  </div>
  {message&&<p role="status" style={{marginTop:12}}>{message}</p>}

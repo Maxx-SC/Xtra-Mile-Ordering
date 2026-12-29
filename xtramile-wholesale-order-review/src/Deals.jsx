@@ -3,6 +3,7 @@ import React,{useState,useEffect,useRef} from 'react'
 import {supabase} from './main.jsx'
 import {terms,affectedPrices,planTierChange,fixedTierRules,tierConflict} from './deals.js'
 import {orderLabel} from './orderText.js'
+import AccountPicker from './AccountPicker.jsx'
 const demo=false
 const dollars=n=>n==null?'No tier':'$'+(n/100).toFixed(2)
 const active=r=>r.active&&(!r.expires_at||Date.parse(r.expires_at)>Date.now())
@@ -81,7 +82,7 @@ export default function Deals({accounts,products,initial}){
  return <section className="deal">
  <h3>Account Pricing</h3><p>12-packs require a quote at 31+ cases. Other packs at 16+. Quantities combine by brand within each pricing schedule.</p>
  <fieldset ref={editor} disabled={loading} className="xmedit"><div className="xmfields">
- <label>Retailer<select value={customer} onChange={e=>{pick(e.target.value);cover(false);if(!failed)say('')}}><option value="">Select an account</option>{approved.map(c=><option key={c.id} value={c.id}>{c.business_name}</option>)}</select></label>
+ <AccountPicker accounts={approved} value={customer} placeholder="Select an account" empty="No approved accounts" disabled={loading} onChange={id=>{pick(id);cover(false);if(!failed)say('')}}/>
  <label>Apply to<select value={scope} onChange={e=>apply(e.target.value)}><option value="product">One product</option><option value="brand">Entire brand</option></select></label>
  {scope==='product'?<label>Product<select value={sku||''} onChange={e=>select(e.target.value)}>{available.map(p=><option value={p.id} key={p.id}>{orderLabel(p)} · {p.sku}</option>)}</select></label>:<label>Brand<select value={product?.brand||''} onChange={e=>select(available.find(p=>p.brand===e.target.value).id)}>{[...new Set(available.map(p=>p.brand))].map(b=><option key={b}>{b}</option>)}</select></label>}
  </div><div className="xmbar">{[['percentage_discount','Percent off'],['fixed_price','Fixed case price'],['fixed_tiers','Fixed Price by Tier']].map(([k,l])=><button key={k} aria-pressed={type===k} onClick={()=>{mode(k);enter('')}}>{l}</button>)}

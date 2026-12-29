@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {supabase} from './main.jsx'
 import './accountTools.css'
+import AccountPicker from './AccountPicker.jsx'
 
 export function RequestReset({account,email='',back}){
  const [address,set]=useState(account?.email||email),[msg,say]=useState(''),[busy,lock]=useState(false)
@@ -116,7 +117,7 @@ export function AssistedOrder({compact,customers,products,refresh,money}){
  </>}
  {manual&&<p>Placing this order will use the business name as the Square first name and clear the Square last name. The contact stays in the portal.</p>}
  <fieldset disabled={busy||!!review||saving||!access}>
- <label>Retailer<select required value={id} onChange={e=>{pick(e.target.value);change({});schedule('');write('');find('');say('')}}><option value="">Choose an approved retailer</option>{[...eligible].sort((a,b)=>String(a.business_name).localeCompare(String(b.business_name))).map(c=><option key={c.id} value={c.id}>{c.business_name} · {c.email}</option>)}</select></label>
+ <AccountPicker accounts={eligible} required value={id} placeholder="Choose an approved retailer" empty="No eligible approved retailers" disabled={busy||!!review||saving||!access} onChange={id=>{pick(id);change({});schedule('');write('');find('');say('')}}/>
  {customer&&<>{!review&&<label>Find products<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Brand, flavor or SKU"/></label>}
  <div className="xmitems">{products.filter(p=>review?qty[p.id]>0:label(p).toLowerCase().includes(search.trim().toLowerCase())).map(p=><label key={p.id}>{label(p)}<input type="number" inputMode="numeric" aria-label={'Cases of '+label(p)} placeholder="Cases" min="0" max="999" step="1" value={qty[p.id]||''} onChange={e=>change({...qty,[p.id]:Number(e.target.value)})}/></label>)}{!products.length&&<p>No active products available.</p>}</div>
  <label>Confirmed delivery date (optional)<input type="date" value={date} onChange={e=>schedule(e.target.value)}/><small>{date?'A Square draft will be queued when you confirm.':'Leave blank to confirm the order before scheduling delivery.'}</small></label>

@@ -1,0 +1,8 @@
+.xm-account-picker{display:grid;gap:6px;min-width:0;width:100%;align-content:start}
+.xm-account-picker>label{display:block;margin:0;font:inherit;font-weight:600;color:inherit}
+.xm-account-picker .xm-account-search-row{display:flex;gap:6px;align-items:center;min-width:0}
+.desk .xm-account-picker :is(input,select){display:block;width:100%;max-width:none;min-width:0;min-height:44px;box-sizing:border-box;margin:0;padding:10px 12px;border:1px solid var(--edge,var(--line));border-radius:var(--corner,9px);font-family:inherit;font-size:max(16px,1em);color:inherit;background:var(--paper,white)}
+.desk .xm-account-picker input{flex:1}
+.desk .xm-account-picker input::placeholder{color:var(--quiet,var(--muted));opacity:1}
+.desk .xm-account-picker .xm-account-search-row button{min-height:44px;margin:0;flex:none;white-space:nowrap}
+.xm-account-picker small{color:var(--quiet,var(--muted));overflow-wrap:anywhere}

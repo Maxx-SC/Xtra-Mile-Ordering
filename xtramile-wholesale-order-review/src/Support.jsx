@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {CheckCircle2,Clock3} from 'lucide-react'
 import {supabase} from './main.jsx'
 import './support.css'
+import {accountMatches} from './AccountPicker.jsx'
 const preview=false
 const storage='xm.support.sample.v1'
 const stamp=value=>new Date(value).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})+' ET'
@@ -66,7 +67,7 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  const {rows,refresh,error,loaded}=tickets
  const [selected,select]=useState([])
  const brands=[...new Map(products.filter(p=>p.active&&p.brand?.trim()).map(p=>[p.brand.trim().toLowerCase(),p.brand.trim()])).values()].sort((a,b)=>a.localeCompare(b))
- const [busy,lock]=useState(false),[message,say]=useState(''),[waiting,filter]=useState(false)
+ const [busy,lock]=useState(false),[message,say]=useState(''),[waiting,filter]=useState(false),[accountQuery,searchAccount]=useState('')
  const request=useRef(null),sending=useRef(false)
  async function run(action){
   if(sending.current)return
@@ -111,7 +112,7 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
    say('Receipt confirmed. The partner can see the confirmation time.')
   })
  }
- const visible=admin?(waiting?rows.filter(r=>!r.ack_at):rows):rows.filter(r=>r.kind==='Samples'||isBrandRequest(r))
+ const visible=admin?(waiting?rows.filter(r=>!r.ack_at):rows).filter(r=>accountMatches({business_name:r.account,contact_name:r.contact},accountQuery)):rows.filter(r=>r.kind==='Samples'||isBrandRequest(r))
  return <section className="support">
  {!admin&&<h1>{sample?'Request Samples':'Customer Support'}</h1>}
  {preview&&<div className="supportNote"><span>Demo only · Requests stay in this tab. Use sample information.</span></div>}
@@ -132,9 +133,9 @@ export default function Support({sample=false,preview=false,admin=false,tickets,
  {(admin||sample)&&<article className="ticketPanel">
  <div className="ticketTop"><h3>{admin?'Partner Inbox':'My Sample Requests'}</h3><button onClick={refresh}>Refresh</button></div>
  <p>Receipt is not sample approval or resolution.</p>
- {admin&&<button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button>}
+ {admin&&<><label>Search account name<input type="search" value={accountQuery} placeholder="Business or contact name" onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label><button onClick={()=>filter(!waiting)}>{waiting?'Show all requests':'Awaiting confirmation ('+tickets.pending+')'}</button></>}
  {admin&&<div role="status">{message}</div>}{error&&<p role="alert">{error}</p>}
- {!error&&!visible.length&&<p>{!loaded?'Loading requests…':waiting?'All requests acknowledged.':'No requests yet.'}</p>}
+ {!error&&!visible.length&&<p>{!loaded?'Loading requests…':admin&&accountQuery.trim()?'No matching accounts.':waiting?'All requests acknowledged.':'No requests yet.'}</p>}
  {visible.map(r=><article className="ticketRow" key={r.id}>
  <div className="ticketTop"><strong>{isBrandRequest(r)?'Samples':r.kind} · #{r.id.slice(0,8)}</strong><span className="ticketBadge">{r.ack_at?<CheckCircle2 size={15}/>:<Clock3 size={15}/>}{r.ack_at?'Receipt confirmed':'Awaiting confirmation'}</span></div>
  {admin&&<p><strong>{r.account}</strong>{r.contact?' · '+r.contact:''}</p>}

@@ -8,6 +8,7 @@ import {deliveryCsv,deliveryFilename,download} from './visitExport.js'
 import {supabase} from './main.jsx'
 import {dateBounds} from './orderDates.js'
 import {day as easternDay} from './insights.js'
+import {accountMatches} from './AccountPicker.jsx'
 
 const routeRanges=['All dates','Today','Tomorrow','This week','Next week','Last week','Custom range']
 const formatDay=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
@@ -58,7 +59,7 @@ const routeCss=`
 `
 const ready=o=>o.name&&o.address&&o.city&&o.state&&/^\d{5}(-\d{4})?$/.test(o.zip)&&o.number&&o.cases>0&&o.status==='DRAFT'&&/^inv:[A-Za-z0-9_-]+$/.test(o.invoice)
 export default function Routes({userId}){
- const [items,saveItems]=useState(new Map())
+ const [items,saveItems]=useState(new Map()),[accountQuery,searchAccount]=useState('')
  const [range,setRange]=useState('All dates'),[from,start]=useState(''),[to,end]=useState('')
  const today=easternDay(Date.now())
  const [invoiceFeed,syncInvoices]=useState({byOrder:{},at:null,unverified:0})
@@ -109,6 +110,8 @@ export default function Routes({userId}){
  const unchecked=needsReview.filter(o=>stages.get(o.id)==='Check Square')
  const selected=pending.filter(o=>!skip.includes(o.id))
  const cases=selected.reduce((s,o)=>s+Number(o.cases),0)
+ const filterStop=o=>accountMatches({business_name:o.name,city:o.city,delivery_address:o.address,state:o.state,zip_code:o.zip},accountQuery)
+ const filtering=!!accountQuery.trim(),shownPending=pending.filter(filterStop)
  const routeTotal=rows.length-closed.length
  const countByDay=new Map();for(const o of orders)countByDay.set(o.day,(countByDay.get(o.day)||0)+1)
  function move(o,n){
@@ -168,6 +171,8 @@ export default function Routes({userId}){
  {!busy&&url&&!rows.length&&!invalid&&<p>{orders.length?'No confirmed deliveries in this date range.':'No confirmed customer deliveries.'}</p>}
  {!!rows.length&&<fieldset disabled={busy}>
   <h4>{dayLabel(day)}</h4>
+  <div className="route-filters"><label>Search account name<input type="search" placeholder="Business name, city or address" value={accountQuery} onChange={e=>searchAccount(e.target.value)} style={{fontSize:16,minHeight:44}}/></label></div>
+  {filtering&&<p role="status">{rows.filter(filterStop).length} of {rows.length} stops match. Search changes the display only; all selected stops remain in loading and export.</p>}
   <dl className="route-metrics">
    <div><dt>Ready to deliver</dt><dd>{pending.length}</dd></div>
    <div><dt>Cases to load</dt><dd>{cases}</dd></div>
@@ -178,15 +183,15 @@ export default function Routes({userId}){
    <progress aria-label="Completed delivery stops" value={delivered.length} max={routeTotal}/>
   </div>}
   <MobileFold className="route-section" title={'Ready to deliver · '+pending.length} heading="h4" defaultOpen>
-   {pending.length?<><p className="route-subtitle">{selected.length} selected for loading and export</p>
-   <ol className="route-stop-list" aria-label="Ready delivery stops">{pending.map((o,i)=><li className="route-stop" key={o.id}>
+   {shownPending.length?<><p className="route-subtitle">{selected.length} selected for loading and export</p>
+   <ol className="route-stop-list" aria-label="Ready delivery stops">{shownPending.map(o=><li className="route-stop" key={o.id}>
     <label><input type="checkbox" checked={selected.includes(o)} onChange={()=>{omit(current=>current.includes(o.id)?current.filter(x=>x!==o.id):[...current,o.id]);say('')}}/> <b>{selected.includes(o)?selected.indexOf(o)+1+'. ':''}{o.name}</b></label>
     <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')}</p>
     <p><strong>{o.cases} cases</strong> · Order #{o.id.slice(0,8)}{skip.includes(o.id)?' · Not selected':''}</p>
     {o.id.includes(':')&&items.get(o.id)?.map(l=><div key={l.product_id}>{l.quantity_cases} × {l.products?.sku||l.product_id}</div>)}
     <DraftLink id={o.invoice} number={o.number}/>
-    <div className="route-buttons"><button type="button" disabled={!i} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={i===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
-   </li>)}</ol></>:<p>{needsReview.length?'No stops ready.':'No stops left to deliver for this date.'}</p>}
+    <div className="route-buttons"><button type="button" disabled={filtering||pending.indexOf(o)===0} onClick={()=>move(o,-1)}>Move Up</button><button type="button" disabled={filtering||pending.indexOf(o)===pending.length-1} onClick={()=>move(o,1)}>Move Down</button></div>
+   </li>)}</ol></>:<p>{filtering?'No matching ready stops.':needsReview.length?'No stops ready.':'No stops left to deliver for this date.'}</p>}
   </MobileFold>
   {!busy&&<LoadList userId={userId} routeDate={day} delivered={delivered} unchecked={unchecked} orders={selected.map(o=>({...o,order_items:items.get(o.id)}))}/>}
   {selected.length>0&&<div className="route-buttons route-export">
@@ -194,16 +199,16 @@ export default function Routes({userId}){
    <button type="button" disabled={selected.length>999} onClick={()=>run('export')}>Export to Private Zeo Sheet</button>
   </div>}
   {!!needsReview.length&&<details className="route-section"><summary>Needs Review · {needsReview.length}</summary>
-   <ul className="route-stop-list" aria-label="Stops that need review">{needsReview.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong>
+   <ul className="route-stop-list" aria-label="Stops that need review">{needsReview.filter(filterStop).map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong>
     <p>{[o.address,o.city,o.state,o.zip].filter(Boolean).join(', ')||'Address missing'} · #{o.id.slice(0,8)}</p>
     <p>{stages.get(o.id)==='Check Square'?(invoiceFeed.at?'Square status unverified · not included in loading':'Checking Square before loading…'):'Check address, case quantity, or Square draft status.'}</p>
    </li>)}</ul>
   </details>}
   {!!delivered.length&&<details className="route-section"><summary>Completed · {delivered.length}</summary>
-   <ul className="route-stop-list" aria-label="Completed stops">{delivered.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{[o.address,o.city].filter(Boolean).join(', ')} · {o.cases} cases · {o.number?'Invoice #'+o.number:'Square draft published'}</p></li>)}</ul>
+   <ul className="route-stop-list" aria-label="Completed stops">{delivered.filter(filterStop).map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{[o.address,o.city].filter(Boolean).join(', ')} · {o.cases} cases · {o.number?'Invoice #'+o.number:'Square draft published'}</p></li>)}</ul>
   </details>}
   {!!closed.length&&<details className="route-section"><summary>Closed or failed · {closed.length}</summary>
-   <ul className="route-stop-list" aria-label="Closed or failed stops">{closed.map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{o.number?'Invoice #'+o.number:'Order #'+o.id.slice(0,8)} · Not included in loading</p></li>)}</ul>
+   <ul className="route-stop-list" aria-label="Closed or failed stops">{closed.filter(filterStop).map(o=><li className="route-stop route-stop-compact" key={o.id}><strong>{o.name}</strong><p>{o.number?'Invoice #'+o.number:'Order #'+o.id.slice(0,8)} · Not included in loading</p></li>)}</ul>
   </details>}
  </fieldset>}
  {url&&<details className="route-sheet"><summary>Zeo Sheet tools</summary>
