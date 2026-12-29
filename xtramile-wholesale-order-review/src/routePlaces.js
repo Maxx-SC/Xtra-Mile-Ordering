@@ -35,6 +35,7 @@ export function routePlaces(model, accounts) {
     add(key, name, validAddress(portal) ? portal : bi || portal)
     if (bi && validAddress(bi.map(trim))) add(key, name, bi)
     listed.add(key)
+    for(const oldKey of customer.square_customer_aliases||[])listed.add(oldKey)
   }
   for (const [key, row] of directory) {
     if (!listed.has(key)) add(key, row.name, model.addresses.get(key) || ['',row.city,'',''])

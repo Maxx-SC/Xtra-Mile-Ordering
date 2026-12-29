@@ -1,3 +1,4 @@
+import MergeReview from './MergeReview.jsx'
 import AccountSelection,{useSelection} from './AccountSelection.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {RowActivation} from './Activation.jsx'
@@ -105,6 +106,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  <span className="xm-disclosure-chevron" aria-hidden="true">⌄</span> Edit Account</button>
  <div id={'xm-edit-'+c.id} hidden={editing!==c.id}>{editing===c.id&&<EditAccount account={c} {...{fields,busy}} save={saveCustomerProfile} onClose={()=>{edit('');document.getElementById('xm-edit-toggle-'+c.id)?.focus()}}/>}</div>
  <ProfileRequest account={c}/>
+ <MergeReview account={c} {...{busy,refresh}}/>
  <p><strong>Square sync:</strong> {c.square_customer_id?['linked','created'].includes(c.square_customer_sync_status)?'Linked · '+c.square_customer_sync_status:'Mapping needs review · '+(c.square_customer_sync_status||'unknown'):'Not linked · '+(c.square_customer_sync_status||'pending')} {c.square_customer_id&&<small> · Saved reference {c.square_customer_id.slice(-6)} (use Check Square for live verification)</small>}</p>
  {c.user_id&&c.user_id!==uid&&!c.is_test&&c.approval_status!=='rejected'&&<LoginRecovery key={c.id} account={c} {...{busy,setBusy,refresh}}/>}
  <div className="xm-tools">
