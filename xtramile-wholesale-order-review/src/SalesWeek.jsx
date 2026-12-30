@@ -751,15 +751,18 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
   return <FollowUpTile key={r.item} compact={compact} timeline={timeline} searchHit={searchHit} {...{r,today,locked,selected,drag,setDrag,reset,pick,batch,toggleEvent,touchTile,mobileWeek}} quickEdit={event=>{pick('');notify('');quickEdit(event)}}/>
  }
  return <><article ref={calendarRoot} className="card route-calendar" data-route-dragging={!!drag||undefined}>
- <div className="row" style={{flexWrap:'wrap'}}><div><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(displayedMonth).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
- <div className="tools" style={{flexWrap:'wrap'}}>
+ <div className="route-calendar-header"><div className="route-calendar-title"><h3>Route Calendar</h3><p className="route-calendar-period" aria-live="polite">{month?new Date(displayedMonth).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}):label(days[0])+' – '+label(days[6])+', '+days[6].slice(0,4)}</p></div>
+ <div className="route-calendar-controls">
+ <div className="route-calendar-control-group route-calendar-view-controls" role="group" aria-label="Calendar View">
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>openWeek(expandedDay||month)}>Week</button>
- <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button>
+ <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button></div>
+ <div className="route-calendar-control-group route-calendar-nav-controls" role="group" aria-label="Calendar Navigation">
  <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1),-1):jump(offset-1)}>← Previous</button>
- <button disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
- <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1),1):jump(offset+1)}>Next →</button>
+ <button className="route-calendar-today" disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
+ <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1),1):jump(offset+1)}>Next →</button></div>
+ <div className="route-calendar-control-group route-calendar-task-controls" role="group" aria-label="Calendar Actions">
  {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
- <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div>
+ <button disabled={locked||!!batch} onClick={()=>{notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div></div>
  <div className="route-calendar-search">
   <label htmlFor="route-event-search">Search Calendar Events</label>
   <div className="route-search-input">

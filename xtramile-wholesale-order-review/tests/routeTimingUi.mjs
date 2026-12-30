@@ -18,6 +18,8 @@ try{
  function Fixture(){const [rows,set]=React.useState(startRows);return React.createElement(SalesWeek,{model:{all:[rows],routeEvents:[],addresses:new Map(),busy:false,message:'',sync:async change=>{if(change){changes.push(change);set(rs=>rs.map(r=>r.item===change.item?{...r,saved:{...r.saved,...change,changed:new Date().toISOString()}}:r))}return true}},accounts:[],Outreach:()=>null})}
  let ui
  await act(async()=>{ui=create(React.createElement(Fixture),{createNodeMock:()=>({showModal(){},close(){},scrollIntoView(){}})})})
+ const toolbarGroups=['route-calendar-control-group route-calendar-view-controls','route-calendar-control-group route-calendar-nav-controls','route-calendar-control-group route-calendar-task-controls'].map(className=>ui.root.findByProps({className}).findAllByType('button').map(b=>b.props.children))
+ assert.deepEqual(toolbarGroups,[['Week','Month'],['← Previous','Today','Next →'],['Select Events','Refresh']])
  const tile=id=>ui.root.findAllByType('button').find(b=>b.props['data-route-event-id']===id)
  const dateSection=()=>ui.root.findAllByType('section').find(s=>s.props['data-route-day']===today)
  const exportButton=()=>dateSection().findByProps({className:'outline route-week-export'})
