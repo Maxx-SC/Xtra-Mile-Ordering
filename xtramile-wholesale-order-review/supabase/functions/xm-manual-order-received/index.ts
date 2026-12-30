@@ -1,5 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.1'
-import {orderEmail} from './window.js'
+import {orderEmail,receiptDetails} from './window.js'
+import {orderPdfAttachment} from './pdf.js'
+import * as pdfLib from 'npm:pdf-lib@1.17.1'
 const env=(k:string)=>Deno.env.get(k)||''
 const headers={'Access-Control-Allow-Origin':'https://xtra-mile-ordering.vercel.app','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'}
 const reply=(result:string,status=200)=>Response.json({result},{headers,status})
@@ -21,6 +23,8 @@ Deno.serve(async req=>{
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)||email.length>254)return reply('missing_contact_email',422)
   const api=env('XM_WELCOME_RESEND_KEY')
   if(!api)return reply('unavailable',503)
+  const options={manual:true,business:order.business_name,pdfAttached:true}
+  const attachment=await orderPdfAttachment(receiptDetails(order,options),pdfLib)
   const receipts=()=>db.from('xm_order_receipts')
   const {error}=await receipts().insert({order_id:id})
   if(error){
@@ -28,7 +32,7 @@ Deno.serve(async req=>{
    const {data}=await receipts().select('state').eq('order_id',id).single()
    return data?.state==='accepted'?reply('accepted'):reply('reserved',409)
   }
-  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[email],...orderEmail(order,{manual:true,business:order.business_name})})}).catch(()=>null)
+  const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Authorization:'Bearer '+api,'Content-Type':'application/json','Idempotency-Key':'xm-order-'+id},body:JSON.stringify({from:'Xtra-Mile Ordering <hello@xtra-milebeverage.com>',reply_to:'hello@xtra-milebeverage.com',to:[email],...orderEmail(order,options),attachments:[attachment]})}).catch(()=>null)
   await receipts().update({state:sent?.ok?'accepted':'failed'}).eq('order_id',id)
   return sent?.ok?reply('accepted'):reply('failed',502)
  }catch{return reply('unavailable',503)}
