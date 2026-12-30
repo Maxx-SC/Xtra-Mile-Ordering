@@ -28,11 +28,17 @@ try{
  const button=t=>ui.root.findAllByType('button').find(b=>b.props.children===t)
  const dialog=()=>ui.root.findAllByType('dialog').find(d=>d.props.className==='route-event')
  const tile=()=>ui.root.findAllByType('button').find(b=>b.props['aria-label']==='Koko’s · Email')
- const open=()=>act(async()=>tile().props.onDoubleClick())
- // A regular mouse click leaves the calendar in place, without the old top panel.
- await act(async()=>tile().props.onClick({detail:1}))
- assert.equal(dialog(),undefined);assert.equal(button('Edit Event'),undefined)
- assert.equal(button('Remove Event'),undefined)
+ const open=()=>act(async()=>tile().props.onClick({detail:0}))
+ // A mouse click opens Quick Edit after distinguishing a double-click.
+ await act(async()=>{tile().props.onClick({detail:1});await new Promise(r=>setTimeout(r,400))})
+ assert.ok(dialog());assert.equal(button('Edit Event'),undefined)
+ assert.equal(button('Remove Event').props.type,'button')
+ await act(async()=>button('Cancel').props.onClick())
+ // Double-click cancels the pending edit and arms move mode without a write.
+ await act(async()=>{tile().props.onClick({detail:1});tile().props.onClick({detail:2});tile().props.onDoubleClick();await new Promise(r=>setTimeout(r,400))})
+ assert.equal(dialog(),undefined);assert.ok(tile().props['data-route-move-armed'])
+ assert.equal(changes.length,0);await act(async()=>button('Cancel Move').props.onClick())
+ assert.equal(tile().props['data-route-move-armed'],undefined)
  assert.equal(ui.root.findAllByProps({'aria-label':'Move follow-up to day'}).length,0)
  // Keyboard activation remains available.
  await act(async()=>tile().props.onClick({detail:0}));assert.ok(dialog())
@@ -49,7 +55,7 @@ try{
  await act(async()=>timeToggle().props.onChange({target:{checked:false}}))
  assert.equal(button('Task Complete').props.disabled,false)
  const details=dialog().findByProps({className:'route-quick-details'})
- assert.equal(details.type,'details');assert.equal(details.props.open,true);assert.equal(details.findByType('summary').props.children,'Details')
+ assert.equal(details.type,'details');assert.equal(details.props.open,undefined);assert.equal(details.findByType('summary').props.children,'Details')
  const expected=details.findByProps({className:'route-expected-reorder'})
  assert.equal(expected.findByType('strong').props.children,'Expected reorder (estimate)');assert.equal(expected.findByType('span').props.children,'Tuesday, January 12, 2027')
  assert.ok(details.findAllByType('h4').some(h=>h.props.children==='Purchase History'));assert.ok(details.findAllByType('h4').some(h=>h.props.children==='New Opportunities'))

@@ -65,6 +65,13 @@ await act(async()=>{l.touchstart(te(10,10));await delay(450)})
 await act(async()=>l.touchmove(te(10,50)))
 await act(async()=>l.touchend(te(10,50,true)))
 assert.equal(changes.length,9);assert.equal(changes.at(-1).due,date);assert.ok(expanded(other));assert.equal(expanded(date),undefined);
+// Double-click then use a date header as a move destination.
+await click(dateButton(date))
+const candidate=expanded(date).findAllByType('button').find(b=>b.props['aria-label']==='Stop 0 · Visit')
+await act(async()=>candidate.props.onDoubleClick())
+assert.ok(ui.root.findByProps({'data-route-move-armed':true}))
+await click(dateButton(other))
+assert.equal(changes.length,10);assert.equal(changes.at(-1).due,other);assert.equal(textButton('Cancel Move'),undefined)
 console.log('Mounted month view: expanded all 7 editable + 1 imported event, select-day, native multi-drop, single drop, touch drop, no press-only write, original expanded date retained after moves passed.')
 await act(async()=>ui.unmount())
 

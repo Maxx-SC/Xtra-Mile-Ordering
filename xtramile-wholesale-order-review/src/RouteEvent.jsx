@@ -199,7 +199,7 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
    <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={working} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
    {note.length>1200&&<small>Shorten notes by {note.length-1200} characters.</small>}
    {error&&<span role="alert">{error}</span>}
-   {event&&details&&<details className="route-quick-details" open><summary>Details</summary>{details}</details>}
+   {event&&details&&<details className="route-quick-details"><summary>Details</summary>{details}</details>}
    {event&&remove&&<button type="button" className="outline route-remove-event" disabled={model.busy||working||!completeReady} onClick={()=>finish('remove')}>{removing?'Removing…':'Remove Event'}</button>}
    <div className="tools"><button type="button" disabled={model.busy||working} onClick={close}>Cancel</button>
     <button type="submit" disabled={!valid||model.busy||working}>{model.busy?'Saving…':event?'Save Changes':'Add Event'}</button></div>
