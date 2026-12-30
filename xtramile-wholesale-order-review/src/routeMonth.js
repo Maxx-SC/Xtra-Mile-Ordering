@@ -27,3 +27,30 @@ export function toggleDaySelection(selection,items){
  }
  return next
 }
+
+// Search the full loaded calendar, not only the currently displayed week or month.
+// Rank title matches above note/address matches and prefer the nearest scheduled date.
+const searchText=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+export function searchCalendarEvents(query,items,events,today){
+ const term=searchText(query)
+ if(!term)return []
+ const tokens=term.split(' ')
+ const dateScore=date=>Math.abs(Date.parse(date+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))
+ const candidates=[
+  ...items.filter(r=>!r.hidden&&r.saved?.stage==='planned'&&r.saved.due).map(r=>({
+   id:r.item,date:r.saved.due,name:r.name,time:r.saved.start_time||'',detail:[r.saved.note,r.city].filter(Boolean).join(' · '),imported:false
+  })),
+  ...events.map(e=>({id:'google:'+e.id,date:e.date,name:e.name,time:e.time||'',detail:e.address?.join(', ')||'',imported:true}))
+ ]
+ const seen=new Set()
+ return candidates.flatMap(r=>{
+  if(seen.has(r.id)||!r.date||!Number.isFinite(Date.parse(r.date+'T12:00:00Z')))return []
+  seen.add(r.id)
+  const name=searchText(r.name),all=searchText([r.name,r.detail,r.date,r.time].join(' '))
+  if(!tokens.every(t=>all.includes(t)))return []
+  const rank=name===term?0:name.startsWith(term)?1:name.includes(term)?2:tokens.every(t=>name.includes(t))?3:4
+  return [{...r,rank}]
+ }).sort((a,b)=>a.rank-b.rank||dateScore(a.date)-dateScore(b.date)||
+  Number(a.date<today)-Number(b.date<today)||a.date.localeCompare(b.date)||
+  a.name.localeCompare(b.name)||a.id.localeCompare(b.id))
+}

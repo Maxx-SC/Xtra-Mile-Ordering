@@ -235,3 +235,72 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  @keyframes route-month-past{from{transform:translateX(-12px);opacity:.7}}
  @keyframes route-month-future{from{transform:translateX(12px);opacity:.7}}
 }
+
+/* Local ET appointment timeline. Fixed-time cards occupy the exact minute
+   range; flexible cards only occupy visual space in gaps, never a saved time. */
+.desk .route-time-fields{padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--soft);display:grid;gap:10px;min-width:0}
+.desk .route-time-fields .route-time-toggle{display:flex;align-items:center;gap:9px;font-weight:650}
+.desk .route-time-toggle input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;accent-color:var(--accent2);padding:0}
+.desk .route-time-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk .route-color-preview{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:12px}
+.desk .route-color-preview>span{width:32px;height:20px;border-radius:5px;border:1px solid var(--edge)}
+.desk .route-calendar .route-time-week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;min-width:0}
+.desk .route-calendar .route-time-week>section{min-width:0;padding:5px!important;box-sizing:border-box}
+.desk .route-calendar .route-time-week .route-calendar-dayhead{min-height:44px;gap:2px;font-size:12px;white-space:normal}
+.desk .route-calendar .route-week-export{min-height:33px;white-space:normal;box-sizing:border-box}
+.desk .route-calendar .route-timeline-day{min-width:0;margin-top:8px}
+.desk .route-timeline{position:relative;background:var(--paper);border:1px solid var(--edge);border-radius:6px;min-width:0;isolation:isolate}
+.desk .route-timeline .route-time-slot{
+ position:absolute;left:0;right:0;width:100%;border:0;border-top:1px solid var(--edge);border-radius:0;background:transparent;color:var(--quiet);
+ box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;min-height:0;padding:2px;white-space:nowrap;font-size:10px;font-weight:600;cursor:pointer
+}
+.desk .route-time-slot:first-child{border-top:0}
+.desk .route-time-slot i{opacity:0;font-style:normal;font-size:13px;font-weight:750}
+.desk .route-time-slot:is(:hover,:focus-visible){background:var(--soft);outline:2px solid var(--accent2);outline-offset:-2px;z-index:1}
+.desk .route-time-slot:is(:hover,:focus-visible) i{opacity:1}
+.desk .route-timeline-lanes{position:absolute;inset:0 0 0 34px;pointer-events:none}
+.desk .route-time-week>section:not(:first-child) .route-timeline-lanes{left:0}
+.desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:hidden}
+.desk .route-timeline-fixed,.desk .route-timeline-flex{position:absolute;box-sizing:border-box;padding:1px 1px 1px 2px;pointer-events:auto;min-width:0}
+.desk .route-timeline-flex{left:0;right:0}
+.desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{
+ display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:0!important;min-width:0;overflow:hidden;line-height:1.18;box-sizing:border-box;font-size:11px;gap:1px
+}
+.desk .route-calendar button.route-timeline-event strong,.desk .route-time-external-fixed strong{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;font-size:inherit;font-weight:750}
+.desk .route-tile-clock{font-size:9px!important;font-weight:750;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;color:inherit!important}
+.desk .route-tile-step{font-size:10px!important;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:inherit!important}
+.desk .route-time-external{box-sizing:border-box;padding:5px;border-radius:7px;background:var(--soft);border:1px solid var(--edge);border-left:4px solid #8b98a9;overflow-wrap:anywhere}
+.desk .route-time-external-fixed{height:100%;padding:3px 5px}
+.desk .route-time-external small{display:block}
+.desk .route-timeline-all-day,.desk .route-timeline-overflow{display:grid;gap:4px;padding:5px 0;color:var(--quiet)}
+.desk .route-timeline-overflow>div>button{margin-top:2px!important}
+.desk .route-timeline-overflow>small,.desk .route-timeline-all-day>small{font-size:11px;font-weight:700}
+@media(min-width:801px){
+ .desk .route-time-week>section:not(:first-child) .route-time-slot:focus-visible>span{visibility:visible}
+}
+@media(max-width:800px){
+ .desk .route-calendar .route-time-week{grid-template-columns:minmax(0,1fr)!important}
+ .desk .route-calendar .route-time-week>section{padding:8px!important}
+ .desk .route-calendar .route-time-week .route-calendar-dayhead{font-size:14px}
+ .desk .route-time-week>section:not(:first-child) .route-timeline-lanes,.desk .route-timeline-lanes{left:53px}
+ .desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:visible}
+ .desk .route-timeline .route-time-slot{font-size:12px;padding:4px}
+ .desk .route-time-slot i{opacity:.6}
+ .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{font-size:13px}
+ .desk .route-tile-clock{font-size:11px!important}
+ .desk .route-tile-step{font-size:11px!important}
+ .desk .route-week-export:disabled[style*="hidden"]{display:none}
+}
+.desk .route-calendar button.route-timeline-event[data-short-event=true]{flex-direction:row;align-items:center;gap:4px;padding:2px 4px!important;white-space:nowrap}
+.desk .route-calendar button.route-timeline-event[data-short-event=true] .route-tile-clock{flex:0 0 auto;max-width:50%}
+.desk .route-calendar button.route-timeline-event[data-short-event=true] .route-tile-step{display:none!important}
+@media(min-width:801px){
+ .desk .route-timeline-all-day{height:84px;overflow:auto;box-sizing:border-box;align-content:start}
+ .desk .route-week-export{height:38px}
+}
+/* Keep the calendar under the pointer stationary during a timed drag. */
+.desk .route-calendar .route-calendar-active-hint{
+ position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;
+ width:max-content;max-width:calc(100vw - 30px);box-sizing:border-box;padding:9px 14px;margin:0;border:1px solid var(--edge);
+ background:var(--paper);color:var(--ink2);border-radius:10px;box-shadow:0 4px 16px #0003;pointer-events:none
+}

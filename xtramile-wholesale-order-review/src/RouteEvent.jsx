@@ -1,4 +1,6 @@
 import {uiLabel} from './uiLabels.js'
+import RouteTiming from './RouteTiming.jsx'
+import {initialTiming,validTiming,timingPayload,timingChanged} from './routeTiming.js'
 import {blankAddress,findPlaces,routePlaces,splitAddress,validAddress} from './routePlaces.js'
 import React,{useEffect,useId,useRef,useState} from 'react'
 import {mapQuery} from './mapPlaces.js'
@@ -38,13 +40,15 @@ export function DateButton({add,open,disabled,children,...props}){
 
 const steps=['Visit Account','Drop Off Samples','Follow Up On Samples','Schedule Tasting','Check Shelf Stock','Reorder Check-In','Follow Up On Payment','Review Product Fit','Send Email','Call Buyer','Other']
 
-export default function RouteEvent({date,model,accounts,close,saved,event,details,complete}){
+export default function RouteEvent({date,initialTime='',model,accounts,close,saved,event,details,complete}){
  const prior=event?.saved.note||''
  const first=prior.split('\n')[0]
  const known=steps.includes(first)&&first!=='Other'
  const dialog=useRef(null),pending=useRef(false)
  const [completing,setCompleting]=useState(false)
  const [id]=useState(()=>event?null:crypto.randomUUID())
+ const [timing,setTiming]=useState(()=>initialTiming(event?.saved,initialTime))
+ const changedTime=timingChanged(timing,event?.saved)
  const [due,setDue]=useState(date),[name,setName]=useState(''),[key,link]=useState('')
  const [step,choose]=useState(event?(known?first:'Other'):'Visit Account'),[notes,write]=useState(known?prior.slice(first.length+1):prior),[error,fail]=useState('')
  useEffect(()=>{
@@ -116,8 +120,8 @@ export default function RouteEvent({date,model,accounts,close,saved,event,detail
  const tooLong=!event&&item.length>512
  const untouched=event&&step===(known?first:'Other')&&notes===(known?prior.slice(first.length+1):prior)
  const note=untouched?prior:[step==='Other'?'':step,notes.trim()].filter(Boolean).join('\n')
- const valid=(!event||due!==date||note!==prior)&&!query.trim()&&title&&title.length<=120&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
- const completeReady=!!event&&!!complete&&untouched&&date===due
+ const valid=(!event||due!==date||note!==prior||changedTime)&&validTiming(timing)&&!query.trim()&&title&&title.length<=120&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
+ const completeReady=!!event&&!!complete&&untouched&&date===due&&!changedTime
  async function finish(){
   if(!completeReady||pending.current||model.busy)return
   pending.current=true
@@ -134,7 +138,7 @@ export default function RouteEvent({date,model,accounts,close,saved,event,detail
   pending.current=true
   fail('')
   try{
-   if(await model.sync({item,category:event?.saved.category??'Other',stage:'planned',note,due,version:event?.saved.changed??null}))saved(due)
+   if(await model.sync({item,category:event?.saved.category??'Other',stage:'planned',note,due,version:event?.saved.changed??null,...timingPayload(timing,event?.saved)}))saved(due)
    else fail('Save unconfirmed. Refresh the calendar and check this event before retrying.')
   }finally{pending.current=false}
  }
@@ -148,6 +152,7 @@ export default function RouteEvent({date,model,accounts,close,saved,event,detail
     {!completeReady&&<small>Save or revert changes before completing this task.</small>}
    </>}
    <label>Date<input type="date" required disabled={completing} value={due} onChange={e=>setDue(e.target.value)}/></label>
+   <RouteTiming value={timing} onChange={setTiming} disabled={completing||model.busy}/>
    {!event&&<>
     <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}>
      <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Type to search"

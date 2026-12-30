@@ -1,4 +1,6 @@
 import {uiLabel} from './uiLabels.js'
+import RouteTiming from './RouteTiming.jsx'
+import {initialTiming,validTiming,timingPayload} from './routeTiming.js'
 import {readRoute} from './routePlaces.js'
 import FollowUpDate,{isFollowUpDate} from './FollowUpDate.jsx'
 import MobileFold from './MobileFold.jsx'
@@ -101,6 +103,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const sharedControls=attention||calendar
  const known=Object.values(choices).flat().includes(first)||(sharedControls&&standardNextSteps.includes(first))
  const [choice,choose]=useState(known?first:prior?'Other':'')
+ const [timing,setTiming]=useState(()=>initialTiming(r.saved))
  const [show,toggle]=useState(false),[category,pick]=useState(r.category),[note,write]=useState(known?prior.slice(first.length).trim():prior),[due,date]=useState(r.saved?.due||'')
  const recommendation=String(r.action||'').trim()
  function useRecommendation(){
@@ -113,8 +116,8 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
  const disabled=model.busy||model.archiveControl.busy
  if(r.hidden)return <div className="attention-account-options" id={panelId?panelId+'-account':undefined} data-panel={mobilePanel} style={{marginTop:20}}><p>{r.hidden==='inactive'?'Inactive across sales lists.':'Removed from this list.'}</p><button type="button" style={{background:"#126344",color:"#fff",border:"1px solid #126344",borderRadius:9,padding:"12px 16px",fontWeight:700,minHeight:44,cursor:"pointer"}} disabled={disabled} onClick={()=>model.visibility(r,r.hidden,true)}>{r.hidden==='inactive'?'Reactivate Sales':'Restore to List'}</button></div>
  const text=[choice==='Other'?'':choice,note.trim()].filter(Boolean).join('\n')
- const invalid=!choice||text.length>1200
- const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:(text||choice),due:stage==='planned'?due:null,version:r.saved?.changed||null})
+ const invalid=!choice||text.length>1200||(calendar&&!validTiming(timing))
+ const save=stage=>model.sync({item:r.item,stage,category,note:stage==='open'?prior:(text||choice),due:stage==='planned'?due:null,version:r.saved?.changed||null,...(calendar&&stage==='planned'?timingPayload(timing,r.saved):{})})
  function complete(){
   let completionNote=text||prior||'Completed'
   if(completionNote.length>1200){
@@ -147,6 +150,7 @@ export function Action({r,model,Outreach,accounts,reorder,calendar=false,mobileP
    </select>
   :<select style={{width:'100%'}} value={choice} onChange={e=>choose(e.target.value)}><option value="">Select an Outcome or Next Step</option>{Object.entries(choices).map(([group,values])=><optgroup key={group} label={group}>{values.map(v=><option key={v} value={v}>{uiLabel(v)}</option>)}</optgroup>)}<option>Other</option></select>}</label>
  {sharedControls?<FollowUpDate value={due} onChange={value=>{if(value!==due){date(value);onDateEdit?.()}}}/>:<label>Follow-Up Date <input type="date" value={due} onChange={e=>date(e.target.value)}/></label>}
+ {calendar&&<RouteTiming value={timing} onChange={setTiming} disabled={disabled}/>}
  {text.length>1200&&<small role="alert">Shorten your notes by {text.length-1200} characters.</small>}
  {attention?<div className="attention-notes"><MobileFold title="Notes and Category (Optional)" heading="h4" className="no-desktop-heading" summary={note.trim()?'Notes entered':null}>
   {notes}

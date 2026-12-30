@@ -38,7 +38,7 @@ try{
  const click=b=>act(async()=>b.props.onClick({detail:0}))
  const period=()=>ui.root.findByProps({className:'route-calendar-period'}).props.children
  const dialog=()=>ui.root.findAllByType('dialog').find(d=>d.props.className==='route-event')
- const changeDate=d=>act(async()=>dialog().findByType('input').props.onChange({target:{value:d}}))
+ const changeDate=d=>act(async()=>dialog().findByProps({type:'date'}).props.onChange({target:{value:d}}))
  const dateInput=()=>dialog().findAllByType('input').find(i=>i.props.type==='date')
  const setDate=d=>act(async()=>dateInput().props.onChange({target:{value:d}}))
  const submit=()=>act(async()=>dialog().findByType('form').props.onSubmit({preventDefault(){}}))
