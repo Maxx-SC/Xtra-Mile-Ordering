@@ -42,7 +42,7 @@ try{
  const dateInput=()=>dialog().findAllByType('input').find(i=>i.props.type==='date')
  const setDate=d=>act(async()=>dateInput().props.onChange({target:{value:d}}))
  const submit=()=>act(async()=>dialog().findByType('form').props.onSubmit({preventDefault(){}}))
- const open=name=>act(async()=>tile(name).props.onDoubleClick())
+ const open=name=>act(async()=>tile(name).props.onClick({detail:0}))
 
  await mount([event('Edit Me',source)])
  assert.equal(ui.root.findAllByProps({className:'route-calendar-instructions'}).length,0)

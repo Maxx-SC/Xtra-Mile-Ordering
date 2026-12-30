@@ -21,6 +21,8 @@ try{
  const toolbarGroups=['route-calendar-control-group route-calendar-view-controls','route-calendar-control-group route-calendar-nav-controls','route-calendar-control-group route-calendar-task-controls'].map(className=>ui.root.findByProps({className}).findAllByType('button').map(b=>b.props.children))
  assert.deepEqual(toolbarGroups,[['Week','Month'],['← Previous','Today','Next →'],['Select Events','Refresh']])
  const tile=id=>ui.root.findAllByType('button').find(b=>b.props['data-route-event-id']===id)
+ assert.equal(tile('First').findAllByType('small').length,0)
+ assert.equal(tile('Appointment').findAllByType('small').length,1)
  const dateSection=()=>ui.root.findAllByType('section').find(s=>s.props['data-route-day']===today)
  const exportButton=()=>dateSection().findByProps({className:'outline route-week-export'})
  const children=dateSection().children.filter(x=>typeof x!=='string')
@@ -32,7 +34,7 @@ try{
  const getDialog=()=>ui.root.findAllByType('dialog').find(d=>d.props.className==='route-event')
  const submit=()=>act(async()=>getDialog().findByType('form').props.onSubmit({preventDefault(){}}))
  const byText=t=>ui.root.findAllByType('button').find(b=>b.props.children===t)
- await act(async()=>tile('Appointment').props.onDoubleClick())
+ await act(async()=>tile('Appointment').props.onClick({detail:0}))
  const timeInputs=()=>getDialog().findAllByProps({type:'time'})
  assert.deepEqual(timeInputs().map(x=>x.props.value),['09:00','10:00'])
  await act(async()=>timeInputs()[0].props.onChange({target:{value:'09:30'}}))
@@ -49,6 +51,15 @@ try{
  await act(async()=>dateSection().props.onDrop({...evt,target:{closest:()=>timeline}}))
  assert.equal(changes.at(-1).start_time,'12:00')
  assert.equal(changes.at(-1).end_time,'13:30')
+ // Double-click arms a timed move without opening Quick Edit; selecting
+ // the target hour keeps the duration and performs exactly one write.
+ const beforeMove=changes.length
+ await act(async()=>{tile('Appointment').props.onClick({detail:1});tile('Appointment').props.onClick({detail:2});tile('Appointment').props.onDoubleClick();await new Promise(r=>setTimeout(r,380))})
+ assert.equal(getDialog(),undefined);assert.ok(tile('Appointment').props['data-route-move-armed'])
+ assert.equal(changes.length,beforeMove)
+ await act(async()=>dateSection().findByProps({'aria-label':'Move event to 3:00 PM'}).props.onClick())
+ assert.equal(changes.length,beforeMove+1);assert.equal(changes.at(-1).start_time,'15:00');assert.equal(changes.at(-1).end_time,'16:30')
+ assert.equal(tile('Appointment').props['data-route-move-armed'],undefined)
  // Flexible stop moves before another one without acquiring a start time.
  await act(async()=>tile('Second').props.onDragStart(evt))
  await act(async()=>dateSection().props.onDrop({...evt,target:{closest:()=>({dataset:{routeFlexItem:'First'}})}}))

@@ -324,3 +324,11 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-calendar-control-group{gap:7px}
  .desk .route-calendar-control-group button{font-size:14px;min-height:44px}
 }
+
+/* Keep calendar entries readable with names only; the next step stays in Quick Edit. */
+.desk .route-calendar button.route-timeline-event{justify-content:center}
+.desk .route-calendar button.route-timeline-event strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+.desk .route-calendar button.route-timeline-event[data-short-event=true] strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.desk .route-calendar button[data-route-move-armed=true]{outline:2px solid var(--accent2);outline-offset:1px}
+.desk .route-calendar .route-armed-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0}
+.desk .route-calendar .route-armed-hint button{min-height:36px;padding:6px 10px;font-size:12px}

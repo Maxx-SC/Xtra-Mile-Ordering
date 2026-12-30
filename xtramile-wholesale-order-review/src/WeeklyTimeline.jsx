@@ -1,7 +1,7 @@
 import React from 'react'
 import {layoutDay,hhmm,timeLabel,rangeLabel,SLOT_PX} from './routeTiming.js'
 
-export default function WeeklyTimeline({rows,events,range,locked,batch,entry,addEvent,searchHit,showAllDay=false}){
+export default function WeeklyTimeline({rows,events,range,locked,batch,entry,addEvent,searchHit,armed,showAllDay=false}){
  const {fixed,free,overflow,allDay}=layoutDay(rows,events,range)
  const slots=Array.from({length:Math.ceil((range.end-range.start)/60)},(_,i)=>range.start+i*60)
  const top=minute=>(minute-range.start)/60*SLOT_PX
@@ -12,7 +12,7 @@ export default function WeeklyTimeline({rows,events,range,locked,batch,entry,add
    title={e.name+' · '+e.time+(clock?.unknown?' · End time unavailable':'')+' · Google Calendar (read only)'}
    style={clock?{background:'color-mix(in srgb,#8b98a9 60%,var(--paper))'}:undefined}>
    {clock&&<small className="route-tile-clock">{clock.unknown?timeLabel(clock.start)+' · End unknown':rangeLabel(clock)}</small>}
-   <strong>{e.name}</strong>{clock?<small>Google Calendar · Read Only</small>:<small>Google Calendar · {e.time}</small>}
+   <strong>{e.name}</strong>
   </div>
  }
  return <div className="route-timeline-day">
@@ -20,7 +20,7 @@ export default function WeeklyTimeline({rows,events,range,locked,batch,entry,add
   <div className="route-timeline" data-route-timeline="true" data-start-minute={range.start} data-end-minute={range.end}
    style={{height:height(range.start,range.end)}}>
    {slots.map(m=><button key={m} type="button" className="route-time-slot" disabled={locked||!!batch}
-    style={{top:top(m),height:height(m,Math.min(m+60,range.end))}} aria-label={'Add event (suggested '+timeLabel(m)+')'} title="Add Event" onClick={()=>addEvent(hhmm(m))}>
+    style={{top:top(m),height:height(m,Math.min(m+60,range.end))}} aria-label={armed?'Move event to '+timeLabel(m):'Add event (suggested '+timeLabel(m)+')'} title={armed?'Move Event':'Add Event'} onClick={()=>addEvent(hhmm(m))}>
     <span>{timeLabel(m).replace(':00','')}</span><i aria-hidden="true">+</i>
    </button>)}
    <div className="route-timeline-lanes">
