@@ -1,4 +1,5 @@
-import React,{useState,useEffect,useRef} from 'react'
+import React,{useState,useEffect,useLayoutEffect,useRef} from 'react'
+import AccountReview,{AccountReviewContext} from './AccountReview.jsx'
 import {supabase} from './main.jsx'
 import './squareDirectory.css'
 
@@ -57,8 +58,14 @@ function Editor({row,linked,close,saved}){
   </form>
  </dialog>
 }
-export default function SquareDirectory({accounts,children,refresh}){
+export default function SquareDirectory({accounts,children,refresh,orders=[],ordersReady,reportData,model,onOpenOrder}){
  const [square,show]=useState(false),[rows,store]=useState([]),[query,search]=useState('')
+ const [review,openReview]=useState(null),reviewScroll=useRef(null)
+ function showReview(selection){reviewScroll.current=window.scrollY;openReview(selection)}
+ useLayoutEffect(()=>{
+  if(review)window.scrollTo({top:0,behavior:'instant'})
+  else if(reviewScroll.current!==null){window.scrollTo({top:reviewScroll.current,behavior:'instant'});reviewScroll.current=null}
+ },[review])
  const [busy,wait]=useState(false),[message,say]=useState(''),[active,edit]=useState(null)
  const sequence=useRef(0)
  useEffect(()=>()=>{sequence.current++},[])
@@ -83,7 +90,8 @@ export default function SquareDirectory({accounts,children,refresh}){
  const linked=new Map(accounts.filter(a=>a.square_customer_id).map(a=>[a.square_customer_id,a]))
  const q=query.trim().toLowerCase()
  const matches=rows.filter(r=>!q||[name(r),contact(r),r.nickname,r.email_address,r.phone_number,location(r),r.id].join(' ').toLowerCase().includes(q)||(/^[+() 0-9.-]+$/.test(q)&&q.match(/\d/)&&r.phone_number.replace(/\D/g,'').includes(q.replace(/\D/g,''))))
- return <>
+ return <AccountReviewContext.Provider value={showReview}>
+  <div hidden={!!review}>
   <div className="xmbar">
    <button aria-pressed={!square} onClick={()=>show(false)}>Portal Accounts</button>
    <button aria-pressed={square} onClick={()=>{if(!square){show(true);load()}}}>Square Directory</button>
@@ -95,16 +103,18 @@ export default function SquareDirectory({accounts,children,refresh}){
    <input type="search" aria-label="Search Square customers" placeholder="Type to search" value={query} onChange={e=>search(e.target.value)}/>
    <p role="status">{busy?'Loading Square customers…':message||matches.length+' of '+rows.length+' customers'}</p>
    <div className="queueitems" key={query} aria-label="Square customers" role="region" tabIndex={0}>
-    {matches.map(r=><button key={r.id} className="accountrow" onClick={()=>edit(r)}>
+    {matches.map(r=><div key={r.id} className="sq-customer-row"><button className="accountrow" onClick={()=>showReview({kind:'square',id:r.id,name:name(r)})}>
      <span><b>{name(r)}</b>{r.company_name&&contact(r)&&<small>{contact(r)}</small>}
      <small>{[r.phone_number,r.email_address].filter(Boolean).join(' · ')}</small><small>{location(r)}</small>
-     {linked.has(r.id)&&<small>Linked portal account</small>}</span><span>Edit</span>
-    </button>)}
+     {linked.has(r.id)&&<small>Linked portal account</small>}</span><span>Review</span>
+    </button><button className="outline" type="button" onClick={()=>edit(r)}>Edit</button></div>)}
    </div>
+  </article>}
+  </div>
+  {review&&<AccountReview key={review.kind+':'+review.id} selection={review} {...{accounts,orders,ordersReady,reportData,model,onOpenOrder}} onClose={()=>openReview(null)} onEditSquare={review.kind==='square'&&rows.some(r=>r.id===review.id)?()=>edit(rows.find(r=>r.id===review.id)):undefined}/>}
    {active&&<Editor row={active} linked={linked.get(active.id)} close={()=>edit(null)} saved={r=>{
     store(list=>list.map(a=>a.id===r.id?r:a).sort((a,b)=>name(a).localeCompare(name(b))))
     edit(null);say('Saved to Square · '+name(r));search('')
    }}/>}
-  </article>}
- </>
+ </AccountReviewContext.Provider>
 }

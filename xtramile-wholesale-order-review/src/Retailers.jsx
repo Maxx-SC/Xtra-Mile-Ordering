@@ -1,3 +1,4 @@
+import {AccountReviewLink} from './AccountReview.jsx'
 import MergeReview from './MergeReview.jsx'
 import AccountSelection,{useSelection} from './AccountSelection.jsx'
 import React,{useEffect,useRef,useState} from 'react'
@@ -100,6 +101,7 @@ export default function Retailers({runBatch,active,inactive,archived,showArchive
  <div id={'xm-account-'+c.id} hidden={!expandedRow}>{expandedRow&&<div className="xm-more">
  <div>{c.contact_email||c.email||'No email on file'} · {c.phone||'No phone on file'}</div>
  {c.user_id&&c.contact_email&&c.contact_email!==c.email&&<small className="xm-account-signin">Sign-in: {c.email}</small>}<p>{address(c)}</p>
+ <AccountReviewLink account={c}/>
  {archived?<p>Previously {c.archive.previous} · Archived {new Date(c.archive.at).toLocaleDateString()}</p>:<>
  {info?.welcome&&<p>Welcome email · {info.welcome}</p>}
  <button type="button" className="xm-edit-toggle" id={'xm-edit-toggle-'+c.id} aria-expanded={editing===c.id} aria-controls={'xm-edit-'+c.id} disabled={busy} onClick={()=>edit(editing===c.id?'':c.id)}>

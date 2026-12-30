@@ -1,0 +1,50 @@
+.desk .account-review{display:grid;gap:16px;min-width:0}
+.desk .account-review-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px}
+.desk .account-review-head h3{font-size:clamp(20px,2.5vw,28px);margin-top:10px;overflow-wrap:anywhere}
+.desk .account-review-actions{display:flex;gap:8px;flex-wrap:wrap}
+.desk .account-review :is(.account-review-back,.account-review-actions button),.desk .account-review-link{display:inline-flex;align-items:center;gap:7px;justify-content:center;min-height:44px;font-weight:700}
+.desk .account-review-link{width:100%;justify-content:space-between;padding:10px 12px;background:var(--accent2);color:var(--paper);border-radius:var(--corner,9px);margin:5px 0}
+.desk .account-review-link svg{flex:none}
+.desk .account-review-link svg:last-child{margin-left:auto}
+.desk .account-review-metrics,.desk .account-review-forecast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.desk .account-review-forecast{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.desk .account-review-metric{background:var(--paper);border:1px solid var(--edge);border-radius:var(--corner,9px);padding:14px;min-width:0;display:grid;align-content:start;gap:5px}
+.desk .account-review-metric strong{font-size:clamp(17px,1.8vw,24px);line-height:1.25;overflow-wrap:anywhere}
+.desk .account-review-reorder h3{display:flex;align-items:center;gap:8px}
+.desk .account-review-forecast .account-review-metric{background:var(--soft)}
+.desk .account-review-section{padding:14px 18px;min-width:0}
+.desk .account-review-section>summary{display:flex;align-items:center;gap:8px;justify-content:space-between;cursor:pointer;font-weight:750;font-size:17px;list-style:none;min-height:38px}
+.desk .account-review-section>summary:before{content:'▸';color:var(--accent2)}
+.desk .account-review-section[open]>summary:before{content:'▾'}
+.desk .account-review-section>summary>span{margin-right:auto}
+.desk .account-review-body{border-top:1px solid var(--edge);margin-top:10px;padding-top:10px;display:grid;gap:10px}
+.desk .account-review-list{display:grid;gap:8px}
+.desk .account-review-order,.desk .account-review-nurture{border:1px solid var(--edge);border-radius:9px;padding:10px 12px;min-width:0}
+.desk .account-review-order>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;list-style:none;min-height:36px}
+.desk .account-review-order>summary>span{min-width:0;overflow-wrap:anywhere}
+.desk .account-review-order>summary>span>strong:before{content:'▸ ';color:var(--accent2)}
+.desk .account-review-order[open]>summary>span>strong:before{content:'▾ '}
+.desk .account-review-lines{border-top:1px solid var(--edge);padding-top:8px;margin-top:8px;display:grid;gap:8px}
+.desk .account-review-lines>div,.desk .account-review-brand-table>div,.desk .account-review-record-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.desk .account-review-lines>div>span,.desk .account-review-brand-table>div>strong{min-width:0;overflow-wrap:anywhere}
+.desk .account-review-lines>div>b{flex:none}
+.desk .account-review-brand-table{display:grid;gap:6px}
+.desk .account-review-brand-table>div{border-bottom:1px solid var(--edge);padding:8px 0}
+.desk .account-review-brand-table>div>span{text-align:right;color:var(--quiet)}
+.desk .account-review-nurture p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2)}
+.desk .account-review-stage{font-size:12px;border-radius:6px;padding:3px 7px;background:var(--soft);color:var(--ink2);white-space:nowrap}
+.desk .account-review-stage.done{color:var(--good,#06746b)}
+.desk .account-review-more{justify-self:center;min-height:44px}
+.desk .account-review-notice{padding:12px;border:1px solid var(--edge);border-radius:8px;background:var(--soft)}
+.desk .sq-directory .sq-customer-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--edge)}
+.desk .sq-directory .sq-customer-row>.accountrow{border:0}
+.desk .sq-directory .sq-customer-row>.outline{min-height:44px;margin-right:4px}
+@media(max-width:800px){.desk .account-review{gap:12px}.desk .account-review-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.desk .account-review-forecast{grid-template-columns:repeat(2,minmax(0,1fr))}.desk .account-review-metric{padding:10px}.desk .account-review-head{align-items:flex-start}}
+@media(max-width:400px){.desk .account-review-forecast{grid-template-columns:1fr}.desk .account-review-section{padding:12px}.desk .account-review-actions{width:100%}}
+
+.desk .account-review-brand{width:100%;min-width:0}
+.desk .account-review-brand>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}
+.desk .account-review-brand>summary>strong:before{content:'▸ ';color:var(--accent2)}
+.desk .account-review-brand[open]>summary>strong:before{content:'▾ '}
+.desk .account-review-brand>summary>span{color:var(--quiet);text-align:right}
+.desk .account-review-brand .account-review-lines>div>b{flex:1 1 auto;text-align:right}
