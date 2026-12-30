@@ -323,3 +323,17 @@ html[data-theme] .desk .sales-followups .followup-day .mobile-fold-toggle :is(sm
  .desk .overview-actions button {padding-inline:10px}
  .desk .overview-calendar .overview-route-arrow {display:none}
 }
+
+/* Business Overview: a single, moderate spacing rhythm for each section. */
+.desk[data-overview] {--overview-gap:16px}
+.desk[data-overview] > .title {margin-bottom:var(--overview-gap)}
+.desk .overview-content {display:grid;gap:var(--overview-gap);min-width:0}
+.desk .overview-content :is(.metrics,.graphs,.queuegrid) {gap:var(--overview-gap)}
+.desk .overview-content > .oversight {margin:0}
+.desk .overview-priorities {display:grid;gap:10px;min-width:0}
+.desk .overview-priorities > .sub {margin:0}
+@media(max-width:800px) {
+ .desk[data-overview] {--overview-gap:12px}
+ .desk .overview-content .mobile-fold-body {padding-top:var(--overview-gap)}
+ .desk .overview-priorities {gap:8px}
+}

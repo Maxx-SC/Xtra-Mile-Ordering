@@ -32,6 +32,12 @@ try{
  for(const data of [null,{Period:[{type:'Lifetime',revenue:12345,gp:3000,covered:12345}],Brand:[],invoices:[]}]){
   globalThis.overviewReport={data,state:data?'Ready':'Unavailable',load:()=>refresh++}
   let ui;await act(async()=>{ui=create(React.createElement(Workspace,props))})
+  assert.equal(ui.root.findAllByProps({className:'overview-content'}).length,data?1:0)
+  if(data){
+   const content=ui.root.findByProps({className:'overview-content'})
+   assert.equal(content.findAllByProps({className:'card metric'}).length,4)
+   assert.equal(content.findAllByProps({className:'overview-priorities'}).length,1)
+  }
   const shortcut=ui.root.findByProps({className:'overview-calendar'})
   assert.equal(shortcut.props.type,'button')
   assert.equal(ui.root.findAllByProps({className:'overview-calendar'}).length,1)
@@ -41,6 +47,7 @@ try{
   const previousScroll=scroll;await act(async()=>shortcut.props.onClick())
   assert.equal(scroll,previousScroll+1)
   assert.equal(ui.root.findAllByProps({className:'overview-calendar'}).length,0)
+  assert.equal(ui.root.findAllByProps({className:'overview-content'}).length,0)
   assert.equal(ui.root.findAllByProps({'data-test':'route-calendar'}).length,1)
   const tab=ui.root.findAllByType('button').find(b=>b.props.children==='Route Calendar')
   assert.equal(tab.props['aria-pressed'],true)
@@ -50,5 +57,8 @@ try{
  assert.match(css,/\.desk \.overview-actions button\s*\{[^}]*min-height:44px/)
  assert.match(css,/\.overview-calendar\s*\{background:var\(--accent2\);color:var\(--paper\)/)
  assert.match(css,/@media\(max-width:800px\)\s*\{\s*\.desk \.overview-actions \{display:grid;width:100%/)
+ assert.match(css,/\.desk\[data-overview\]\s*\{--overview-gap:16px\}/)
+ assert.match(css,/\.desk \.overview-content\s*\{display:grid;gap:var\(--overview-gap\)/)
+ assert.match(css,/\.desk\[data-overview\]\s*\{--overview-gap:12px\}/)
  console.log('Business Overview shortcut opens the actual Route Calendar tab from loaded and unavailable BI states, preserves refresh, and applies themed responsive controls.')
 }finally{await rm(dir,{recursive:true,force:true});delete globalThis.overviewReport}

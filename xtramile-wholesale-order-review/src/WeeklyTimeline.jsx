@@ -20,7 +20,7 @@ export default function WeeklyTimeline({rows,events,range,locked,batch,entry,add
   <div className="route-timeline" data-route-timeline="true" data-start-minute={range.start} data-end-minute={range.end}
    style={{height:height(range.start,range.end)}}>
    {slots.map(m=><button key={m} type="button" className="route-time-slot" disabled={locked||!!batch}
-    style={{top:top(m),height:height(m,Math.min(m+60,range.end))}} aria-label={'Add event at '+timeLabel(m)+' ET'} onClick={()=>addEvent(hhmm(m))}>
+    style={{top:top(m),height:height(m,Math.min(m+60,range.end))}} aria-label={'Add event (suggested '+timeLabel(m)+')'} title="Add Event" onClick={()=>addEvent(hhmm(m))}>
     <span>{timeLabel(m).replace(':00','')}</span><i aria-hidden="true">+</i>
    </button>)}
    <div className="route-timeline-lanes">

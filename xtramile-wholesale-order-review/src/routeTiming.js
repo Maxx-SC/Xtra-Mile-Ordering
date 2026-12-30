@@ -19,7 +19,7 @@ export const rangeLabel=t=>timeLabel(t.start)+' – '+timeLabel(t.end)
 export function initialTiming(saved,slot=''){
  const native=nativeTime(saved)
  const start=mins(slot)
- return native?{timed:true,start:hhmm(native.start),end:hhmm(native.end),color:native.color}:start!==null?{timed:true,start:slot,end:hhmm(Math.min(start+60,1439)),color:DEFAULT_COLOR}:{timed:false,start:'09:00',end:'10:00',color:DEFAULT_COLOR}
+ return native?{timed:true,start:hhmm(native.start),end:hhmm(native.end),color:native.color}:start!==null?{timed:false,start:slot,end:hhmm(Math.min(start+60,1439)),color:DEFAULT_COLOR}:{timed:false,start:'09:00',end:'10:00',color:DEFAULT_COLOR}
 }
 export const validTiming=t=>!t.timed||(mins(t.start)!==null&&mins(t.end)!==null&&mins(t.end)>mins(t.start)&&validColor(t.color))
 export function timingPayload(t,saved){

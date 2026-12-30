@@ -396,7 +396,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </div></section>
  {archiveControl.renderPartner()}
  </>
- return <section className="xm desk" data-attention-view={page===1&&index===0?true:undefined}>
+ return <section className="xm desk" data-attention-view={page===1&&index===0?true:undefined} data-overview={page===0?true:undefined}>
  <SectionMenu page={page} navigate={navigate} pending={tickets.pending} count={actionCount}/>
  <div className="row title"><div><h2>{['Business Overview','Sales Priorities','Wholesale Orders','Accounts','Catalog & Pricing','Sales Reports','Marketing & Outreach','Support & Samples','Delivery Routes','Partner Ordering','Notifications','Account Approval','Unit Economics'][page]}</h2><p>{page===1&&index===-1?'Google Calendar':([0,1,5,6].includes(page)?(data?state+' · '+data.generated:state||'Connect your BI workbook.'):[null,null,orders.length+' recent orders',accounts.length+' business accounts','Product listings and case prices'][page])}</p></div>
  {page===0?<div className="overview-actions" role="group" aria-label="Overview actions">
@@ -405,12 +405,14 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  </div>:[1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3></article>}
- {page===0&&total&&<>
+ {page===0&&total&&<div className="overview-content">
  <div className="metrics">{[['Lifetime Revenue',money(total.revenue),'Merchandise sales'],['Mapped Gross Profit',money(total.gp),'After known product costs'],['Gross Margin',pct(total),'Cost-mapped revenue only'],['Overdue Balance',money(overdue?.reduce((a,r)=>a+r.balance,0)),overdue?overdue.length+' overdue invoice'+(overdue.length===1?'':'s'):'No aging data']].map(([k,v,sub],i)=><article key={k} className="card metric"><span>{k}</span><strong title={i<2?money(i?total.gp:total.revenue,true):undefined}>{v}</strong><small>{sub}</small></article>)}</div>
  <MobileFold title="Sales Charts" className="no-desktop-heading oversight"><div className="graphs"><Trends data={data}/><Mix data={data}/></div></MobileFold>
+ <section className="overview-priorities" aria-label="Sales Priorities">
  <div className="row sub"><h3>Sales Priorities</h3></div>
  <div className="queuegrid">{queues.map((label,i)=>{const Icon=statusIcons[i];return <button className={'queue q'+i} key={label} onClick={()=>sales(i)}><Icon size={19}/><span>{i===1?'Expected Reorders':label}<small>{groups[i][0]?.name||'No current matches'}</small></span><strong>{groups[i].length}</strong><ArrowUpRight size={16}/></button>})}</div>
- </>}
+ </section>
+ </div>}
  {page===1&&<>
   <style>{salesSplitCss}</style>
   <nav className="sales-source-tabs" aria-label="Sales sections">{salesTabs.map(([value,title])=><button type="button" key={value} aria-pressed={value===index||(value===0&&index===2)} onClick={()=>setIndex(value)}>{title}</button>)}</nav>

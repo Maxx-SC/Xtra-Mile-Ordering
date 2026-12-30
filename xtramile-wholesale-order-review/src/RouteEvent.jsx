@@ -40,12 +40,13 @@ export function DateButton({add,open,disabled,children,...props}){
 
 const steps=['Visit Account','Drop Off Samples','Follow Up On Samples','Schedule Tasting','Check Shelf Stock','Reorder Check-In','Follow Up On Payment','Review Product Fit','Send Email','Call Buyer','Other']
 
-export default function RouteEvent({date,initialTime='',model,accounts,close,saved,event,details,complete}){
+export default function RouteEvent({date,initialTime='',model,accounts,close,saved,event,details,complete,remove}){
  const prior=event?.saved.note||''
  const first=prior.split('\n')[0]
  const known=steps.includes(first)&&first!=='Other'
  const dialog=useRef(null),pending=useRef(false)
- const [completing,setCompleting]=useState(false)
+ const [action,setAction]=useState('')
+ const completing=action==='complete',removing=action==='remove',working=!!action
  const [id]=useState(()=>event?null:crypto.randomUUID())
  const [timing,setTiming]=useState(()=>initialTiming(event?.saved,initialTime))
  const changedTime=timingChanged(timing,event?.saved)
@@ -122,15 +123,18 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
  const note=untouched?prior:[step==='Other'?'':step,notes.trim()].filter(Boolean).join('\n')
  const valid=(!event||due!==date||note!==prior||changedTime)&&validTiming(timing)&&!query.trim()&&title&&title.length<=120&&note&&note.length<=1200&&isFollowUpDate(due)&&!tooLong&&(!hasAddress||ready)
  const completeReady=!!event&&!!complete&&untouched&&date===due&&!changedTime
- async function finish(){
-  if(!completeReady||pending.current||model.busy)return
+ async function finish(kind='complete'){
+  const operation=kind==='remove'?remove:complete
+  if(!completeReady||!operation||pending.current||model.busy)return
+  if(kind==='remove'&&!window.confirm('Remove '+event.name+' from the calendar? The account and saved notes will be kept.'))return
   pending.current=true
-  setCompleting(true);fail('')
+  setAction(kind);fail('')
+  const message=kind==='remove'?'Could not remove this event. Refresh the calendar before retrying.':'Could not mark this task complete. Refresh the calendar before retrying.'
   try{
-   if(await complete(event)){close();return}
-   fail('Could not mark this task complete. Refresh the calendar before retrying.')
-  }catch{fail('Could not mark this task complete. Refresh the calendar before retrying.')}
-  finally{pending.current=false;setCompleting(false)}
+   if(await operation(event)){close();return}
+   fail(message)
+  }catch{fail(message)}
+  finally{pending.current=false;setAction('')}
  }
  async function save(e){
   e.preventDefault()
@@ -146,13 +150,13 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
   onCancel={e=>{e.preventDefault();if(!pending.current)close()}}>
   <form onSubmit={save}>
    <h3 id="route-add-title">{event?'Quick Edit':'Add Event'}</h3>
-   {event&&<strong>{event.name}</strong>}
+   {event&&<strong className="route-edit-business-name">{event.name}</strong>}
    {event&&complete&&<>
-    <div className="tools"><button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={model.busy||completing||!completeReady} onClick={finish}>{completing?'Completing…':'Task Complete'}</button></div>
+    <div className="tools"><button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={model.busy||working||!completeReady} onClick={()=>finish()}>{completing?'Completing…':'Task Complete'}</button></div>
     {!completeReady&&<small>Save or revert changes before completing this task.</small>}
    </>}
-   <label>Date<input type="date" required disabled={completing} value={due} onChange={e=>setDue(e.target.value)}/></label>
-   <RouteTiming value={timing} onChange={setTiming} disabled={completing||model.busy}/>
+   <label>Date<input type="date" required disabled={working} value={due} onChange={e=>setDue(e.target.value)}/></label>
+   <RouteTiming value={timing} onChange={setTiming} disabled={working||model.busy}/>
    {!event&&<>
     <div className="place-search" onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setShowPlaces(false)}}>
      <label>Event or business name or address<input role="combobox" type="text" autoComplete="off" required maxLength={240} placeholder="Type to search"
@@ -189,15 +193,16 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
      hasAddress?'Complete the address with a 5-digit ZIP or ZIP+4, or clear it for a calendar-only event.':'Add an address to include this stop in Zeo.'}</small>
     {hasAddress&&!ready&&<button type="button" className="outline" onClick={()=>setAddress(blankAddress)}>Clear Address</button>}
    </>}
-   <label>Next step<select disabled={completing} value={step} onChange={e=>choose(e.target.value)}>
+   <label>Next step<select disabled={working} value={step} onChange={e=>choose(e.target.value)}>
     {steps.map(s=><option key={s} value={s}>{uiLabel(s)}</option>)}
    </select></label>
-   <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={completing} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
+   <label>{step==='Other'?'Event details':'Notes (optional)'}<textarea disabled={working} rows={2} maxLength={1200} value={notes} onChange={e=>write(e.target.value)}/></label>
    {note.length>1200&&<small>Shorten notes by {note.length-1200} characters.</small>}
    {error&&<span role="alert">{error}</span>}
    {event&&details&&<details className="route-quick-details" open><summary>Details</summary>{details}</details>}
-   <div className="tools"><button type="button" disabled={model.busy||completing} onClick={close}>Cancel</button>
-    <button type="submit" disabled={!valid||model.busy||completing}>{model.busy?'Saving…':event?'Save Changes':'Add Event'}</button></div>
+   {event&&remove&&<button type="button" className="outline route-remove-event" disabled={model.busy||working||!completeReady} onClick={()=>finish('remove')}>{removing?'Removing…':'Remove Event'}</button>}
+   <div className="tools"><button type="button" disabled={model.busy||working} onClick={close}>Cancel</button>
+    <button type="submit" disabled={!valid||model.busy||working}>{model.busy?'Saving…':event?'Save Changes':'Add Event'}</button></div>
   </form>
  </dialog>
 }
