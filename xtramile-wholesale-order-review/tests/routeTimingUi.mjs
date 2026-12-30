@@ -55,12 +55,28 @@ try{
  assert.equal(changes.at(-1).item,'Second')
  assert.ok(changes.at(-1).position<Date.parse(startRows[0].saved.created_at))
  assert.equal(changes.at(-1).start_time,undefined)
- // Hour-slot click opens a timed editor. Cancel writes nothing.
+ // The hour slot suggests a time, but creation is untimed until explicitly checked.
  const count=changes.length
- await act(async()=>dateSection().findByProps({'aria-label':'Add event at 3:00 PM ET'}).props.onClick())
+ const slot=()=>dateSection().findByProps({'aria-label':'Add event (suggested 3:00 PM)'})
+ const checkbox=()=>getDialog().findByProps({className:'route-time-toggle'}).findByType('input')
+ const openSlot=()=>act(async()=>slot().props.onClick())
+ const chooseName=async name=>{
+  await act(async()=>getDialog().findByProps({role:'combobox'}).props.onChange({target:{value:name}}))
+  await act(async()=>getDialog().findAllByProps({role:'option'}).at(-1).props.onClick())
+ }
+ await openSlot();assert.equal(checkbox().props.checked,false);assert.equal(timeInputs().length,0)
+ await act(async()=>checkbox().props.onChange({target:{checked:true}}))
  assert.deepEqual(timeInputs().map(x=>x.props.value),['15:00','16:00'])
- await act(async()=>byText('Cancel').props.onClick())
- assert.equal(changes.length,count)
+ await act(async()=>checkbox().props.onChange({target:{checked:false}}))
+ await chooseName('Untimed from Slot');await submit()
+ assert.equal(changes.length,count+1);assert.equal(changes.at(-1).start_time,undefined);assert.equal(changes.at(-1).end_time,undefined)
+ await openSlot();assert.equal(checkbox().props.checked,false)
+ await act(async()=>checkbox().props.onChange({target:{checked:true}}))
+ await chooseName('Timed from Slot');await submit()
+ assert.equal(changes.length,count+2);assert.equal(changes.at(-1).start_time,'15:00');assert.equal(changes.at(-1).end_time,'16:00')
+ await act(async()=>dateSection().findAllByType('button')[0].props.onClick({detail:0}))
+ assert.equal(checkbox().props.checked,false)
+ await act(async()=>byText('Cancel').props.onClick());assert.equal(changes.length,count+2)
  await act(async()=>ui.unmount())
  console.log('Timed calendar UI: time edit, unsaved completion guard, same-day timed drop, flexible reorder and hour-slot create/cancel passed.')
 }finally{await rm(temp,{recursive:true,force:true})}

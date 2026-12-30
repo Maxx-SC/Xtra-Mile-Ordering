@@ -240,10 +240,19 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;min-height:0;padding:2px;white-space:nowrap;font-size:10px;font-weight:600;cursor:pointer
 }
 .desk .route-time-slot:first-child{border-top:0}
-.desk .route-time-slot i{opacity:0;font-style:normal;font-size:13px;font-weight:750}
-.desk .route-time-slot:is(:hover,:focus-visible){background:var(--soft);outline:2px solid var(--accent2);outline-offset:-2px;z-index:1}
-.desk .route-time-slot:is(:hover,:focus-visible) i{opacity:1}
-.desk .route-timeline-lanes{position:absolute;inset:0 0 0 34px;pointer-events:none}
+.desk .route-time-slot i{
+ opacity:0;font-style:normal;font-size:15px;font-weight:750;line-height:1;
+ display:grid;place-items:center;width:23px;height:23px;border-radius:50%;flex:none;
+ color:var(--accent2);background:var(--paper);border:1px solid var(--edge);
+ position:absolute;right:4px;top:4px;pointer-events:none
+}
+@media(hover:hover) and (pointer:fine){
+ .desk .route-time-slot:not(:disabled):hover{background:color-mix(in srgb,var(--accent2) 4%,var(--paper))}
+ .desk .route-time-slot:not(:disabled):hover i{opacity:1;border-color:var(--accent2)}
+}
+.desk .route-time-slot:focus-visible{outline:2px dashed var(--accent2);outline-offset:-3px}
+.desk .route-time-slot:focus-visible i{opacity:1;border-color:var(--accent2)}
+.desk .route-timeline-lanes{position:absolute;inset:0 0 0 34px;pointer-events:none;z-index:1}
 .desk .route-time-week>section:not(:first-child) .route-timeline-lanes{left:0}
 .desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:hidden}
 .desk .route-timeline-fixed,.desk .route-timeline-flex{position:absolute;box-sizing:border-box;padding:1px 1px 1px 2px;pointer-events:auto;min-width:0}
@@ -270,7 +279,7 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-time-week>section:not(:first-child) .route-timeline-lanes,.desk .route-timeline-lanes{left:53px}
  .desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:visible}
  .desk .route-timeline .route-time-slot{font-size:12px;padding:4px}
- .desk .route-time-slot i{opacity:.6}
+ .desk .route-time-slot:not(:disabled) i{opacity:.6}
  .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{font-size:13px}
  .desk .route-tile-clock{font-size:11px!important}
  .desk .route-tile-step{font-size:11px!important}
