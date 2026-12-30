@@ -18,3 +18,15 @@
 .partner .xm-dest label{display:flex;align-items:center;gap:12px}
 .partner .xm-book .xm-address>div{min-width:0}
 .xm-book h2{margin:8px 0}
+.xm-address-confirm{width:min(520px,92vw);max-width:92vw;max-height:85dvh;margin:auto;padding:20px;box-sizing:border-box;border:1px solid var(--edge);border-radius:var(--corner,14px);background:var(--paper);color:var(--ink2);font:inherit;overflow:auto;overflow-wrap:anywhere;box-shadow:0 12px 40px #0003}
+.xm-address-confirm::backdrop{background:#10213299}
+.xm-address-confirm h2{font:700 22px var(--headfont);margin:0 0 10px}
+.xm-address-confirm p{margin:0 0 14px;color:var(--quiet);line-height:1.5}
+.xm-address-confirm .xm-manifest{background:var(--soft);border:1px solid var(--edge);border-radius:var(--corner,10px);padding:0 14px;margin-bottom:16px}
+.xm-address-confirm .xm-manifest>div:first-child{border-top:0}
+.xm-address-confirm-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;position:sticky;bottom:0;background:var(--paper);padding:8px 0}
+.xm-address-confirm-actions button{min-height:44px;border:1px solid var(--edge);border-radius:var(--corner,10px);background:var(--paper);color:var(--ink2);font:600 14px var(--bodyfont);white-space:normal;padding:10px}
+.xm-address-confirm-actions button.primary{background:var(--accent2);color:var(--paper);border-color:var(--accent2)}
+@media(max-width:380px){.xm-address-confirm-actions{grid-template-columns:1fr}}
+
+#partner-delivery-addresses{scroll-margin-top:110px}
