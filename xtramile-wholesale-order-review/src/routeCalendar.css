@@ -3,6 +3,7 @@
  --route-date-fill:var(--accent2);
  --route-date-text:var(--paper);
  --route-date-border:var(--accent2);
+ --route-date-outline:color-mix(in srgb,var(--route-date-fill) 50%,var(--ink2));
  --route-date-drop:color-mix(in srgb,var(--accent2) 13%,var(--paper));
 }
 .desk .route-calendar-period{margin:3px 0 0;color:var(--quiet);font-weight:650}
@@ -61,16 +62,12 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 }
 .desk .tools button.route-calendar-action:disabled{opacity:.55;cursor:default}
 
-.desk .route-calendar .route-calendar-instructions{margin:10px 0 6px;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);color:var(--ink2)}
-.desk .route-calendar .route-calendar-instructions summary{box-sizing:border-box;min-height:44px;padding:12px;cursor:pointer;font:inherit;font-weight:650;color:var(--accent2)}
-.desk .route-calendar .route-calendar-instructions summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:var(--corner,9px)}
-.desk .route-calendar .route-calendar-instructions .route-add-hint{margin:0;padding:0 12px 12px}
 .desk .route-calendar .route-add-hint{font-size:13px;color:var(--quiet);margin:12px 0 6px}
 .desk .route-calendar :is(button.route-calendar-dayhead,button.month-day){
  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
 .desk .route-calendar button.route-calendar-dayhead{
- width:100%;min-height:44px;cursor:pointer;border:1px solid var(--route-date-border);border-radius:var(--corner,9px);font:inherit;text-align:left
+ width:100%;min-height:44px;cursor:pointer;border:2px solid var(--route-date-outline);border-radius:var(--corner,9px);font:inherit;text-align:left
 }
 .desk .route-calendar button.route-calendar-dayhead span{font-size:20px;line-height:1}
 .desk .route-calendar :is(button.route-calendar-dayhead,button.month-day):active{box-shadow:inset 0 0 0 2px var(--route-date-text)}
@@ -144,7 +141,7 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-calendar .route-month-date.month-day{
  display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;
  min-height:34px;width:100%;font:inherit;font-size:12px;line-height:1.15;padding:3px;
- color:var(--route-date-text);background:var(--route-date-fill);border:1px solid var(--route-date-border);border-radius:6px;box-shadow:none;cursor:pointer;text-align:left;
+ color:var(--route-date-text);background:var(--route-date-fill);border:2px solid var(--route-date-outline);border-radius:6px;box-shadow:none;cursor:pointer;text-align:left;
 }
 .desk .route-calendar .route-month-date .route-calendar-date{align-self:auto;background:transparent;box-shadow:none}
 .desk .route-calendar .route-month-date[aria-current="date"]{box-shadow:inset 0 0 0 2px var(--route-date-text)}
@@ -289,7 +286,6 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{font-size:13px}
  .desk .route-tile-clock{font-size:11px!important}
  .desk .route-tile-step{font-size:11px!important}
- .desk .route-week-export:disabled[style*="hidden"]{display:none}
 }
 .desk .route-calendar button.route-timeline-event[data-short-event=true]{flex-direction:row;align-items:center;gap:4px;padding:2px 4px!important;white-space:nowrap}
 .desk .route-calendar button.route-timeline-event[data-short-event=true] .route-tile-clock{flex:0 0 auto;max-width:50%}

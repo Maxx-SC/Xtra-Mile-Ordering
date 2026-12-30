@@ -45,9 +45,8 @@ try{
  const open=name=>act(async()=>tile(name).props.onDoubleClick())
 
  await mount([event('Edit Me',source)])
- const instructions=ui.root.findByProps({className:'route-calendar-instructions'})
- assert.equal(instructions.type,'details');assert.ok(!instructions.props.open)
- assert.equal(instructions.findByType('summary').props.children,'Route Calendar Instructions')
+ assert.equal(ui.root.findAllByProps({className:'route-calendar-instructions'}).length,0)
+ assert.ok(!ui.root.findAllByType('summary').some(el=>el.props.children==='Next-Step Colors'))
  await click(button('Month'))
  if(!expanded(source))await click(dateButton(source))
  const originalPeriod=period()
@@ -99,5 +98,5 @@ try{
  await open('Mobile Event');await setDate(far);await submit()
  assert.equal(frame.scrollTop,start(visibleDate)+15)
  await act(async()=>ui.unmount())
- console.log('Collapsible instructions; month and week Quick Edit/create cross-boundary saves; failed save retains dialog; mobile visible date restored after changed row height passed.')
+ console.log('Clean calendar header; month and week Quick Edit/create cross-boundary saves; failed save retains dialog; mobile visible date restored after changed row height passed.')
 }finally{await rm(temp,{recursive:true,force:true})}

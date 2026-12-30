@@ -731,6 +731,8 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  function openMonth(date,direction=0){reset();pick('');show('');setSearchHit('');setMonthSlide(direction);setMonth(shiftMonth(date));setExpandedDay(shiftMonth(date)===shiftMonth(today)?today:'')}
  function expandDay(date){setExpandedDay(date);if(batch&&date)setDestination(date)}
  const route=routes.find(r=>r.date===review)
+ const exportPanel=React.useRef(null)
+ React.useEffect(()=>{if(review)exportPanel.current?.scrollIntoView({block:'start',behavior:'smooth'})},[review])
  function send(list){
   const skipped=list.flatMap(r=>r.stops.filter(x=>!x.ready))
   if(skipped.length&&!window.confirm('Skip '+skipped.length+' stops with incomplete addresses and download the remaining stops?'))return
@@ -783,9 +785,6 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  </div>}
  {result&&<p role="status">{result}</p>}
  {adding&&<RouteEvent date={adding} initialTime={addingTime} model={{...model,sync:syncInPlace}} accounts={accounts} close={()=>addEvent('')} saved={()=>addEvent('')}/>}
- <details className="route-calendar-instructions"><summary>Route Calendar Instructions</summary>
-  <p className="route-add-hint">{month?'Swipe left or right to change months. Tap a date to expand all events. Use + Add Event in the expanded date. '+(mobileWeek?'Tap an event to edit. Hold an event and slide to a date. Drag near the upper or lower edge to scroll.':'Drag route events between dates, or use Select Events to move several at once.')+' Hold at the left or right edge to switch months while dragging.':(mobileWeek?'Tap an event to quick edit. Hold an event and slide to another date. Drag near the upper or lower edge to scroll.':'Double-click an event to quick edit.')+' Hold a date to add an event.'} Tap an hour to add a specific-time event. Flexible stops appear in open space without an assigned time; drag one onto another to reorder. New stops sync to Google Calendar hourly.</p>
- </details>
  {((drag&&!touchPreview)||batch)&&<p className="route-add-hint route-calendar-active-hint" role="status">{drag&&month?'Hold at the left or right edge to switch months. Drop on a date to move.':drag&&!mobileWeek?(dropClock?'Drop to move to '+dropClock+' ET.':'Hold at the far left of Monday for earlier weeks or far right of Sunday for later weeks. Drop on a date to move.'):batch?'Select events, then choose a move date or drag a selected event. All selected events move to the same day.':'Drop on a date to move.'}</p>}
  {touchPreview&&<div className="route-drag-preview" aria-hidden="true" style={{left:touchPreview.x,top:touchPreview.y}}><strong>{touchPreview.name}</strong><small>{waiting&&month?(waiting<0?'Previous month…':'Next month…'):over?'Move to '+full(over)+(dropClock?' at '+dropClock+' ET':''):'Drag to a date'}</small></div>}
  {calendar.status&&<p role="status">{calendar.status}</p>}
@@ -822,12 +821,7 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
    </div>
   })}
  </div>:<>
- <details style={{marginTop:8,fontSize:12}}><summary style={{cursor:'pointer'}}>Next-Step Colors</summary>
- <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:10}}>
- {[...steps,['Google Calendar','#8b98a9']].map(([name,color])=><span key={name} style={{padding:'2px 8px',borderLeft:'4px solid '+color}}>{name}</span>)}
- </div></details>
-
- {route&&<section style={{border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
+ {route&&<section ref={exportPanel} style={{scrollMarginTop:90,border:'1px solid var(--edge)',padding:16,marginTop:14,borderRadius:12}}>
  <div className="row" style={{flexWrap:'wrap'}}><h3>Zeo Stops · {full(route.date)}</h3><button onClick={()=>show('')}>Close</button></div>
  <div style={{maxHeight:340,overflowY:'auto'}}>{[...route.stops].sort((a,b)=>Number(a.ready)-Number(b.ready)).map(x=><details key={x.id} style={{padding:'10px 0',borderTop:'1px solid var(--edge)'}}>
  <summary style={{cursor:'pointer'}}><b>{x.name}</b> · {x.ready?x.address.join(', '):addressIssue(x)}</summary>
@@ -850,10 +844,12 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  style={{outline:focus===d&&!drag?'2px solid var(--route-date-border)':over===d?'2px dashed #4285df':'none',background:over===d?'rgba(66,133,223,.13)':'transparent',padding:10,border:'1px solid var(--edge)',borderTop:'3px solid '+(d===today?'var(--route-date-border)':'var(--edge)'),borderRadius:10,minHeight:110}}>
  <DateButton className="route-calendar-date route-calendar-dayhead" disabled={locked||!!batch}
  add={()=>addEvent(d)} aria-label={'Add event for '+full(d)} aria-current={d===today?'date':undefined}><b>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i%7]} · {label(d)}</b>{d===today&&<small>Today</small>}<span aria-hidden="true">+</span></DateButton>
- {i<visibleDays.length&&<button type="button" className="outline route-week-export" style={{width:'100%',padding:'6px 4px',marginTop:6,fontSize:11,visibility:routes[i].stops.length?'visible':'hidden'}} disabled={locked||!routes[i].stops.length} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
+
  <WeeklyTimeline rows={(i>=visibleDays.length?[drag]:current).filter(r=>r?.saved.due===d)} events={events.filter(e=>e.date===d)}
   range={mobileWeek?rangeFor((i>=visibleDays.length?[drag]:current).filter(r=>r?.saved.due===d),events.filter(e=>e.date===d)):weekRange}
-  showAllDay={!mobileWeek&&events.some(e=>!importedTime(e.time))} {...{locked,batch,entry,searchHit}} addEvent={time=>addEvent(d,time)}/></section>)}
+  showAllDay={!mobileWeek&&events.some(e=>!importedTime(e.time))} {...{locked,batch,entry,searchHit}} addEvent={time=>addEvent(d,time)}/>
+ {i<visibleDays.length&&routes[i].stops.length>0&&<button type="button" className="outline route-week-export" style={{width:'100%',padding:'6px 4px',marginTop:6,fontSize:11}} disabled={locked} onClick={()=>{show(d);pick('')}}>Zeo Export · {routes[i].stops.filter(x=>x.ready).length}{routes[i].stops.some(x=>!x.ready)&&<small style={{display:'block'}}>{routes[i].stops.filter(x=>!x.ready).length} need review</small>}</button>}
+ </section>)}
  </div>
  </div>
  {offset===0&&late.length>0&&<details style={{marginTop:18}}><summary>Overdue from Earlier Weeks ({late.length})</summary><div className="week-stops">{late.map(r=>entry(r))}</div></details>}
