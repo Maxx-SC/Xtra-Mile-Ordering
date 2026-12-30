@@ -124,7 +124,15 @@ const salesSplitCss=`
  .desk .followup-day ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
  .desk .followup-day li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--edge);border-radius:8px;padding:6px 12px}
  .desk .followup-day li small{display:block;color:var(--quiet)}
- @media(max-width:660px){.desk .sales-source-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .desk .sales-mobile-nav{display:none}
+ @media(max-width:800px){
+  .desk nav.sales-source-tabs,.desk .sales-desktop-refresh{display:none}
+  .desk .sales-mobile-nav{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
+  .desk .sales-mobile-nav select{flex:1;min-width:0;width:100%;min-height:44px;font:700 16px/1.2 var(--bodyfont);padding:8px 12px;color:var(--ink2);background:var(--soft);border:1px solid var(--edge);border-radius:var(--corner,9px)}
+  .desk .sales-mobile-nav button{flex:0 0 44px;width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);color:var(--ink2)}
+  .desk .sales-mobile-nav button:disabled{opacity:.5}
+  .desk .sales-mobile-nav :is(button,select):focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+ }
 `
 function CalendarFollowUps(){
  const [feed,setFeed]=useState(null),[busy,setBusy]=useState(true),[error,fail]=useState(''),[reload,refresh]=React.useReducer(n=>n+1,0)
@@ -402,7 +410,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {page===0?<div className="overview-actions" role="group" aria-label="Overview actions">
   <button className="overview-calendar" type="button" onClick={()=>sales(3)}><CalendarDays size={18} aria-hidden="true"/>Route Calendar<ArrowRight className="overview-route-arrow" size={16} aria-hidden="true"/></button>
   {load&&<button className="overview-refresh" type="button" disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15} aria-hidden="true"/>Refresh BI</button>}
- </div>:[1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className="tools"><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
+ </div>:[1,5,6].includes(page)&&!(page===1&&index===-1)&&load&&<div className={page===1?'tools sales-desktop-refresh':'tools'}><button disabled={state==='Loading…'} onClick={()=>load()}><RotateCw size={15}/>Refresh BI</button></div>}
  {(page===2)&&<button className="plain" onClick={refresh}><RotateCw size={15}/>Refresh</button>}</div>
  {!data&&!(page===6&&campaign)&&!(page===1&&index===-1)&&[0,1,5,6].includes(page)&&<article className="card"><h3>Sales Data Unavailable</h3></article>}
  {page===0&&total&&<div className="overview-content">
@@ -416,6 +424,10 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
  {page===1&&<>
   <style>{salesSplitCss}</style>
   <nav className="sales-source-tabs" aria-label="Sales sections">{salesTabs.map(([value,title])=><button type="button" key={value} aria-pressed={value===index||(value===0&&index===2)} onClick={()=>setIndex(value)}>{title}</button>)}</nav>
+  <div className="sales-mobile-nav">
+   <select aria-label="Sales section" value={index===2?0:index} onChange={e=>setIndex(Number(e.target.value))}>{salesTabs.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select>
+   {index!==-1&&load&&<button type="button" disabled={state==='Loading…'} onClick={()=>load()} aria-label="Refresh BI" title="Refresh BI"><RotateCw size={18} aria-hidden="true"/></button>}
+  </div>
   {index===-1?<CalendarFollowUps/>:index===3?<SalesPlanner {...{model,accounts}}/>:data&&(<Sales key={index===1?'reorders':'review'} {...{model,accounts,index,setIndex}}/>)}
  </>}
  {page===6&&<div className="tools" style={{marginBottom:18,flexWrap:'wrap'}}><button aria-pressed={!campaign} disabled={!campaign} onClick={()=>compose(false)}>Reorder Reminders</button><button aria-pressed={campaign} disabled={campaign} onClick={()=>compose(true)}>Email Campaigns</button></div>}
