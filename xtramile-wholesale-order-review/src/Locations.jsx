@@ -30,7 +30,7 @@ export function useLocations(profile,demo,items){
  const stops=chosen.map(s=>({...s,qty:Object.fromEntries(items.map(p=>[p.id,chosen.length===1?p.quantity:Number(qty[s.id]?.[p.id]||0)]).filter(([,n])=>n!==0))}))
  const left=p=>p.quantity-stops.reduce((a,s)=>a+(s.qty[p.id]||0),0)
  const active=ids.length!==1||ids[0]!=='primary'
- const invalid=!chosen.length?'Select a delivery location.':chosen.length!==ids.length?'Select your locations again.':active&&chosen.some(s=>!s.address||!s.city||!s.state||!s.zip)?'Complete each selected address in Account Settings.':new Set(chosen.map(key)).size!==chosen.length?'Choose different addresses.':items.some(p=>left(p)!==0)?'Match the case counts for each product.':stops.some(s=>!total(s))?'Assign at least one case to each stop or deselect it.':''
+ const invalid=!chosen.length?'Select a delivery location.':chosen.length!==ids.length?'Select your locations again.':(active||all.length>1)&&chosen.some(s=>!s.address?.trim()||!s.city?.trim()||!s.state?.trim()||!s.zip?.trim())?'Complete each selected address in Account Settings.':new Set(chosen.map(key)).size!==chosen.length?'Choose different addresses.':items.some(p=>left(p)!==0)?'Match the case counts for each product.':stops.some(s=>!total(s))?'Assign at least one case to each stop or deselect it.':''
  function toggle(id){
   pick(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id])
   assign({...qty,[id]:{}})
@@ -93,7 +93,7 @@ export function AddressBook({plan}){
  <p role="status">{plan.error||msg}</p></article>
 }
 export function Destinations({plan,settings}){
- return <section className="xm-dest"><div className="xm-address"><b>Ship to</b><button onClick={settings}>{plan.all.length>1?'Manage Locations':'+ Add Location'}</button></div>
+ return <section className="xm-dest" id="partner-delivery-addresses"><div className="xm-address"><b>Ship to</b><button onClick={settings}>{plan.all.length>1?'Manage Locations':'+ Add Location'}</button></div>
  {plan.all.map(s=><label key={s.id}><input type="checkbox" checked={plan.ids.includes(s.id)} onChange={()=>plan.toggle(s.id)}/><span><strong>{s.name}</strong> · {line(s)}</span></label>)}
  {plan.error||(!plan.ids.length?'Select a location.':plan.ids.length>1?'Split cases by product in the cart.':'')}</section>
 }
