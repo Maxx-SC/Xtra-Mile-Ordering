@@ -24,6 +24,9 @@ try{
  assert.equal(tile('First').findAllByType('small').length,0)
  assert.equal(tile('Appointment').findAllByType('small').length,1)
  const dateSection=()=>ui.root.findAllByType('section').find(s=>s.props['data-route-day']===today)
+ // Clock text is outside the time slot and its bordered hit area.
+ assert.equal(dateSection().findByProps({className:'route-hour-rail'}).findAllByProps({className:'route-hour-label'}).length,10)
+ assert.equal(dateSection().findByProps({className:'route-timeline'}).findAllByProps({className:'route-hour-label'}).length,0)
  const exportButton=()=>dateSection().findByProps({className:'outline route-week-export'})
  const children=dateSection().children.filter(x=>typeof x!=='string')
  assert.ok(children.findIndex(x=>x.props.rows&&x.props.range)>=0)

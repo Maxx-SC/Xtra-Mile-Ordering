@@ -17,11 +17,15 @@ export default function WeeklyTimeline({rows,events,range,locked,batch,entry,add
  }
  return <div className="route-timeline-day">
   {(showAllDay||!!allDay.length)&&<div className="route-timeline-all-day"><small>{allDay.length?'All-Day Google Calendar':' '}</small>{allDay.map(e=><React.Fragment key={e.id}>{readOnly(e)}</React.Fragment>)}</div>}
+  <div className="route-clock-grid">
+   <div className="route-hour-rail" aria-hidden="true">
+    {slots.map(m=><span key={m} className="route-hour-label" style={{top:top(m)}}>{timeLabel(m).replace(':00','')}</span>)}
+   </div>
   <div className="route-timeline" data-route-timeline="true" data-start-minute={range.start} data-end-minute={range.end}
    style={{height:height(range.start,range.end)}}>
    {slots.map(m=><button key={m} type="button" className="route-time-slot" disabled={locked||!!batch}
     style={{top:top(m),height:height(m,Math.min(m+60,range.end))}} aria-label={armed?'Move event to '+timeLabel(m):'Add event (suggested '+timeLabel(m)+')'} title={armed?'Move Event':'Add Event'} onClick={()=>addEvent(hhmm(m))}>
-    <span>{timeLabel(m).replace(':00','')}</span><i aria-hidden="true">+</i>
+    <i aria-hidden="true">+</i>
    </button>)}
    <div className="route-timeline-lanes">
     {fixed.map(f=><div key={f.r?.item||'google:'+f.e.id} className="route-timeline-fixed" style={{top:top(f.start),height:height(f.start,f.end),left:(100*f.lane/f.lanes)+'%',width:(100/f.lanes)+'%'}}>
@@ -29,6 +33,7 @@ export default function WeeklyTimeline({rows,events,range,locked,batch,entry,add
     </div>)}
     {free.map(f=><div key={f.r.item} data-route-flex-item={f.r.item} className="route-timeline-flex" style={{top:top(f.start),height:height(f.start,f.end)}}>{entry(f.r,false,true)}</div>)}
    </div>
+  </div>
   </div>
   {!!overflow.length&&<div className="route-timeline-overflow"><small>More Flexible Stops</small>{overflow.map(r=><div key={r.item} data-route-flex-item={r.item}>{entry(r,false,false)}</div>)}</div>}
  </div>

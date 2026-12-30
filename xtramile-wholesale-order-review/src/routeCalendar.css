@@ -252,9 +252,7 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 }
 .desk .route-time-slot:focus-visible{outline:2px dashed var(--accent2);outline-offset:-3px}
 .desk .route-time-slot:focus-visible i{opacity:1;border-color:var(--accent2)}
-.desk .route-timeline-lanes{position:absolute;inset:0 0 0 34px;pointer-events:none;z-index:1}
-.desk .route-time-week>section:not(:first-child) .route-timeline-lanes{left:0}
-.desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:hidden}
+.desk .route-timeline-lanes{position:absolute;inset:0;pointer-events:none;z-index:1}
 .desk .route-timeline-fixed,.desk .route-timeline-flex{position:absolute;box-sizing:border-box;padding:1px 1px 1px 2px;pointer-events:auto;min-width:0}
 .desk .route-timeline-flex{left:0;right:0}
 .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{
@@ -269,15 +267,10 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-timeline-all-day,.desk .route-timeline-overflow{display:grid;gap:4px;padding:5px 0;color:var(--quiet)}
 .desk .route-timeline-overflow>div>button{margin-top:2px!important}
 .desk .route-timeline-overflow>small,.desk .route-timeline-all-day>small{font-size:11px;font-weight:700}
-@media(min-width:801px){
- .desk .route-time-week>section:not(:first-child) .route-time-slot:focus-visible>span{visibility:visible}
-}
 @media(max-width:800px){
  .desk .route-calendar .route-time-week{grid-template-columns:minmax(0,1fr)!important}
  .desk .route-calendar .route-time-week>section{padding:8px!important}
  .desk .route-calendar .route-time-week .route-calendar-dayhead{font-size:14px}
- .desk .route-time-week>section:not(:first-child) .route-timeline-lanes,.desk .route-timeline-lanes{left:53px}
- .desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:visible}
  .desk .route-timeline .route-time-slot{font-size:12px;padding:4px}
  .desk .route-time-slot:not(:disabled) i{opacity:.6}
  .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{font-size:13px}
@@ -332,3 +325,25 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-calendar button[data-route-move-armed=true]{outline:2px solid var(--accent2);outline-offset:1px}
 .desk .route-calendar .route-armed-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0}
 .desk .route-calendar .route-armed-hint button{min-height:36px;padding:6px 10px;font-size:12px}
+
+/* Shared hour rail outside the timeline border, with equal-width event columns. */
+.desk .route-calendar .route-time-week{padding-inline-start:38px}
+.desk .route-clock-grid{position:relative;min-width:0}
+.desk .route-hour-rail{position:absolute;top:1px;bottom:0;right:calc(100% + 8px);width:36px;pointer-events:none}
+.desk .route-hour-label{position:absolute;right:0;white-space:nowrap;color:var(--quiet);font-size:10px;font-weight:650;line-height:1.2;transform:translateY(-50%)}
+@media(min-width:801px){
+ .desk .route-time-week>section:not(:first-child) .route-hour-rail{display:none}
+ .desk .route-calendar .route-time-week .route-calendar-dayhead{
+  height:54px;min-height:54px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;gap:2px;
+  padding:5px;align-items:center;line-height:1.15
+ }
+ .desk .route-time-week .route-calendar-dayhead>b{grid-row:1/span 2;overflow-wrap:normal}
+ .desk .route-time-week .route-calendar-dayhead:has(small)>b{grid-row:1}
+ .desk .route-time-week .route-calendar-dayhead>small{grid-row:2;grid-column:1}
+ .desk .route-time-week .route-calendar-dayhead>span{grid-column:2;grid-row:1/span 2}
+}
+@media(max-width:800px){
+ .desk .route-calendar .route-time-week{padding-inline-start:46px}
+ .desk .route-hour-rail{right:calc(100% + 11px);width:42px}
+ .desk .route-hour-label{font-size:11px}
+}
