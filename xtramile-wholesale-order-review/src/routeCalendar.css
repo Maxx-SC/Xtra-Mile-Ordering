@@ -79,6 +79,7 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-event form,.desk .route-event label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .desk .route-event form{gap:14px}
 .desk .route-event h3{margin:0}
+.desk .route-event .route-edit-business-name{font-size:18px;line-height:1.3;overflow-wrap:anywhere}
 .desk .route-event :is(input,select,textarea){
  box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px;border-radius:8px;
  background:var(--paper);color:var(--ink);border:1px solid var(--edge);font:inherit;font-size:16px
@@ -239,8 +240,6 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-time-fields .route-time-toggle{display:flex;align-items:center;gap:9px;font-weight:650}
 .desk .route-time-toggle input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;accent-color:var(--accent2);padding:0}
 .desk .route-time-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.desk .route-color-preview{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:12px}
-.desk .route-color-preview>span{width:32px;height:20px;border-radius:5px;border:1px solid var(--edge)}
 .desk .route-calendar .route-time-week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;min-width:0}
 .desk .route-calendar .route-time-week>section{min-width:0;padding:5px!important;box-sizing:border-box}
 .desk .route-calendar .route-time-week .route-calendar-dayhead{min-height:44px;gap:2px;font-size:12px;white-space:normal}

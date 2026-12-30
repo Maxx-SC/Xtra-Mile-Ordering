@@ -146,7 +146,7 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
   onCancel={e=>{e.preventDefault();if(!pending.current)close()}}>
   <form onSubmit={save}>
    <h3 id="route-add-title">{event?'Quick Edit':'Add Event'}</h3>
-   {event&&<strong>{event.name}</strong>}
+   {event&&<strong className="route-edit-business-name">{event.name}</strong>}
    {event&&complete&&<>
     <div className="tools"><button type="button" className="route-calendar-action" data-route-action="complete" style={{width:'100%',minHeight:44,justifyContent:'center'}} disabled={model.busy||completing||!completeReady} onClick={finish}>{completing?'Completing…':'Task Complete'}</button></div>
     {!completeReady&&<small>Save or revert changes before completing this task.</small>}
