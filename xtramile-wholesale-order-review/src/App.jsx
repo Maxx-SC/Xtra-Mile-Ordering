@@ -167,7 +167,7 @@ export default function App(){
    if(accounts.error||result.error)setError(accounts.error?.message||result.error.message)
    else if(detail.error)setError('Limited reporting. Some order details are unavailable. '+detail.error.message)
    if(archive.error){setError('Account archive unavailable. Refresh Accounts before making changes.');setCustomers([])}
-   else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id],square_customer_aliases:aliases.error?[]:(aliases.data||[]).filter(a=>a.customer_id===c.id&&a.canonical_id===c.square_customer_id).map(a=>a.alias_id)})))
+   else setCustomers((accounts.data||[]).map(c=>({...retailerProfile(c),archive:archive.data?.[c.id],square_aliases_available:!aliases.error,square_customer_aliases:aliases.error?[]:(aliases.data||[]).filter(a=>a.customer_id===c.id&&a.canonical_id===c.square_customer_id).map(a=>a.alias_id)})))
    if(aliases.error)setError('Historical Square customer aliases unavailable. Review linked accounts before reconciling histories.')
    inboxLoaded(!accounts.error&&!archive.error&&!verification.error&&!result.error&&!detail.error&&accounts.data.length<1000)
    const channels=await supabase.rpc('xm_order_channels')

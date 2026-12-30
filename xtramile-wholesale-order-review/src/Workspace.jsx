@@ -427,7 +427,7 @@ export default function Workspace({inboxOrders,openOrder,archiveControl,orders,c
   warning={tickets.error||(!archiveControl.inboxOk||!inboxOrders||!tickets.loaded?'Some records are loading or unavailable. Refresh before relying on these counts.':'')}/>}
  {page===8&&<Routes userId={archiveControl?.uid}/>}
  {page===2&&<div className="card">{children[0]}</div>}
- {page===3&&<SquareDirectory accounts={directory} refresh={refresh}>{children[1]}</SquareDirectory>}
+ {page===3&&<SquareDirectory accounts={directory} refresh={refresh} orders={orders} ordersReady={archiveControl.inboxOk} reportData={data} model={model} onOpenOrder={o=>{openOrder(o);navigate(2)}}>{children[1]}</SquareDirectory>}
  {page===4&&<Catalog accounts={accounts}/>}
  {page===12&&<div className="card"><UnitEconomics standalone/></div>}
  {page===7&&<Support admin tickets={tickets}/>}

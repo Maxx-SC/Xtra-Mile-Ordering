@@ -1,7 +1,7 @@
 import {createSign} from 'node:crypto'
 import {historyReport,ranges,followUpRanges} from '../src/history.js'
 const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url')
-async function googleToken(env,request){
+export async function googleToken(env,request){
   const now=Math.floor(Date.now()/1000)
   const url='https://oauth2.googleapis.com/token'
   const payload={iss:env.BI_SERVICE_EMAIL,scope:'https://www.googleapis.com/auth/spreadsheets.readonly',aud:url,iat:now,exp:now+600}
