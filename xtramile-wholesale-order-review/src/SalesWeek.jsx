@@ -9,6 +9,7 @@ import './routeCalendar.css'
 import './routeSearchMonth.css'
 import {visits,csv,filename,download} from './visitExport.js'
 import React,{useState} from 'react'
+import {ChevronLeft,ChevronRight,ListChecks,RotateCw} from 'lucide-react'
 import {day} from './insights.js'
 
 import {supabase} from './main.jsx'
@@ -748,16 +749,16 @@ export default function SalesWeek({model,accounts,Outreach,keys=new Set()}){
  <button aria-pressed={!month} disabled={locked||!month} onClick={()=>openWeek(expandedDay||month)}>Week</button>
  <button aria-pressed={!!month} disabled={locked||!!month} onClick={()=>openMonth(offset?days[3]:today)}>Month</button></div>
  <div className="route-calendar-control-group route-calendar-nav-controls" role="group" aria-label="Calendar Navigation">
- <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1),-1):jump(offset-1)}>← Previous</button>
+ <button aria-label="Previous period" title="Previous period" disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,-1),-1):jump(offset-1)}><span className="route-desktop-label">← Previous</span><ChevronLeft className="route-mobile-icon" size={22} aria-hidden="true"/></button>
  <button className="route-calendar-today" disabled={locked} onClick={()=>month?openMonth(today):openWeek(today)}>{month?'This Month':'Today'}</button>
- <button disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1),1):jump(offset+1)}>Next →</button></div>
+ <button aria-label="Next period" title="Next period" disabled={locked} onClick={()=>month?openMonth(shiftMonth(month,1),1):jump(offset+1)}><span className="route-desktop-label">Next →</span><ChevronRight className="route-mobile-icon" size={22} aria-hidden="true"/></button></div>
  <div className="route-calendar-control-group route-calendar-task-controls" role="group" aria-label="Calendar Actions">
- {!batch&&<button disabled={locked} onClick={()=>selectionMode(true)}>Select Events</button>}
- <button disabled={locked||!!batch} onClick={()=>{setArmed(null);notify('');calendar.refresh();model.sync()}}>Refresh</button></div></div></div>
+ {!batch&&<button aria-label="Select Events" title="Select Events" disabled={locked} onClick={()=>selectionMode(true)}><span className="route-desktop-label">Select Events</span><ListChecks className="route-mobile-icon" size={20} aria-hidden="true"/></button>}
+ <button aria-label="Refresh Calendar" title="Refresh Calendar" disabled={locked||!!batch} onClick={()=>{setArmed(null);notify('');calendar.refresh();model.sync()}}><span className="route-desktop-label">Refresh</span><RotateCw className="route-mobile-icon" size={19} aria-hidden="true"/></button></div></div></div>
  <div className="route-calendar-search">
   <label htmlFor="route-event-search">Search Calendar Events</label>
   <div className="route-search-input">
-   <input id="route-event-search" type="search" value={searchQuery} placeholder="Type to search" autoComplete="off" disabled={locked||!!batch}
+   <input id="route-event-search" type="search" value={searchQuery} placeholder="Search calendar events" autoComplete="off" disabled={locked||!!batch}
     onFocus={()=>setSearchOpen(true)} onChange={e=>{setSearchQuery(e.target.value);setSearchOpen(true);setSearchHit('')}}
     onKeyDown={e=>{if(e.key==='Escape'){setSearchOpen(false);e.stopPropagation()}else if(e.key==='Enter'&&searchMatches.length){e.preventDefault();chooseSearch(searchMatches[0])}}}/>
    {searchQuery&&<button type="button" className="outline" disabled={locked||!!batch} onClick={()=>{setSearchQuery('');setSearchOpen(false);setSearchHit('')}}>Clear</button>}
