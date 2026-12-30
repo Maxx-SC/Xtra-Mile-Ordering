@@ -60,6 +60,7 @@ console.log('Order and quote receipt branding, recipient checks, and duplicate p
 
 const manual=dates.orderEmail({id,business_name:'Harbor <Market>',subtotal:86,items:[{name:'HY.Q Berry Blend',cases:2,total:52},{name:'Lovely Bunch',cases:1,total:34}]},{manual:true})
 assert.match(manual.subject,/confirmed/)
+assert.match(manual.html,/Order Confirmation\/Delivery/)
 assert.match(manual.html,/Harbor &lt;Market&gt;/)
 assert.doesNotMatch(manual.html,/Harbor <Market>/)
 assert.match(manual.text,/\$86\.00/)

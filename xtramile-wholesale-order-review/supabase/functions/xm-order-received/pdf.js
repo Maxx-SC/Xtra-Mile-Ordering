@@ -55,7 +55,7 @@ export async function orderPdfAttachment(details,{PDFDocument,StandardFonts,rgb}
   y-=42
  }
  newPage()
- paragraph(details.quote?'Quote request':details.confirmed?'Order confirmation':'Order received',24,bold,navy,528,30)
+ paragraph(details.quote?'Quote request':details.confirmed?'Order Confirmation/Delivery':'Order received',24,bold,navy,528,30)
  paragraph(details.status,12,bold,teal,528,20)
  if(details.created&&Number.isFinite(Date.parse(details.created)))paragraph('Order date: '+new Date(details.created).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'America/New_York'}),10,regular,muted)
  paragraph('Business: '+details.business,11,bold)

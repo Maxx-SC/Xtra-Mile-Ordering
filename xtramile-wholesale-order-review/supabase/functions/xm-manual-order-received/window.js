@@ -27,7 +27,7 @@ export function receiptDetails(order,{manual=false,contact='',business=''}={}){
  const number='#'+order.id.slice(0,8)
  const quote=order.requires_quote===true
  const confirmed=manual&&!quote
- const title=quote?'Quote request received':confirmed?'Your order is confirmed!':'Your order is in!'
+ const title=quote?'Quote request received':confirmed?'Order Confirmation/Delivery':'Your order is in!'
  const status=quote?'Pricing pending':confirmed?'Confirmed':'Received · Awaiting confirmation'
  const who=String(contact||business||order.business_name||'there').trim()
  const intro=quote?'Thanks for reaching out! We’ll review your wholesale request before pricing and delivery are confirmed.':confirmed?'Thanks for choosing Xtra-Mile! Your wholesale order is confirmed, and we’re excited to get your shelves stocked.':'Thanks for choosing Xtra-Mile! We’ve received your wholesale order and will confirm your delivery date separately.'
