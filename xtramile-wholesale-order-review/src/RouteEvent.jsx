@@ -167,7 +167,14 @@ export default function RouteEvent({date,initialTime='',model,accounts,close,sav
        if(e.key==='Escape'&&showPlaces){e.preventDefault();e.stopPropagation();setShowPlaces(false);setHighlight(-1)}
        if(e.key==='ArrowDown'&&options.length){e.preventDefault();setShowPlaces(true);setHighlight(n=>(n+1)%options.length)}
        if(e.key==='ArrowUp'&&options.length){e.preventDefault();setHighlight(n=>(n<=0?options.length-1:n-1))}
-       if(e.key==='Enter'&&query.trim()){e.preventDefault();if(highlight>=0&&options[highlight])selectPlace(options[highlight]);else setShowPlaces(true)}
+       if(e.key==='Enter'){
+        // Accept the typed value without submitting the event. A deliberate
+        // keyboard-highlighted suggestion still takes priority.
+        if(e.nativeEvent?.isComposing||e.isComposing||e.keyCode===229)return
+        e.preventDefault()
+        if(!query.trim())return
+        if(showPlaces&&highlight>=0&&options[highlight])selectPlace(options[highlight]);else useTyped()
+       }
       }}/></label>
      {showPlaces&&query.trim()&&<div className="place-options map-place-options" id={suggestionsId} role="listbox" aria-label="Business and address matches">
       {mapStatus&&<small role="status">{mapStatus}</small>}
