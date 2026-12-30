@@ -1,0 +1,37 @@
+.desk .route-calendar .route-calendar-search{margin-top:14px;display:grid;gap:6px;min-width:0}
+.desk .route-calendar .route-calendar-search>label{font-size:13px;font-weight:650;color:var(--ink2)}
+.desk .route-calendar .route-search-input{display:flex;align-items:stretch;gap:7px;min-width:0}
+.desk .route-calendar .route-search-input input{flex:1;min-width:0;width:100%;max-width:none;min-height:44px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:var(--corner,9px);padding:9px 12px}
+.desk .route-calendar .route-search-input button{min-height:44px}
+.desk .route-calendar .route-search-results{display:grid;gap:0;max-height:min(310px,45dvh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--edge);border-radius:var(--corner,10px);background:var(--paper)}
+.desk .route-calendar .route-search-results>small{padding:8px 12px;color:var(--quiet);font-weight:600}
+.desk .route-calendar .route-search-results button{display:grid;gap:3px;text-align:left;min-height:48px;padding:10px 12px;white-space:normal;overflow-wrap:anywhere;border:0;border-top:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink2)}
+.desk .route-calendar .route-search-results button small{font-size:12px;color:var(--quiet)}
+.desk .route-calendar .route-search-results button:is(:hover,:focus-visible){background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent2)}
+.desk .route-calendar [data-route-search-hit=true]{outline:3px solid var(--accent2)!important;outline-offset:-3px;scroll-margin:52px 6px}
+
+/* Overflow opens as a compact dropdown anchored below its own date. It
+   leaves the month rows and surrounding dates in their original positions. */
+.desk .route-calendar .route-month-week{position:relative}
+.desk .route-calendar .route-month-overflow{margin-top:4px}
+.desk .route-calendar .route-day-dropdown{
+ --route-dropdown-width:300px;position:absolute;z-index:5;overflow:auto;
+ width:min(var(--route-dropdown-width),100%);max-height:min(420px,56dvh);top:100%;
+ left:clamp(0px,calc((var(--route-day-column) + .5)*100%/7 - var(--route-dropdown-width)/2),max(0px,calc(100% - var(--route-dropdown-width))));
+ box-sizing:border-box;margin-top:4px;min-width:0;background:var(--paper);
+ box-shadow:0 6px 22px #0003;padding:10px;gap:7px;border-radius:7px;overscroll-behavior:contain
+}
+.desk .route-calendar .route-day-dropdown .route-month-expanded-head{display:grid;gap:6px}
+.desk .route-calendar .route-day-dropdown .route-month-expanded-head h4{font-size:14px;overflow-wrap:anywhere}
+.desk .route-calendar .route-day-dropdown .route-month-day-actions{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.desk .route-calendar .route-day-dropdown .route-month-day-actions button{min-height:36px;font-size:12px;padding:6px 8px;overflow-wrap:anywhere;white-space:normal}
+.desk .route-calendar .route-day-dropdown .route-month-expanded-events{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.desk .route-calendar .route-day-dropdown .route-month-expanded-events>button{font-size:13px;padding:8px!important;min-height:44px;line-height:1.25}
+.desk .route-calendar .route-day-dropdown .route-month-expanded-events>button small{font-size:11px;line-height:1.25}
+.desk .route-calendar .route-day-dropdown .route-month-external{font-size:12px;line-height:1.25}
+/* Keep the source mounted while dragging; reveal actual drop targets below. */
+.desk .route-calendar[data-route-dragging=true] .route-day-dropdown{pointer-events:none;opacity:.18}
+@media(max-width:800px){
+ .desk .route-calendar .route-month-overflow{min-height:28px;font-size:9px;line-height:1.05;padding:2px}
+ .desk .route-calendar .route-day-dropdown{--route-dropdown-width:270px;max-height:min(395px,56dvh)}
+}

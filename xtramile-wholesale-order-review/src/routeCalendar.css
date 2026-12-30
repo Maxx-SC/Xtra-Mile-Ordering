@@ -3,6 +3,7 @@
  --route-date-fill:var(--accent2);
  --route-date-text:var(--paper);
  --route-date-border:var(--accent2);
+ --route-date-outline:color-mix(in srgb,var(--route-date-fill) 50%,var(--ink2));
  --route-date-drop:color-mix(in srgb,var(--accent2) 13%,var(--paper));
 }
 .desk .route-calendar-period{margin:3px 0 0;color:var(--quiet);font-weight:650}
@@ -61,16 +62,12 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 }
 .desk .tools button.route-calendar-action:disabled{opacity:.55;cursor:default}
 
-.desk .route-calendar .route-calendar-instructions{margin:10px 0 6px;border:1px solid var(--edge);border-radius:var(--corner,9px);background:var(--paper);color:var(--ink2)}
-.desk .route-calendar .route-calendar-instructions summary{box-sizing:border-box;min-height:44px;padding:12px;cursor:pointer;font:inherit;font-weight:650;color:var(--accent2)}
-.desk .route-calendar .route-calendar-instructions summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:var(--corner,9px)}
-.desk .route-calendar .route-calendar-instructions .route-add-hint{margin:0;padding:0 12px 12px}
 .desk .route-calendar .route-add-hint{font-size:13px;color:var(--quiet);margin:12px 0 6px}
 .desk .route-calendar :is(button.route-calendar-dayhead,button.month-day){
  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
 .desk .route-calendar button.route-calendar-dayhead{
- width:100%;min-height:44px;cursor:pointer;border:1px solid var(--route-date-border);border-radius:var(--corner,9px);font:inherit;text-align:left
+ width:100%;min-height:44px;cursor:pointer;border:2px solid var(--route-date-outline);border-radius:var(--corner,9px);font:inherit;text-align:left
 }
 .desk .route-calendar button.route-calendar-dayhead span{font-size:20px;line-height:1}
 .desk .route-calendar :is(button.route-calendar-dayhead,button.month-day):active{box-shadow:inset 0 0 0 2px var(--route-date-text)}
@@ -144,7 +141,7 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
 .desk .route-calendar .route-month-date.month-day{
  display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;
  min-height:34px;width:100%;font:inherit;font-size:12px;line-height:1.15;padding:3px;
- color:var(--route-date-text);background:var(--route-date-fill);border:1px solid var(--route-date-border);border-radius:6px;box-shadow:none;cursor:pointer;text-align:left;
+ color:var(--route-date-text);background:var(--route-date-fill);border:2px solid var(--route-date-outline);border-radius:6px;box-shadow:none;cursor:pointer;text-align:left;
 }
 .desk .route-calendar .route-month-date .route-calendar-date{align-self:auto;background:transparent;box-shadow:none}
 .desk .route-calendar .route-month-date[aria-current="date"]{box-shadow:inset 0 0 0 2px var(--route-date-text)}
@@ -234,4 +231,99 @@ html[data-theme] .desk .tools button.route-calendar-action[data-route-action]{
  .desk .route-calendar .route-month-page[data-month-slide=future]{animation:route-month-future 180ms ease-out}
  @keyframes route-month-past{from{transform:translateX(-12px);opacity:.7}}
  @keyframes route-month-future{from{transform:translateX(12px);opacity:.7}}
+}
+
+/* Local ET appointment timeline. Fixed-time cards occupy the exact minute
+   range; flexible cards only occupy visual space in gaps, never a saved time. */
+.desk .route-time-fields{padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--soft);display:grid;gap:10px;min-width:0}
+.desk .route-time-fields .route-time-toggle{display:flex;align-items:center;gap:9px;font-weight:650}
+.desk .route-time-toggle input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;accent-color:var(--accent2);padding:0}
+.desk .route-time-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk .route-color-preview{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:12px}
+.desk .route-color-preview>span{width:32px;height:20px;border-radius:5px;border:1px solid var(--edge)}
+.desk .route-calendar .route-time-week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;min-width:0}
+.desk .route-calendar .route-time-week>section{min-width:0;padding:5px!important;box-sizing:border-box}
+.desk .route-calendar .route-time-week .route-calendar-dayhead{min-height:44px;gap:2px;font-size:12px;white-space:normal}
+.desk .route-calendar .route-week-export{min-height:33px;white-space:normal;box-sizing:border-box}
+.desk .route-calendar .route-timeline-day{min-width:0;margin-top:8px}
+.desk .route-timeline{position:relative;background:var(--paper);border:1px solid var(--edge);border-radius:6px;min-width:0;isolation:isolate}
+.desk .route-timeline .route-time-slot{
+ position:absolute;left:0;right:0;width:100%;border:0;border-top:1px solid var(--edge);border-radius:0;background:transparent;color:var(--quiet);
+ box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;min-height:0;padding:2px;white-space:nowrap;font-size:10px;font-weight:600;cursor:pointer
+}
+.desk .route-time-slot:first-child{border-top:0}
+.desk .route-time-slot i{opacity:0;font-style:normal;font-size:13px;font-weight:750}
+.desk .route-time-slot:is(:hover,:focus-visible){background:var(--soft);outline:2px solid var(--accent2);outline-offset:-2px;z-index:1}
+.desk .route-time-slot:is(:hover,:focus-visible) i{opacity:1}
+.desk .route-timeline-lanes{position:absolute;inset:0 0 0 34px;pointer-events:none}
+.desk .route-time-week>section:not(:first-child) .route-timeline-lanes{left:0}
+.desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:hidden}
+.desk .route-timeline-fixed,.desk .route-timeline-flex{position:absolute;box-sizing:border-box;padding:1px 1px 1px 2px;pointer-events:auto;min-width:0}
+.desk .route-timeline-flex{left:0;right:0}
+.desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{
+ display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:0!important;min-width:0;overflow:hidden;line-height:1.18;box-sizing:border-box;font-size:11px;gap:1px
+}
+.desk .route-calendar button.route-timeline-event strong,.desk .route-time-external-fixed strong{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;font-size:inherit;font-weight:750}
+.desk .route-tile-clock{font-size:9px!important;font-weight:750;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;color:inherit!important}
+.desk .route-tile-step{font-size:10px!important;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:inherit!important}
+.desk .route-time-external{box-sizing:border-box;padding:5px;border-radius:7px;background:var(--soft);border:1px solid var(--edge);border-left:4px solid #8b98a9;overflow-wrap:anywhere}
+.desk .route-time-external-fixed{height:100%;padding:3px 5px}
+.desk .route-time-external small{display:block}
+.desk .route-timeline-all-day,.desk .route-timeline-overflow{display:grid;gap:4px;padding:5px 0;color:var(--quiet)}
+.desk .route-timeline-overflow>div>button{margin-top:2px!important}
+.desk .route-timeline-overflow>small,.desk .route-timeline-all-day>small{font-size:11px;font-weight:700}
+@media(min-width:801px){
+ .desk .route-time-week>section:not(:first-child) .route-time-slot:focus-visible>span{visibility:visible}
+}
+@media(max-width:800px){
+ .desk .route-calendar .route-time-week{grid-template-columns:minmax(0,1fr)!important}
+ .desk .route-calendar .route-time-week>section{padding:8px!important}
+ .desk .route-calendar .route-time-week .route-calendar-dayhead{font-size:14px}
+ .desk .route-time-week>section:not(:first-child) .route-timeline-lanes,.desk .route-timeline-lanes{left:53px}
+ .desk .route-time-week>section:not(:first-child) .route-time-slot>span{visibility:visible}
+ .desk .route-timeline .route-time-slot{font-size:12px;padding:4px}
+ .desk .route-time-slot i{opacity:.6}
+ .desk .route-calendar button.route-timeline-event,.desk .route-time-external-fixed{font-size:13px}
+ .desk .route-tile-clock{font-size:11px!important}
+ .desk .route-tile-step{font-size:11px!important}
+}
+.desk .route-calendar button.route-timeline-event[data-short-event=true]{flex-direction:row;align-items:center;gap:4px;padding:2px 4px!important;white-space:nowrap}
+.desk .route-calendar button.route-timeline-event[data-short-event=true] .route-tile-clock{flex:0 0 auto;max-width:50%}
+.desk .route-calendar button.route-timeline-event[data-short-event=true] .route-tile-step{display:none!important}
+@media(min-width:801px){
+ .desk .route-timeline-all-day{height:84px;overflow:auto;box-sizing:border-box;align-content:start}
+ .desk .route-week-export{height:38px}
+}
+/* Keep the calendar under the pointer stationary during a timed drag. */
+.desk .route-calendar .route-calendar-active-hint{
+ position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;
+ width:max-content;max-width:calc(100vw - 30px);box-sizing:border-box;padding:9px 14px;margin:0;border:1px solid var(--edge);
+ background:var(--paper);color:var(--ink2);border-radius:10px;box-shadow:0 4px 16px #0003;pointer-events:none
+}
+
+/* Balanced, logically grouped toolbar: 2 / 3 / 2 at phone widths. */
+.desk .route-calendar-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.desk .route-calendar-title{flex:0 0 auto}
+.desk .route-calendar-title h3{margin:0}
+.desk .route-calendar-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,2fr);gap:12px;flex:1 1 700px;max-width:900px;min-width:0}
+.desk .route-calendar-control-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0;align-items:stretch}
+.desk .route-calendar-nav-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk .route-calendar-control-group button{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:44px;
+ padding:8px 5px;white-space:normal;text-align:center;font:700 13px/1.2 var(--bodyfont);
+ background:var(--paper);color:var(--ink2);border:1px solid var(--edge);border-radius:var(--corner,9px);cursor:pointer
+}
+.desk .route-calendar-control-group button[aria-pressed=true],.desk .route-calendar-control-group button.route-calendar-today{
+ background:var(--route-date-fill);color:var(--route-date-text);border-color:var(--route-date-outline)
+}
+.desk .route-calendar-control-group button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--route-date-text)}
+.desk .route-calendar-control-group button:disabled:not([aria-pressed=true]){opacity:.55;cursor:not-allowed}
+.desk .route-calendar-control-group button[aria-pressed=true]:disabled{opacity:1;cursor:default}
+.desk .route-calendar-control-group button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.desk .route-calendar-task-controls button:only-child{grid-column:1/-1}
+@media(max-width:800px){
+ .desk .route-calendar-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .desk .route-calendar-controls{width:100%;grid-template-columns:minmax(0,1fr);gap:7px;max-width:none}
+ .desk .route-calendar-control-group{gap:7px}
+ .desk .route-calendar-control-group button{font-size:14px;min-height:44px}
 }
